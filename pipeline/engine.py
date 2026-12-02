@@ -2,7 +2,8 @@
 import json, os, math
 import numpy as np
 import pandas as pd
-from fetch import WATCH, EXTRA
+from fetch import WATCH, EXTRA, ETF
+import plan as PL
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RAW = os.path.join(ROOT, "raw")
@@ -452,6 +453,14 @@ def analyze(sid, calendar):
     return p, rep, piv, events, forming, candles
 
 
+LONG_DEFAULT = set(ETF) | {"2330", "2412", "2881", "2882", "2891", "2886", "1216", "3045"}
+
+
+def dump(path, obj):
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(obj, f, ensure_ascii=False, separators=(",", ":"), default=lambda o: o.item() if isinstance(o, np.generic) else None)
+
+
 def main():
     sids = list(WATCH) + EXTRA
     cal = sorted(set().union(*[{r["date"] for r in load(f"price_{s}.json") if r["close"] > 0} for s in ["2330", "2317", "2412", "2881"]]))
@@ -460,54 +469,62 @@ def main():
         # 同一檔可能有多個產業分類，優先用比較具體的（不是「電子工業」）
         if r["stock_id"] not in info or info[r["stock_id"]]["industry_category"] == "電子工業":
             info[r["stock_id"]] = r
-    allev = {}
-    candle_rows = {}
+    allev, candle_rows = {}, {}
     base_rows = {h: [] for h in HORIZONS}
-    stocks = {}
+    stocks, uni_short = {}, []
     for s in sids:
         p, rep, piv, events, forming, candles = analyze(s, cal)
         excl = p["exclude"].values
         cvals = p["close"].values
-        for e in events:
-            allev.setdefault(e["type"], []).append((e["date"], e["fwd"], s))
-        for i, t, z in candles:
-            if t is None or z is None or excl[i]:
-                continue
-            candle_rows.setdefault((t, z), []).append((p["date"].iloc[i], fwd_light(cvals, i)))
-        for i in range(60, len(p)):
-            if excl[i]:
-                continue
-            for hzn in HORIZONS:
-                if i + hzn < len(p):
-                    base_rows[hzn].append(cvals[i + hzn] / cvals[i] - 1)
+        comp = PL.short_components(p, [e for e in events])
+        if s not in ETF:   # ETF 不放進個股的統計母體
+            for e in events:
+                allev.setdefault(e["type"], []).append((e["date"], e["fwd"], s))
+            for i, t, z in candles:
+                if t is None or z is None or excl[i]:
+                    continue
+                candle_rows.setdefault((t, z), []).append((p["date"].iloc[i], fwd_light(cvals, i)))
+            for i in range(60, len(p)):
+                if excl[i]:
+                    continue
+                for hzn in HORIZONS:
+                    if i + hzn < len(p):
+                        base_rows[hzn].append(cvals[i + hzn] / cvals[i] - 1)
+            uni_short.append((p["date"].values, p["open"].values, p["high"].values, p["low"].values, cvals, p["atr"].values, comp, excl))
         if s in WATCH:
-            stocks[s] = (p, rep, piv, events, forming, candles)
+            stocks[s] = (p, rep, piv, events, forming, candles, comp)
         print(s, info.get(s, {}).get("stock_name"), "events", len(events), "issues", len(rep["issues"]))
 
-    # 基準：任意一天買進
     baseline = {h: {"n": len(v), "up": float(np.mean(np.array(v) > COST_ROUND)), "down": float(np.mean(np.array(v) < 0)), "avg": float(np.mean(v))}
                 for h, v in base_rows.items()}
     stats = {}
     for t, rows in allev.items():
         bull = not any(k in t for k in ("M頭", "頭肩頂", "頂背離", "死亡交叉"))
-        stats[t] = {"bull": bull, "s": summarize([(d, f) for d, f, _ in rows], bull),
-                    "by_stock": {}}
-        for sid in WATCH:
-            sub = [(d, f) for d, f, x in rows if x == sid]
-            stats[t]["by_stock"][sid] = summarize(sub, bull) if sub else None
+        stats[t] = {"bull": bull, "s": summarize([(d, f) for d, f, _ in rows], bull)}
     cstats = {}
     for (t, z), rows in candle_rows.items():
-        bull = True  # 單根 K 棒統計之後上漲機率（不預設多空）
         cstats.setdefault(t, {})[z] = summarize([(d, {**f}) for d, f in rows], True)
+    print("backtest short…")
+    bt_short = PL.backtest_short(uni_short)
 
-    # 輸出自選股
-    out = {"generated": cal[-1], "cost_round": COST_ROUND, "horizons": HORIZONS, "min_n": MIN_N, "split": SPLIT_DATE,
-           "universe": len(sids), "order": list(WATCH), "baseline": baseline, "stats": stats, "candle_stats": cstats, "stocks": {}}
-    for s, (p, rep, piv, events, forming, candles) in stocks.items():
+    os.makedirs(os.path.join(OUT, "stocks"), exist_ok=True)
+    overview, long_items = [], []
+    for s, (p, rep, piv, events, forming, candles, comp) in stocks.items():
+        etf = s in ETF
         name = info.get(s, {}).get("stock_name", WATCH[s])
-        ind = info.get(s, {}).get("industry_category", "")
+        ind = "ETF" if etf else info.get(s, {}).get("industry_category", "")
         rep["cross"] = cross_check(s, p)
-        val = valuation(s, p, ind)
+        val = None if etf else valuation(s, p, ind)
+        vser = None
+        if val:
+            per = pd.DataFrame(load(f"per_{s}.json"))
+            key = "PBR" if val["use_pb"] else "PER"
+            m = p[["date"]].merge(per[["date", key]], on="date", how="left")[key].replace(0, np.nan).ffill().values
+            vser = m.astype(float)
+        lcomp = PL.long_components(p, vser, etf)
+        long_items.append((p["close"].values, lcomp["status"]))
+        sp = PL.short_plan(p, comp, bt_short)
+        lp = PL.long_plan(p, lcomp, val, etf)
         last_i, last_t, last_z = candles[-1]
         ser = {"d": p["date"].tolist(), "o": r2(p["open"]), "h": r2(p["high"]), "l": r2(p["low"]), "c": r2(p["close"]),
                "v": [int(x) for x in p["volume"]], "rc": r2(p["raw_close"])}
@@ -517,13 +534,37 @@ def main():
                     "pts": [[int(a), round(float(b), 2)] for a, b in e["pts"]],
                     "neck": [[int(a), round(float(b), 2)] for a, b in e.get("neck", [])],
                     "conds": e["conds"], "fwd": e.get("fwd"), "note": e.get("note")}
-        out["stocks"][s] = {"name": name, "industry": ind, "series": ser, "report": rep, "val": val,
-                            "events": [pack(e) for e in events], "forming": [pack(e) for e in forming],
-                            "candle": {"type": last_t, "zone": last_z, "date": p["date"].iloc[last_i]},
-                            "pivots": [[int(x["i"]), round(float(x["p"]), 2), x["t"], int(x["conf"])] for x in piv[-40:]]}
-    with open(os.path.join(OUT, "data.json"), "w", encoding="utf-8") as f:
-        json.dump(out, f, ensure_ascii=False, separators=(",", ":"), default=lambda o: o.item() if isinstance(o, np.generic) else None)
-    print("written", os.path.getsize(os.path.join(OUT, "data.json")))
+        n = len(p)
+        recent = [e for e in events if kind_of(e["type"]) != "kd" and e["i"] >= n - 10]
+        tag = forming[0]["type"] if forming else (recent[-1]["type"] if recent else None)
+        tag_bull = forming[0]["bull"] if forming else (recent[-1]["bull"] if recent else None)
+        c = p["close"].values
+        overview.append({"sid": s, "name": name, "industry": ind, "etf": etf, "price": float(p["raw_close"].iloc[-1]),
+                         "chg": float(c[-1] / c[-2] - 1), "tag": tag, "tag_bull": tag_bull,
+                         "mode": "long" if s in LONG_DEFAULT else "short",
+                         "sdir": sp["dir"], "sscore": sp["score"], "lstat": lp["status"],
+                         "sreason": "；".join(x["txt"] for x in sp["comps"] if x["v"] != 0) or "趨勢、動能、訊號都不明確",
+                         "lreason": "；".join(x["txt"] for x in lp["comps"]),
+                         "report": {k: rep.get(k) for k in ("rows", "first", "ex_events", "anomalies", "missing_days", "zero_rows", "issues", "cross")}})
+        dump(os.path.join(OUT, "stocks", f"{s}.json"),
+             {"sid": s, "name": name, "industry": ind, "etf": etf, "series": ser, "report": rep, "val": val,
+              "events": [pack(e) for e in events], "forming": [pack(e) for e in forming],
+              "candle": {"type": last_t, "zone": last_z, "date": p["date"].iloc[last_i]},
+              "pivots": [[int(x["i"]), round(float(x["p"]), 2), x["t"], int(x["conf"])] for x in piv[-40:]],
+              "short": sp, "long": lp})
+    bt_long = PL.backtest_long(long_items)
+    dump(os.path.join(OUT, "index.json"),
+         {"generated": cal[-1], "cost_round": COST_ROUND, "cost_short": PL.COST_SHORT, "horizons": HORIZONS, "min_n": MIN_N,
+          "split": SPLIT_DATE, "universe": len([x for x in sids if x not in ETF]), "order": list(WATCH), "baseline": baseline,
+          "stats": stats, "candle_stats": cstats, "bt_short": bt_short, "bt_long": bt_long, "overview": overview})
+    old = os.path.join(OUT, "data.json")
+    if os.path.exists(old):
+        os.remove(old)
+    print("written", os.path.getsize(os.path.join(OUT, "index.json")))
+
+
+def kind_of(t):
+    return "kd" if "KD" in t else ("div" if "背離" in t else "pat")
 
 
 def fwd_light(c, i):
