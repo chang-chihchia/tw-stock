@@ -2,7 +2,7 @@
 import json, os, math
 import numpy as np
 import pandas as pd
-from fetch import WATCH, EXTRA, ETF
+from fetch import WATCH, EXTRA, ETF, INDEX, LEVERAGED
 import plan as PL
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -35,6 +35,26 @@ def roc_to_date(s):
     return f"{int(y) + 1911:04d}-{int(m):02d}-{int(d):02d}"
 
 
+def load_opt(name, default=None):
+    try:
+        return load(name)
+    except FileNotFoundError:
+        return default
+
+
+OFFICIAL = {}
+
+
+def official():
+    """每日官方快照：{日期: {代號: [開,高,低,收,成交股數]}}"""
+    if not OFFICIAL:
+        d = os.path.join(RAW, "official")
+        for f in sorted(os.listdir(d)) if os.path.isdir(d) else []:
+            with open(os.path.join(d, f), encoding="utf-8") as fh:
+                OFFICIAL[f[:-5]] = json.load(fh)
+    return OFFICIAL
+
+
 def clean_and_check(sid, calendar=None):
     p = pd.DataFrame(load(f"price_{sid}.json"))
     p = p.rename(columns={"max": "high", "min": "low", "Trading_Volume": "volume"})
@@ -54,7 +74,7 @@ def clean_and_check(sid, calendar=None):
     p = p[~bad].reset_index(drop=True)
 
     # 除權息還原（向前還原：讓最新價格與實際成交價一致）
-    div = load(f"div_{sid}.json")
+    div = load_opt(f"div_{sid}.json", [])
     factor = pd.Series(1.0, index=p.index)
     exdates = {}
     for e in div:
@@ -99,27 +119,29 @@ def clean_and_check(sid, calendar=None):
     return p, rep
 
 
-def cross_check(sid, p):
-    """與證交所官方資料逐日比對（未還原價）"""
-    try:
-        rows = load(f"twse_{sid}.json")
-    except FileNotFoundError:
-        rows = []
-    off = {roc_to_date(r[0]): (to_num(r[3]), to_num(r[4]), to_num(r[5]), to_num(r[6]), to_num(r[1])) for r in rows}
+def cross_check(sid, p, market):
+    """與官方每日收盤行情逐日比對（未還原價）：上市比證交所、上櫃比櫃買中心"""
+    src = {"twse": "臺灣證券交易所 每日收盤行情（官方）", "tpex": "證券櫃檯買賣中心 上櫃股票行情（官方）"}.get(market, "")
+    if sid in INDEX:
+        return {"ok": False, "compared": 0, "mismatch": 0, "mismatch_dates": [], "note": "指數不做逐日比對", "source_b": src}
     mine = p.set_index("date")
     n = mism = 0
-    details = []
-    for d, (o, h, l, c, v) in off.items():
-        if d not in mine.index or any(map(math.isnan, (o, h, l, c))):
+    details, vol_diff = [], []
+    for d, snap in official().items():
+        if sid not in snap or d not in mine.index:
             continue
+        o, h, l, c, v = snap[sid]
         n += 1
         r = mine.loc[d]
-        ok = all(abs(a - b) < 1e-6 for a, b in [(o, r.raw_open), (h, r.raw_high), (l, r.raw_low), (c, r.raw_close)]) and abs(v - r.volume) < 1
-        if not ok:
+        price_ok = all(abs(a - b) < 1e-6 for a, b in [(o, r.raw_open), (h, r.raw_high), (l, r.raw_low), (c, r.raw_close)])
+        vol_ok = abs(v - r.volume) <= max(1, 0.001 * v)
+        if not price_ok:
             mism += 1
             details.append(d)
-    return {"ok": n > 0, "source_a": "FinMind（第三方彙整）", "source_b": "臺灣證券交易所 個股日成交資訊（官方）",
-            "compared": n, "mismatch": mism, "mismatch_dates": details[:10]}
+        elif not vol_ok:
+            vol_diff.append(d)
+    return {"ok": n > 0, "source_a": "FinMind（第三方彙整）", "source_b": src, "compared": n, "mismatch": mism, "mismatch_dates": details[:10],
+            "vol_diff": vol_diff[:10]}
 
 
 # ---------------------------------------------------------------- 2. 指標
@@ -370,9 +392,9 @@ def summarize(rows, bull):
 
 
 # ---------------------------------------------------------------- 7. 估值
-CYCLICAL = {"航運業", "鋼鐵工業", "塑膠工業", "光電業"}
+CYCLICAL = {"航運業", "鋼鐵工業", "塑膠工業", "光電業", "玻璃陶瓷"}
 PB_GROUP = {"金融保險"}
-CYCLICAL_IDS = {"2344": "記憶體", "2408": "記憶體", "2337": "記憶體"}
+CYCLICAL_IDS = {"2344": "記憶體", "2408": "記憶體", "2337": "記憶體", "8299": "記憶體", "4967": "記憶體", "3260": "記憶體"}
 
 
 def valuation(sid, p, industry):
@@ -453,7 +475,9 @@ def analyze(sid, calendar):
     return p, rep, piv, events, forming, candles
 
 
-LONG_DEFAULT = set(ETF) | {"2330", "2412", "2881", "2882", "2891", "2886", "1216", "3045"}
+LONG_DEFAULT = set(ETF) | set(INDEX) | {"2330", "2412"}
+IND_NAME = {"化學生技醫療": "生技醫療業", "其他電子類": "其他電子業"}
+MIN_BARS = 70
 
 
 def dump(path, obj):
@@ -461,23 +485,48 @@ def dump(path, obj):
         json.dump(obj, f, ensure_ascii=False, separators=(",", ":"), default=lambda o: o.item() if isinstance(o, np.generic) else None)
 
 
-def main():
-    sids = list(WATCH) + EXTRA
-    cal = sorted(set().union(*[{r["date"] for r in load(f"price_{s}.json") if r["close"] > 0} for s in ["2330", "2317", "2412", "2881"]]))
+def load_info():
     info = {}
     for r in load("info.json")["data"]:
-        # 同一檔可能有多個產業分類，優先用比較具體的（不是「電子工業」）
-        if r["stock_id"] not in info or info[r["stock_id"]]["industry_category"] == "電子工業":
-            info[r["stock_id"]] = r
+        sid = r["stock_id"]
+        r = dict(r)
+        r["industry_category"] = IND_NAME.get(r["industry_category"], r["industry_category"])
+        old = info.get(sid)
+        # 同一檔可能有多筆：市場優先上市／上櫃（不是興櫃），產業優先比較具體的（不是「電子工業」）
+        if old is None or (old["type"] == "emerging" and r["type"] != "emerging") or \
+                (old["type"] == r["type"] and old["industry_category"] in ("電子工業", "") and r["industry_category"] not in ("電子工業", "")):
+            info[sid] = r
+    return info
+
+
+def group_of(s, info):
+    if s in INDEX:
+        return "大盤"
+    if s in ETF:
+        return "ETF"
+    return info.get(s, {}).get("industry_category") or "其他"
+
+
+def main():
+    sids = list(dict.fromkeys(WATCH + EXTRA))
+    have = [s for s in sids if os.path.exists(os.path.join(RAW, f"price_{s}.json"))]
+    status = load_opt("fetch_status.json", {}) or {}
+    cal = sorted(set().union(*[{r["date"] for r in load(f"price_{s}.json") if r["close"] > 0} for s in ["2330", "2412", "2303"] if s in have]))
+    info = load_info()
     allev, candle_rows = {}, {}
     base_rows = {h: [] for h in HORIZONS}
-    stocks, uni_short = {}, []
-    for s in sids:
+    stocks, uni_short, short_hist = {}, [], {}
+    for s in have:
+        p, rep = clean_and_check(s, cal)
+        if len(p) < MIN_BARS:
+            if s in WATCH:
+                short_hist[s] = (p, rep)
+            continue
         p, rep, piv, events, forming, candles = analyze(s, cal)
         excl = p["exclude"].values
         cvals = p["close"].values
         comp = PL.short_components(p, [e for e in events])
-        if s not in ETF:   # ETF 不放進個股的統計母體
+        if s not in ETF and s not in INDEX and len(p) >= 250:   # ETF、指數、上市未滿一年的不放進統計母體
             for e in events:
                 allev.setdefault(e["type"], []).append((e["date"], e["fwd"], s))
             for i, t, z in candles:
@@ -493,7 +542,7 @@ def main():
             uni_short.append((p["date"].values, p["open"].values, p["high"].values, p["low"].values, cvals, p["atr"].values, comp, excl))
         if s in WATCH:
             stocks[s] = (p, rep, piv, events, forming, candles, comp)
-        print(s, info.get(s, {}).get("stock_name"), "events", len(events), "issues", len(rep["issues"]))
+        print(s, info.get(s, {}).get("stock_name"), len(p), "events", len(events), "issues", len(rep["issues"]))
 
     baseline = {h: {"n": len(v), "up": float(np.mean(np.array(v) > COST_ROUND)), "down": float(np.mean(np.array(v) < 0)), "avg": float(np.mean(v))}
                 for h, v in base_rows.items()}
@@ -504,63 +553,107 @@ def main():
     cstats = {}
     for (t, z), rows in candle_rows.items():
         cstats.setdefault(t, {})[z] = summarize([(d, {**f}) for d, f in rows], True)
-    print("backtest short…")
+    print("backtest short…", len(uni_short))
     bt_short = PL.backtest_short(uni_short)
 
     os.makedirs(os.path.join(OUT, "stocks"), exist_ok=True)
     overview, long_items = [], []
+
+    def base_item(s, p, rep):
+        c = p["close"].values
+        return {"sid": s, "name": info.get(s, {}).get("stock_name", "加權指數" if s in INDEX else s), "group": group_of(s, info),
+                "industry": group_of(s, info), "market": "指數" if s in INDEX else {"twse": "上市", "tpex": "上櫃"}.get(info.get(s, {}).get("type"), ""),
+                "etf": s in ETF, "index": s in INDEX, "lev": s in LEVERAGED,
+                "price": float(p["raw_close"].iloc[-1]), "chg": float(c[-1] / c[-2] - 1) if len(c) > 1 else 0.0,
+                "mode": "long" if s in LONG_DEFAULT else "short",
+                "report": {k: rep.get(k) for k in ("rows", "first", "ex_events", "anomalies", "missing_days", "zero_rows", "issues", "cross")}}
+
     for s, (p, rep, piv, events, forming, candles, comp) in stocks.items():
-        etf = s in ETF
-        name = info.get(s, {}).get("stock_name", WATCH[s])
-        ind = "ETF" if etf else info.get(s, {}).get("industry_category", "")
-        rep["cross"] = cross_check(s, p)
-        val = None if etf else valuation(s, p, ind)
+        etf = s in ETF or s in INDEX
+        name = info.get(s, {}).get("stock_name", "加權指數" if s in INDEX else s)
+        ind = group_of(s, info)
+        rep["cross"] = cross_check(s, p, info.get(s, {}).get("type"))
+        val = None
+        if not etf and os.path.exists(os.path.join(RAW, f"per_{s}.json")) and os.path.exists(os.path.join(RAW, f"rev_{s}.json")):
+            try:
+                val = valuation(s, p, ind)
+            except Exception as ex:   # 本益比資料不足（例如剛上市）：不做估值
+                print("  valuation skip", s, ex)
         vser = None
         if val:
             per = pd.DataFrame(load(f"per_{s}.json"))
             key = "PBR" if val["use_pb"] else "PER"
             m = p[["date"]].merge(per[["date", key]], on="date", how="left")[key].replace(0, np.nan).ffill().values
             vser = m.astype(float)
-        lcomp = PL.long_components(p, vser, etf)
-        long_items.append((p["close"].values, lcomp["status"]))
+        lcomp = PL.long_components(p, vser, etf or val is None)
+        if s not in INDEX:
+            long_items.append((p["close"].values, lcomp["status"]))
         sp = PL.short_plan(p, comp, bt_short)
-        lp = PL.long_plan(p, lcomp, val, etf)
+        lp = PL.long_plan(p, lcomp, val, etf or val is None)
         last_i, last_t, last_z = candles[-1]
-        ser = {"d": p["date"].tolist(), "o": r2(p["open"]), "h": r2(p["high"]), "l": r2(p["low"]), "c": r2(p["close"]),
-               "v": [int(x) for x in p["volume"]], "rc": r2(p["raw_close"])}
+        keep = 750   # 圖只放近 3 年；分析用完整歷史
+        off = max(0, len(p) - keep)
+        ser = {"d": p["date"].tolist()[off:], "o": r2(p["open"])[off:], "h": r2(p["high"])[off:], "l": r2(p["low"])[off:],
+               "c": r2(p["close"])[off:], "v": [int(x) for x in p["volume"]][off:], "rc": r2(p["raw_close"])[off:]}
 
-        def pack(e):
-            return {"type": e["type"], "bull": e["bull"], "i": int(e["i"]), "date": p["date"].iloc[e["i"]],
-                    "pts": [[int(a), round(float(b), 2)] for a, b in e["pts"]],
-                    "neck": [[int(a), round(float(b), 2)] for a, b in e.get("neck", [])],
+        def shift(e):
+            return {"type": e["type"], "bull": e["bull"], "i": int(e["i"]) - off, "date": p["date"].iloc[e["i"]],
+                    "pts": [[int(a) - off, round(float(b), 2)] for a, b in e["pts"]],
+                    "neck": [[int(a) - off, round(float(b), 2)] for a, b in e.get("neck", [])],
                     "conds": e["conds"], "fwd": e.get("fwd"), "note": e.get("note")}
         n = len(p)
         recent = [e for e in events if kind_of(e["type"]) != "kd" and e["i"] >= n - 10]
         tag = forming[0]["type"] if forming else (recent[-1]["type"] if recent else None)
         tag_bull = forming[0]["bull"] if forming else (recent[-1]["bull"] if recent else None)
-        c = p["close"].values
-        overview.append({"sid": s, "name": name, "industry": ind, "etf": etf, "price": float(p["raw_close"].iloc[-1]),
-                         "chg": float(c[-1] / c[-2] - 1), "tag": tag, "tag_bull": tag_bull,
-                         "mode": "long" if s in LONG_DEFAULT else "short",
-                         "sdir": sp["dir"], "sscore": sp["score"], "lstat": lp["status"],
-                         "sreason": "；".join(x["txt"] for x in sp["comps"] if x["v"] != 0) or "趨勢、動能、訊號都不明確",
-                         "lreason": "；".join(x["txt"] for x in lp["comps"]),
-                         "report": {k: rep.get(k) for k in ("rows", "first", "ex_events", "anomalies", "missing_days", "zero_rows", "issues", "cross")}})
+        it = base_item(s, p, rep)
+        it.update({"tag": tag, "tag_bull": tag_bull, "sdir": sp["dir"], "sscore": sp["score"], "lstat": lp["status"],
+                   "sreason": "；".join(x["txt"] for x in sp["comps"] if x["v"] != 0) or "趨勢、動能、訊號都不明確",
+                   "lreason": "；".join(x["txt"] for x in lp["comps"])})
+        overview.append(it)
+        vis = [e for e in events if min([e["i"]] + [a for a, _ in e["pts"]]) >= off]
+        visf = [e for e in forming if min([e["i"]] + [a for a, _ in e["pts"]]) >= off]
         dump(os.path.join(OUT, "stocks", f"{s}.json"),
-             {"sid": s, "name": name, "industry": ind, "etf": etf, "series": ser, "report": rep, "val": val,
-              "events": [pack(e) for e in events], "forming": [pack(e) for e in forming],
+             {"sid": s, "name": name, "industry": ind, "etf": s in ETF, "index": s in INDEX, "lev": s in LEVERAGED, "series": ser, "report": rep, "val": val,
+              "events": [shift(e) for e in vis], "forming": [shift(e) for e in visf],
               "candle": {"type": last_t, "zone": last_z, "date": p["date"].iloc[last_i]},
-              "pivots": [[int(x["i"]), round(float(x["p"]), 2), x["t"], int(x["conf"])] for x in piv[-40:]],
+              "pivots": [[int(x["i"]) - off, round(float(x["p"]), 2), x["t"], int(x["conf"]) - off] for x in piv[-40:] if x["i"] >= off],
               "short": sp, "long": lp})
+    for s, (p, rep) in short_hist.items():
+        rep["cross"] = cross_check(s, p, info.get(s, {}).get("type"))
+        it = base_item(s, p, rep)
+        it.update({"thin": True, "note": f"上市只有 {len(p)} 個交易日，資料還不夠做型態和交易計畫（至少要 {MIN_BARS} 天）"})
+        overview.append(it)
+        dump(os.path.join(OUT, "stocks", f"{s}.json"),
+             {"sid": s, "name": it["name"], "industry": it["group"], "etf": s in ETF, "index": False, "lev": s in LEVERAGED, "thin": True, "note": it["note"],
+              "series": {"d": p["date"].tolist(), "o": r2(p["open"]), "h": r2(p["high"]), "l": r2(p["low"]), "c": r2(p["close"]),
+                         "v": [int(x) for x in p["volume"]], "rc": r2(p["raw_close"])},
+              "report": rep, "val": None, "events": [], "forming": [], "candle": None, "pivots": [], "short": None, "long": None})
+    pending = [s for s in WATCH if s not in stocks and s not in short_hist]
+    for s in pending:
+        overview.append({"sid": s, "name": info.get(s, {}).get("stock_name", s), "group": group_of(s, info), "industry": group_of(s, info),
+                         "pending": True, "etf": s in ETF, "index": s in INDEX, "mode": "long" if s in LONG_DEFAULT else "short"})
+    # 依產業分組：大盤、ETF 在最前面，其他依檔數多寡排序；組內照使用者原本順序
+    pos = {s: i for i, s in enumerate(WATCH)}
+    cnt = {}
+    for o in overview:
+        cnt[o["group"]] = cnt.get(o["group"], 0) + 1
+    rank = lambda g: (0 if g == "大盤" else 1 if g == "ETF" else 2, -cnt[g], g)
+    overview.sort(key=lambda o: (rank(o["group"]), pos.get(o["sid"], 999)))
+    groups = []
+    for o in overview:
+        if not groups or groups[-1]["name"] != o["group"]:
+            groups.append({"name": o["group"], "sids": []})
+        groups[-1]["sids"].append(o["sid"])
     bt_long = PL.backtest_long(long_items)
     dump(os.path.join(OUT, "index.json"),
          {"generated": cal[-1], "cost_round": COST_ROUND, "cost_short": PL.COST_SHORT, "horizons": HORIZONS, "min_n": MIN_N,
-          "split": SPLIT_DATE, "universe": len([x for x in sids if x not in ETF]), "order": list(WATCH), "baseline": baseline,
+          "split": SPLIT_DATE, "universe": len(uni_short), "order": [o["sid"] for o in overview], "groups": groups,
+          "pending": pending, "official_days": len(official()), "baseline": baseline,
           "stats": stats, "candle_stats": cstats, "bt_short": bt_short, "bt_long": bt_long, "overview": overview})
     old = os.path.join(OUT, "data.json")
     if os.path.exists(old):
         os.remove(old)
-    print("written", os.path.getsize(os.path.join(OUT, "index.json")))
+    print("written", os.path.getsize(os.path.join(OUT, "index.json")), "pending", len(pending))
 
 
 def kind_of(t):

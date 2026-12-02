@@ -207,8 +207,12 @@ def long_plan(p, comp, val, etf):
     hi = 0.08 if etf else 0.12               # 加碼間距：ETF 最多 8%，個股最多 12%
     step = float(min(hi, max(0.04 if etf else 0.05, round(3 * atrp * 100) / 100)))
     ma200 = float(comp["ma200"][i])
-    comps = [{"name": "長期趨勢（200 日均線）", "v": int(comp["trend"][i]),
-              "txt": f"收盤 {c:.2f} {'在' if c > ma200 else '低於'} 200 日均線 {ma200:.2f}，均線{'上彎' if comp['trend'][i] > 0 else ('下彎' if comp['trend'][i] < 0 else '持平')}"}]
+    if np.isnan(ma200):
+        comps = [{"name": "長期趨勢（200 日均線）", "v": 0, "txt": "上市未滿 200 個交易日，還沒有長期均線"}]
+        ma200 = None
+    else:
+        comps = [{"name": "長期趨勢（200 日均線）", "v": int(comp["trend"][i]),
+                  "txt": f"收盤 {c:.2f} {'在' if c > ma200 else '低於'} 200 日均線 {ma200:.2f}，均線{'上彎' if comp['trend'][i] > 0 else ('下彎' if comp['trend'][i] < 0 else '持平')}"}]
     if etf or comp["pct"] is None:
         comps.append({"name": "離一年高點", "v": int(comp["val"][i]),
                       "txt": f"比近一年最高點{'低' if comp['dd'][i] < 0 else '高'} {abs(comp['dd'][i]) * 100:.1f}%（回檔超過 10% 視為加碼機會，離高點 2% 以內視為偏貴）"})

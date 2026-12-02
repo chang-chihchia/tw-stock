@@ -1,89 +1,147 @@
-"""第一版資料抓取：FinMind 歷史資料（第三方彙整）+ 證交所官方資料（交叉比對用）"""
-import json, time, os, sys, datetime, urllib.request, urllib.parse
+"""抓資料：歷史資料存在 raw/（GitHub Actions 用 data 分支保存），每晚只補新的。
+免費資料源有每小時次數上限：碰到上限就停，下次執行接著補。"""
+import json, time, os, sys, datetime, urllib.request, urllib.error, urllib.parse, zlib
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA = os.path.join(ROOT, "raw")
-os.makedirs(DATA, exist_ok=True)
 
-WATCH = {"2330": "台積電", "2317": "鴻海", "2454": "聯發科", "2308": "台達電", "2382": "廣達",
-         "2412": "中華電", "2881": "富邦金", "2603": "長榮", "2002": "中鋼", "1301": "台塑",
-         "2344": "華邦電", "2409": "友達", "3231": "緯創", "3037": "欣興", "3481": "群創",
-         "0050": "元大台灣50", "006208": "富邦台50",
-         "2313": "華通", "3017": "奇鋐", "2376": "技嘉", "2356": "英業達",
-         "2345": "智邦", "2379": "瑞昱", "3711": "日月光投控",
-         "2882": "國泰金", "2891": "中信金", "2886": "兆豐金",
-         "1216": "統一", "1101": "台泥", "2609": "陽明", "3045": "台灣大"}
-ETF = {"0050", "006208"}
-# 統計母體：自選股（不含 ETF）+ 其他大型上市股，讓型態統計樣本夠多
-EXTRA = ["2884", "2303", "2357", "2395", "3008", "2207", "1303", "2327", "3034", "2892", "5880",
-         "2880", "2885", "2912", "4904", "2615", "1326", "6505", "2301", "2408", "4938", "2474",
-         "2801", "9910"]
+# 自選股：使用者三竹的「AI/CPO」「台股」兩組（排除興櫃與期貨）。產業分組在 engine 裡依產業分類自動排
+WATCH = ["TAIEX",
+         "3363", "3163", "4977", "4979", "3450", "3081", "4991", "6442", "3481", "3037", "4958", "00981A", "00403A",
+         "2327", "6213", "2324", "2303", "8358", "3264", "6190", "3701", "8046", "3105", "3189", "6515", "8074",
+         "8064", "5289", "8996", "8299", "5347", "6239", "3532", "3374", "3017", "00993A", "3443", "6415", "1560",
+         "2356", "2492", "2911", "3026", "3231", "4967", "2368", "3491", "7769", "2383",
+         "2330", "0050", "00662", "006208", "00646", "00631L", "2454", "2308", "2344", "2337", "2408", "6147",
+         "1785", "2409", "6640", "6643", "2412", "2603", "2382", "2537", "1513", "6919", "6446", "5443", "2002",
+         "6789", "6443", "6770", "2338", "6187", "6830", "2345", "4960", "2485", "3049", "4919", "2369", "5244",
+         "1303", "1326", "3583", "3714", "1449", "1802", "7772", "3693"]
+INDEX = {"TAIEX"}
+ETF = {"00981A", "00403A", "00993A", "0050", "00662", "006208", "00646", "00631L"}
+LEVERAGED = {"00631L"}
+# 統計母體：自選股（不含 ETF、指數）＋其他大型上市股，讓型態統計樣本夠多
+EXTRA = ["2317", "2881", "1301", "2313", "2376", "2379", "3711", "2882", "2891", "2886", "1216", "1101", "2609",
+         "3045", "2884", "2357", "2395", "3008", "2207", "2892", "5880", "2880", "2885", "2912", "4904", "2615",
+         "6505", "2301", "4938", "2474", "2801", "9910"]
 START = "2014-01-01"
 
 
-def get(url, tries=4):
+class LimitHit(Exception):
+    pass
+
+
+calls = 0
+
+
+def get(url, tries=3):
+    global calls
     for i in range(tries):
         try:
+            calls += 1
             with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"}), timeout=60) as r:
                 return json.loads(r.read().decode("utf-8"))
+        except urllib.error.HTTPError as e:
+            body = e.read().decode("utf-8", "ignore")
+            if e.code in (402, 429) or "limit" in body.lower() or "upper" in body.lower():
+                raise LimitHit(body[:200])
+            print("  retry", i, e.code, body[:120], file=sys.stderr)
         except Exception as e:
             print("  retry", i, e, file=sys.stderr)
-            time.sleep(3 * (i + 1))
+        time.sleep(3 * (i + 1))
     raise RuntimeError(url)
 
 
-def finmind(dataset, sid, start=START):
-    q = urllib.parse.urlencode({"dataset": dataset, "data_id": sid, "start_date": start})
-    d = get("https://api.finmindtrade.com/api/v4/data?" + q)
+def finmind(dataset, sid=None, start=START):
+    q = {"dataset": dataset, "start_date": start}
+    if sid:
+        q["data_id"] = sid
+    tok = os.environ.get("FINMIND_TOKEN")
+    if tok:
+        q["token"] = tok
+    d = get("https://api.finmindtrade.com/api/v4/data?" + urllib.parse.urlencode(q))
     if d.get("status") != 200:
-        raise RuntimeError(f"{dataset} {sid}: {d.get('msg')}")
+        msg = str(d.get("msg"))
+        if "limit" in msg.lower() or "upper" in msg.lower() or d.get("status") in (402, 429):
+            raise LimitHit(msg)
+        raise RuntimeError(f"{dataset} {sid}: {msg}")
+    time.sleep(0.4)
     return d["data"]
 
 
+def path(name):
+    return os.path.join(DATA, name)
+
+
+def load(name, default=None):
+    try:
+        with open(path(name), encoding="utf-8") as f:
+            return json.load(f)
+    except FileNotFoundError:
+        return default
+
+
 def save(name, obj):
-    with open(os.path.join(DATA, name), "w", encoding="utf-8") as f:
-        json.dump(obj, f, ensure_ascii=False)
+    with open(path(name), "w", encoding="utf-8") as f:
+        json.dump(obj, f, ensure_ascii=False, separators=(",", ":"))
+
+
+def merge_by_date(old, new):
+    m = {r["date"]: r for r in old}
+    for r in new:
+        m[r["date"]] = r
+    return [m[k] for k in sorted(m)]
+
+
+def incr(name, dataset, sid, back_days=10):
+    """有舊資料就從最後日期往前 back_days 天開始補（蓋掉可能被修正的資料）"""
+    old = load(name)
+    if old:
+        last = datetime.date.fromisoformat(old[-1]["date"])
+        new = finmind(dataset, sid, (last - datetime.timedelta(days=back_days)).isoformat())
+        save(name, merge_by_date(old, new))
+    else:
+        save(name, finmind(dataset, sid))
+
+
+def symbols():
+    return list(dict.fromkeys(WATCH + EXTRA))
+
+
+def needs_fund(s):
+    return s in WATCH and s not in ETF and s not in INDEX
+
+
+def main():
+    os.makedirs(DATA, exist_ok=True)
+    today = datetime.date.today()
+    status = {"date": today.isoformat(), "done": [], "pending": [], "limit": None}
+    try:
+        info = load("info.json")
+        if not info or (today.weekday() == 0) or not os.path.exists(path("info.json")):
+            save("info.json", get("https://api.finmindtrade.com/api/v4/data?dataset=TaiwanStockInfo"))
+        for s in symbols():
+            incr(f"price_{s}.json", "TaiwanStockPrice", s)
+            if s not in INDEX:
+                # 除權息結果：沒有就抓全部；之後每檔大約每 5 天更新一次，分散次數
+                if not os.path.exists(path(f"div_{s}.json")) or (zlib.crc32(s.encode()) + today.toordinal()) % 5 == 0:
+                    save(f"div_{s}.json", finmind("TaiwanStockDividendResult", s))
+            if needs_fund(s):
+                incr(f"per_{s}.json", "TaiwanStockPER", s)
+                rev = load(f"rev_{s}.json")
+                want = (today.replace(day=1) - datetime.timedelta(days=1))  # 上個月
+                if not rev:
+                    save(f"rev_{s}.json", finmind("TaiwanStockMonthRevenue", s, "2012-01-01"))
+                elif today.day >= 5 and (rev[-1]["revenue_year"], rev[-1]["revenue_month"]) < (want.year, want.month):
+                    new = finmind("TaiwanStockMonthRevenue", s, (today - datetime.timedelta(days=75)).isoformat())
+                    keyed = {(r["revenue_year"], r["revenue_month"]): r for r in rev + new}
+                    save(f"rev_{s}.json", [keyed[k] for k in sorted(keyed)])
+            status["done"].append(s)
+    except LimitHit as e:
+        status["limit"] = str(e)
+        print("資料源次數到上限，下次執行再補：", e, file=sys.stderr)
+    status["pending"] = [s for s in symbols() if s not in status["done"]]
+    save("fetch_status.json", status)
+    print(f"finmind calls {calls}, done {len(status['done'])}, pending {len(status['pending'])}")
 
 
 if __name__ == "__main__":
-    which = sys.argv[1] if len(sys.argv) > 1 else "all"
-    sids = list(WATCH) + EXTRA
-    if which in ("all", "price"):
-        for s in sids:
-            if os.path.exists(os.path.join(DATA, f"price_{s}.json")):
-                continue
-            print("price", s)
-            save(f"price_{s}.json", finmind("TaiwanStockPrice", s))
-            save(f"div_{s}.json", finmind("TaiwanStockDividendResult", s))
-            time.sleep(0.6)
-    if which in ("all", "fund"):
-        for s in WATCH:
-            if s in ETF or os.path.exists(os.path.join(DATA, f"per_{s}.json")):
-                continue
-            print("fund", s)
-            save(f"per_{s}.json", finmind("TaiwanStockPER", s))
-            save(f"rev_{s}.json", finmind("TaiwanStockMonthRevenue", s, "2012-01-01"))
-            time.sleep(0.6)
-    if which in ("all", "info"):
-        save("info.json", get("https://api.finmindtrade.com/api/v4/data?dataset=TaiwanStockInfo"))
-    if which in ("all", "twse"):
-        # 官方來源：證交所個股日成交資訊，最近 3 個月，用來交叉比對
-        t = datetime.date.today()
-        months = []
-        for k in range(3, -1, -1):
-            y, m = t.year, t.month - k
-            while m <= 0:
-                y, m = y - 1, m + 12
-            months.append(f"{y}{m:02d}01")
-        for s in WATCH:
-            out = []
-            for m in months:
-                try:
-                    d = get(f"https://www.twse.com.tw/rwd/zh/afterTrading/STOCK_DAY?date={m}&stockNo={s}&response=json", tries=2)
-                    if d.get("stat") == "OK":
-                        out += d["data"]
-                except Exception as e:  # 官方來源連不上時不中斷，檢核頁會標示
-                    print("  twse fail", s, m, e, file=sys.stderr)
-                time.sleep(2.5)  # 證交所限流，放慢
-            print("twse", s, len(out))
-            save(f"twse_{s}.json", out)
+    main()

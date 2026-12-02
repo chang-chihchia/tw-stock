@@ -2,13 +2,14 @@ name: 每日更新
 
 on:
   schedule:
-    - cron: "0 10 * * 1-5"   # 台北時間週一到週五 18:00
+    - cron: "0 10 * * 1-5"   # 台北時間週一到週五 18:00：每日更新
+    - cron: "40 * * * *"     # 每小時：只有新股票的歷史資料還沒補齊時才會真的執行
   workflow_dispatch:          # 可在 Actions 頁面手動執行
   push:
     branches: [main]
 
 permissions:
-  contents: read
+  contents: write             # 把歷史資料存回 data 分支
   pages: write
   id-token: write
 
@@ -19,23 +20,62 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 50
+    outputs:
+      run: ${{ steps.need.outputs.run }}
     steps:
       - uses: actions/checkout@v4
+      - name: 取回歷史資料（data 分支）
+        run: |
+          mkdir -p raw
+          if git fetch --depth=1 origin data; then git archive FETCH_HEAD | tar -x -C raw; fi
+          ls raw | wc -l
+      - name: 判斷這次要不要執行
+        id: need
+        run: |
+          if [ "${{ github.event.schedule }}" = "40 * * * *" ]; then
+            if python3 -c "import json,sys;s=json.load(open('raw/fetch_status.json'));sys.exit(0 if s.get('pending') else 1)"; then
+              echo "run=true" >> "$GITHUB_OUTPUT"
+            else
+              echo "run=false" >> "$GITHUB_OUTPUT"
+            fi
+          else
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          fi
       - uses: actions/setup-python@v5
+        if: steps.need.outputs.run == 'true'
         with:
           python-version: "3.13"
-      - run: pip install -r requirements.txt
-      - name: 抓資料
-        run: python pipeline/fetch.py all
+      - if: steps.need.outputs.run == 'true'
+        run: pip install -r requirements.txt
+      - name: 官方每日快照（證交所、櫃買中心）
+        if: steps.need.outputs.run == 'true'
+        run: python pipeline/official.py 7
+      - name: 抓資料（只補新的）
+        if: steps.need.outputs.run == 'true'
+        env:
+          FINMIND_TOKEN: ${{ secrets.FINMIND_TOKEN }}
+        run: python pipeline/fetch.py
+      - name: 歷史資料存回 data 分支
+        if: steps.need.outputs.run == 'true'
+        run: |
+          cd raw
+          git init -q -b data
+          git add -A
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -q -m "data $(date -u +%F)"
+          git push -q -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" data
       - name: 檢核與分析
+        if: steps.need.outputs.run == 'true'
         run: python pipeline/engine.py
       - uses: actions/configure-pages@v5
+        if: steps.need.outputs.run == 'true'
       - uses: actions/upload-pages-artifact@v3
+        if: steps.need.outputs.run == 'true'
         with:
           path: site
   deploy:
     needs: build
+    if: needs.build.outputs.run == 'true'
     runs-on: ubuntu-latest
     environment:
       name: github-pages
