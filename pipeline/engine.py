@@ -371,6 +371,7 @@ def summarize(rows, bull):
 # ---------------------------------------------------------------- 7. 估值
 CYCLICAL = {"航運業", "鋼鐵工業", "塑膠工業", "光電業"}
 PB_GROUP = {"金融保險"}
+CYCLICAL_IDS = {"2344": "記憶體", "2408": "記憶體", "2337": "記憶體"}
 
 
 def valuation(sid, p, industry):
@@ -380,8 +381,9 @@ def valuation(sid, p, industry):
     last = raw["date"].iloc[-1]
     raw = raw[raw["date"] >= str(int(last[:4]) - 5) + last[4:]].reset_index(drop=True)
     cur = raw.iloc[-1]
-    use_pb = industry in CYCLICAL or industry in PB_GROUP or cur["PER"] <= 0
-    reason = ("景氣循環股（" + industry + "）：獲利高峰時本益比反而最低，改用股價淨值比") if industry in CYCLICAL else (
+    cyc = industry in CYCLICAL or sid in CYCLICAL_IDS
+    use_pb = cyc or industry in PB_GROUP or cur["PER"] <= 0
+    reason = ("景氣循環股（" + CYCLICAL_IDS.get(sid, industry) + "）：獲利高峰時本益比反而最低，改用股價淨值比") if cyc else (
         "金融股的獲利跟著投資損益大幅波動，業界慣用股價淨值比評價" if industry in PB_GROUP else (
         "目前虧損或無本益比，改用股價淨值比" if cur["PER"] <= 0 else ""))
     key = "PBR" if use_pb else "PER"
@@ -455,7 +457,9 @@ def main():
     cal = sorted(set().union(*[{r["date"] for r in load(f"price_{s}.json") if r["close"] > 0} for s in ["2330", "2317", "2412", "2881"]]))
     info = {}
     for r in load("info.json")["data"]:
-        info.setdefault(r["stock_id"], r)
+        # 同一檔可能有多個產業分類，優先用比較具體的（不是「電子工業」）
+        if r["stock_id"] not in info or info[r["stock_id"]]["industry_category"] == "電子工業":
+            info[r["stock_id"]] = r
     allev = {}
     candle_rows = {}
     base_rows = {h: [] for h in HORIZONS}

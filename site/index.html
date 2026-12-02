@@ -144,7 +144,7 @@ body.v-stats #p-stats,body.v-data #p-data,body.v-help #p-help{display:block}
 </style>
 </head>
 <body class="v-chart">
-<div id="loading"><div>正在載入 45 檔台股、12 年的資料…</div><div class="bar"><i id="lbar"></i></div><div class="small" id="ltxt">0 MB</div></div>
+<div id="loading"><div>正在載入台股資料…</div><div class="bar"><i id="lbar"></i></div><div class="small" id="ltxt">0 MB</div></div>
 <div id="app">
   <header class="top">
     <div class="brand"><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><rect x="3" y="9" width="4" height="10" rx="1" fill="#e5383b"/><path d="M5 5v18" stroke="#e5383b" stroke-width="1.5"/><rect x="11" y="6" width="4" height="8" rx="1" fill="#0e9f6e"/><path d="M13 3v15" stroke="#0e9f6e" stroke-width="1.5"/><rect x="19" y="10" width="4" height="9" rx="1" fill="#1a6dff"/><path d="M21 7v15" stroke="#1a6dff" stroke-width="1.5"/></svg>台股分析 <span class="mut" style="font-weight:400">v1</span></div>
@@ -519,7 +519,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('#sh button');if(
 (async()=>{
   try{
     const r=await fetch('data.json',{cache:'no-cache'});const rd=r.body.getReader();let got=0,chunks=[];
-    for(;;){const{done,value}=await rd.read();if(done)break;chunks.push(value);got+=value.length;$('#ltxt').textContent=(got/1048576).toFixed(1)+' MB';$('#lbar').style.width=Math.min(95,got/2.6e6*100)+'%'}
+    for(;;){const{done,value}=await rd.read();if(done)break;chunks.push(value);got+=value.length;$('#ltxt').textContent=(got/1048576).toFixed(1)+' MB';$('#lbar').style.width=Math.min(95,got/4e6*100)+'%'}
     const buf=new Uint8Array(got);let o=0;chunks.forEach(c=>{buf.set(c,o);o+=c.length});
     D=JSON.parse(new TextDecoder().decode(buf));
   }catch(err){$('#loading').innerHTML='<div>資料載入失敗，請重新整理頁面。</div>';return}
