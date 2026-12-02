@@ -499,12 +499,38 @@ def load_info():
     return info
 
 
+# 細分族群：官方產業分類太粗（例如半導體業一次 30 檔），依各公司主要業務再分。沒列到的用官方產業分類
+THEMES = {
+    "ETF・市值型": ["0050", "006208"], "ETF・主動式": ["00981A", "00403A", "00993A"],
+    "ETF・海外": ["00662", "00646"], "ETF・槓桿": ["00631L"],
+    "晶圓代工": ["2330", "2303", "5347", "6770"],
+    "IC 設計／矽智財": ["2454", "3443", "6415", "6643", "4919"],
+    "記憶體": ["2344", "2337", "2408", "8299", "4967", "5289"],
+    "封裝測試": ["6239", "6147", "2369", "3264", "3374"],
+    "半導體設備／檢測": ["6515", "6640", "5443", "6187", "3583", "7769", "6830"],
+    "半導體材料": ["3532", "1560", "1785", "2338"],
+    "化合物半導體": ["3105", "4991"],
+    "光通訊／CPO": ["3363", "3163", "4979", "3450", "4977", "6442", "3081"],
+    "PCB／載板／銅箔基板": ["3037", "8046", "3189", "4958", "2368", "2383", "6213", "8358"],
+    "被動元件": ["2327", "2492", "3026"],
+    "散熱": ["3017", "8996"],
+    "伺服器／電腦代工": ["2382", "3231", "2356", "2324", "3693"],
+    "網通／衛星": ["2345", "2485", "3491"],
+    "電信": ["2412"],
+    "面板": ["2409", "3481", "8064", "4960"],
+    "LED／太陽能": ["3714", "6443"],
+    "電源／電力": ["2308", "1513"],
+    "塑化": ["1303", "1326"],
+    "生技": ["6919", "6446"],
+}
+THEME_OF = {s: g for g, ss in THEMES.items() for s in ss}
+GROUP_ORDER = ["大盤"] + list(THEMES)
+
+
 def group_of(s, info):
     if s in INDEX:
         return "大盤"
-    if s in ETF:
-        return "ETF"
-    return info.get(s, {}).get("industry_category") or "其他"
+    return THEME_OF.get(s) or info.get(s, {}).get("industry_category") or "其他"
 
 
 def main():
@@ -637,8 +663,9 @@ def main():
     cnt = {}
     for o in overview:
         cnt[o["group"]] = cnt.get(o["group"], 0) + 1
-    rank = lambda g: (0 if g == "大盤" else 1 if g == "ETF" else 2, -cnt[g], g)
-    overview.sort(key=lambda o: (rank(o["group"]), pos.get(o["sid"], 999)))
+    rank = lambda g: (GROUP_ORDER.index(g), 0, g) if g in GROUP_ORDER else (len(GROUP_ORDER), -cnt[g], g)
+    tpos = {s: i for ss in THEMES.values() for i, s in enumerate(ss)}   # 族群內：龍頭排前面
+    overview.sort(key=lambda o: (rank(o["group"]), tpos.get(o["sid"], 100 + pos.get(o["sid"], 999))))
     groups = []
     for o in overview:
         if not groups or groups[-1]["name"] != o["group"]:
