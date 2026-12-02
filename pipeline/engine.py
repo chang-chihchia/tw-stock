@@ -1,0 +1,537 @@
+"""台股分析 v1 引擎：資料檢核 → 還原 → 型態辨識 → 回測統計 → 估值 → 輸出 JSON"""
+import json, os, math
+import numpy as np
+import pandas as pd
+from fetch import WATCH, EXTRA
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+RAW = os.path.join(ROOT, "raw")
+OUT = os.path.join(ROOT, "site")
+os.makedirs(OUT, exist_ok=True)
+
+COST_ROUND = 0.001425 * 2 + 0.003   # 買賣手續費(無折扣) + 證交稅
+HORIZONS = [5, 10, 20, 60]
+MIN_N = 30
+SPLIT_DATE = "2021-01-01"
+
+
+def load(name):
+    with open(os.path.join(RAW, name), encoding="utf-8") as f:
+        return json.load(f)
+
+
+# ---------------------------------------------------------------- 1. 資料檢核與還原
+def to_num(s):
+    s = s.replace(",", "").strip()
+    try:
+        return float(s)
+    except ValueError:
+        return np.nan
+
+
+def roc_to_date(s):
+    y, m, d = s.split("/")
+    return f"{int(y) + 1911:04d}-{int(m):02d}-{int(d):02d}"
+
+
+def clean_and_check(sid, calendar=None):
+    p = pd.DataFrame(load(f"price_{sid}.json"))
+    p = p.rename(columns={"max": "high", "min": "low", "Trading_Volume": "volume"})
+    p = p[["date", "open", "high", "low", "close", "volume"]].copy()
+    rep = {"rows_raw": len(p), "issues": []}
+
+    # 停牌 / 無成交（OHLC=0）
+    zero = (p["close"] <= 0) | (p["volume"] <= 0)
+    rep["zero_rows"] = int(zero.sum())
+    p = p[~zero].reset_index(drop=True)
+
+    # OHLC 邏輯檢查
+    bad = (p["high"] < p[["open", "close"]].max(axis=1) - 1e-9) | (p["low"] > p[["open", "close"]].min(axis=1) + 1e-9)
+    rep["ohlc_errors"] = int(bad.sum())
+    for d in p.loc[bad, "date"].head(5):
+        rep["issues"].append({"date": d, "type": "OHLC 不合理", "action": "已排除"})
+    p = p[~bad].reset_index(drop=True)
+
+    # 除權息還原（向前還原：讓最新價格與實際成交價一致）
+    div = load(f"div_{sid}.json")
+    factor = pd.Series(1.0, index=p.index)
+    exdates = {}
+    for e in div:
+        if e["before_price"] and e["after_price"] and e["before_price"] > 0:
+            f = e["after_price"] / e["before_price"]
+            if 0.2 < f <= 1.0:
+                exdates[e["date"]] = f
+    for d, f in exdates.items():
+        factor[p["date"] < d] *= f
+    rep["ex_events"] = len(exdates)
+
+    # 異常跳空檢查（台股漲跌幅限制 10%；2015/6 前為 7%）：除權息日以外超過限制 → 可能是減資、恢復交易
+    prev = p["close"].shift(1)
+    chg = p["close"] / prev - 1
+    limit = np.where(p["date"] < "2015-06-01", 0.075, 0.105)
+    anomal = (chg.abs() > limit) & (~p["date"].isin(exdates.keys()))
+    exclude = np.zeros(len(p), dtype=bool)
+    for i in np.where(anomal)[0]:
+        # 若跳空為減資/分割類事件，同樣以比例還原，並把前後 60 天排除在統計外
+        f = p["open"].iloc[i] / p["close"].iloc[i - 1]
+        factor[p.index < i] *= f
+        exclude[max(0, i - 60): i + 60] = True
+        rep["issues"].append({"date": p["date"].iloc[i], "type": f"超過漲跌幅限制的跳空 {chg.iloc[i]*100:.1f}%（非除權息日，疑似減資/恢復交易）",
+                              "action": "已依開盤價比例還原，前後 60 天不納入統計"})
+    rep["anomalies"] = int(anomal.sum())
+
+    for c in ["open", "high", "low", "close"]:
+        p["raw_" + c] = p[c]
+        p[c] = p[c] * factor
+    p["exclude"] = exclude
+
+    # 缺漏交易日（以全體股票聯集為交易日曆）
+    if calendar is not None:
+        first, last = p["date"].iloc[0], p["date"].iloc[-1]
+        cal = [d for d in calendar if first <= d <= last]
+        missing = sorted(set(cal) - set(p["date"]))
+        rep["missing_days"] = len(missing)
+        if missing:
+            rep["issues"].append({"date": missing[0], "type": f"缺 {len(missing)} 個交易日（可能停牌）", "action": "保留，指標以實際交易日計算"})
+    rep["rows"] = len(p)
+    rep["first"], rep["last"] = p["date"].iloc[0], p["date"].iloc[-1]
+    return p, rep
+
+
+def cross_check(sid, p):
+    """與證交所官方資料逐日比對（未還原價）"""
+    try:
+        rows = load(f"twse_{sid}.json")
+    except FileNotFoundError:
+        rows = []
+    off = {roc_to_date(r[0]): (to_num(r[3]), to_num(r[4]), to_num(r[5]), to_num(r[6]), to_num(r[1])) for r in rows}
+    mine = p.set_index("date")
+    n = mism = 0
+    details = []
+    for d, (o, h, l, c, v) in off.items():
+        if d not in mine.index or any(map(math.isnan, (o, h, l, c))):
+            continue
+        n += 1
+        r = mine.loc[d]
+        ok = all(abs(a - b) < 1e-6 for a, b in [(o, r.raw_open), (h, r.raw_high), (l, r.raw_low), (c, r.raw_close)]) and abs(v - r.volume) < 1
+        if not ok:
+            mism += 1
+            details.append(d)
+    return {"ok": n > 0, "source_a": "FinMind（第三方彙整）", "source_b": "臺灣證券交易所 個股日成交資訊（官方）",
+            "compared": n, "mismatch": mism, "mismatch_dates": details[:10]}
+
+
+# ---------------------------------------------------------------- 2. 指標
+def indicators(p):
+    c, h, l = p["close"], p["high"], p["low"]
+    for n in (5, 10, 20, 60):
+        p[f"ma{n}"] = c.rolling(n).mean()
+    tr = pd.concat([h - l, (h - c.shift()).abs(), (l - c.shift()).abs()], axis=1).max(axis=1)
+    p["atr"] = tr.rolling(14).mean()
+    d = c.diff()
+    up, dn = d.clip(lower=0), (-d).clip(lower=0)
+    rs = up.ewm(alpha=1 / 14, adjust=False).mean() / dn.ewm(alpha=1 / 14, adjust=False).mean()
+    p["rsi"] = 100 - 100 / (1 + rs)
+    # 台灣常用 KD(9,3,3)
+    ll, hh = l.rolling(9).min(), h.rolling(9).max()
+    rsv = ((c - ll) / (hh - ll).replace(0, np.nan) * 100).fillna(50)
+    k = np.zeros(len(p)); dd = np.zeros(len(p)); k[0] = dd[0] = 50
+    for i in range(1, len(p)):
+        k[i] = k[i - 1] * 2 / 3 + rsv.iloc[i] / 3
+        dd[i] = dd[i - 1] * 2 / 3 + k[i] / 3
+    p["k"], p["d"] = k, dd
+    p["vma20"] = p["volume"].rolling(20).mean()
+    lo60, hi60 = l.rolling(60).min(), h.rolling(60).max()
+    p["pos60"] = (c - lo60) / (hi60 - lo60).replace(0, np.nan)
+    return p
+
+
+# ---------------------------------------------------------------- 3. 轉折點（因果：確認日之後才知道）
+def zigzag(p):
+    """門檻 = max(4%, 3×ATR%)；轉折點在價格反向走超過門檻那天(conf)才確認"""
+    h, l, c = p["high"].values, p["low"].values, p["close"].values
+    atrp = (p["atr"] / p["close"]).bfill().values
+    piv = []
+    direction, ext, ext_i = 0, c[0], 0
+    hi, hi_i, lo, lo_i = h[0], 0, l[0], 0
+    for i in range(1, len(p)):
+        thr = max(0.04, 3 * atrp[i])
+        if direction == 0:
+            if h[i] > hi: hi, hi_i = h[i], i
+            if l[i] < lo: lo, lo_i = l[i], i
+            if l[i] <= hi * (1 - thr):
+                piv.append({"i": hi_i, "p": hi, "t": "H", "conf": i}); direction, ext, ext_i = -1, l[i], i
+            elif h[i] >= lo * (1 + thr):
+                piv.append({"i": lo_i, "p": lo, "t": "L", "conf": i}); direction, ext, ext_i = 1, h[i], i
+        elif direction == 1:
+            if h[i] > ext:
+                ext, ext_i = h[i], i
+            elif l[i] <= ext * (1 - thr):
+                piv.append({"i": ext_i, "p": ext, "t": "H", "conf": i}); direction, ext, ext_i = -1, l[i], i
+        else:
+            if l[i] < ext:
+                ext, ext_i = l[i], i
+            elif h[i] >= ext * (1 + thr):
+                piv.append({"i": ext_i, "p": ext, "t": "L", "conf": i}); direction, ext, ext_i = 1, h[i], i
+    return piv
+
+
+# ---------------------------------------------------------------- 4. 型態
+def vol_around(p, i, w=2):
+    return p["volume"].iloc[max(0, i - w): i + w + 1].mean()
+
+
+def find_double(p, piv, top=True):
+    """M 頭（top=True）/ W 底：轉折 A-B-C，收盤跌破/突破頸線 B 超過 1% 才確認"""
+    ev, forming = [], []
+    c, h, l = p["close"].values, p["high"].values, p["low"].values
+    want = ("H", "L", "H") if top else ("L", "H", "L")
+    for k in range(len(piv) - 2):
+        a, b, cc = piv[k], piv[k + 1], piv[k + 2]
+        if (a["t"], b["t"], cc["t"]) != want:
+            continue
+        if not (10 <= cc["i"] - a["i"] <= 150):
+            continue
+        if abs(cc["p"] / a["p"] - 1) > 0.05:
+            continue
+        neck = b["p"]
+        ext = max(a["p"], cc["p"]) if top else min(a["p"], cc["p"])
+        nxt_conf = piv[k + 3]["conf"] if k + 3 < len(piv) else None
+        hit = None
+        for j in range(cc["conf"], min(len(p), cc["i"] + 61)):
+            if (top and h[j] > ext) or (not top and l[j] < ext):
+                break
+            if (top and c[j] < neck * 0.99) or (not top and c[j] > neck * 1.01):
+                hit = j
+                break
+        conds = [
+            {"name": "左峰高於右峰" if top else "右底高於左底", "ok": bool(cc["p"] <= a["p"]) if top else bool(cc["p"] >= a["p"])},
+            {"name": f"收盤{'跌破' if top else '突破'}頸線 {neck:.2f} 超過 1%", "ok": hit is not None},
+            {"name": "右峰量小於左峰（量縮）" if top else "右底量大於左底（承接）",
+             "ok": bool(vol_around(p, cc["i"]) < vol_around(p, a["i"])) if top else bool(vol_around(p, cc["i"]) > vol_around(p, a["i"]))},
+        ]
+        pts = [(a["i"], a["p"]), (b["i"], b["p"]), (cc["i"], cc["p"])]
+        if hit is not None:
+            ev.append({"type": "M頭" if top else "W底", "bull": not top, "i": hit, "pts": pts,
+                       "neck": [(b["i"], neck), (hit, neck)], "conds": conds})
+        elif nxt_conf is None and len(p) - 1 <= cc["i"] + 60:
+            forming.append({"type": ("M頭" if top else "W底") + "（成形中）", "bull": not top, "i": len(p) - 1, "pts": pts,
+                            "neck": [(b["i"], neck), (len(p) - 1, neck)], "conds": conds,
+                            "note": f"收盤{'跌破' if top else '站上'} {neck * (0.99 if top else 1.01):.2f} 才算確認"})
+    return ev, forming
+
+
+def find_hs(p, piv, top=True):
+    ev, forming = [], []
+    c, h, l = p["close"].values, p["high"].values, p["low"].values
+    want = ("H", "L", "H", "L", "H") if top else ("L", "H", "L", "H", "L")
+    for k in range(len(piv) - 4):
+        s = piv[k:k + 5]
+        if tuple(x["t"] for x in s) != want:
+            continue
+        ls, n1, hd, n2, rs = s
+        if not (20 <= rs["i"] - ls["i"] <= 200):
+            continue
+        if top and not (hd["p"] > ls["p"] * 1.03 and hd["p"] > rs["p"] * 1.03):
+            continue
+        if not top and not (hd["p"] < ls["p"] * 0.97 and hd["p"] < rs["p"] * 0.97):
+            continue
+        if abs(rs["p"] / ls["p"] - 1) > 0.10:
+            continue
+        slope = (n2["p"] - n1["p"]) / (n2["i"] - n1["i"])
+        neck = lambda j: n1["p"] + slope * (j - n1["i"])
+        hit = None
+        for j in range(rs["conf"], min(len(p), rs["i"] + 61)):
+            if (top and h[j] > hd["p"]) or (not top and l[j] < hd["p"]):
+                break
+            if (top and c[j] < neck(j) * 0.99) or (not top and c[j] > neck(j) * 1.01):
+                hit = j
+                break
+        name = "頭肩頂" if top else "頭肩底"
+        conds = [
+            {"name": "頭部明顯高於兩肩（>3%）" if top else "頭部明顯低於兩肩（>3%）", "ok": True},
+            {"name": "兩肩高度相近（差距 <10%）", "ok": True},
+            {"name": f"收盤{'跌破' if top else '突破'}頸線超過 1%", "ok": hit is not None},
+            {"name": "右肩量小於頭部量" if top else "突破時量大於 20 日均量",
+             "ok": bool(vol_around(p, rs["i"]) < vol_around(p, hd["i"])) if top else bool(hit is not None and p["volume"].iloc[hit] > p["vma20"].iloc[hit])},
+        ]
+        pts = [(x["i"], x["p"]) for x in s]
+        nxt = piv[k + 5]["conf"] if k + 5 < len(piv) else None
+        if hit is not None:
+            ev.append({"type": name, "bull": not top, "i": hit, "pts": pts, "neck": [(n1["i"], n1["p"]), (hit, neck(hit))], "conds": conds})
+        elif nxt is None and len(p) - 1 <= rs["i"] + 60:
+            j = len(p) - 1
+            forming.append({"type": name + "（成形中）", "bull": not top, "i": j, "pts": pts, "neck": [(n1["i"], n1["p"]), (j, neck(j))],
+                            "conds": conds, "note": f"收盤{'跌破' if top else '站上'}頸線 {neck(j) * (0.99 if top else 1.01):.2f} 才算確認"})
+    return ev, forming
+
+
+def find_divergence(p, piv):
+    ev = []
+    rsi = p["rsi"].values
+    lows = [x for x in piv if x["t"] == "L"]
+    highs = [x for x in piv if x["t"] == "H"]
+    for a, b in zip(lows, lows[1:]):
+        if b["i"] - a["i"] <= 120 and b["p"] < a["p"] and rsi[b["i"]] > rsi[a["i"]] + 3 and rsi[a["i"]] < 40:
+            ev.append({"type": "RSI 底背離", "bull": True, "i": b["conf"], "pts": [(a["i"], a["p"]), (b["i"], b["p"])],
+                       "conds": [{"name": "股價創新低", "ok": True}, {"name": f"RSI 沒有創新低（{rsi[a['i']]:.0f}→{rsi[b['i']]:.0f}）", "ok": True},
+                                 {"name": "從低點反彈達轉折門檻（確認日）", "ok": True}]})
+    for a, b in zip(highs, highs[1:]):
+        if b["i"] - a["i"] <= 120 and b["p"] > a["p"] and rsi[b["i"]] < rsi[a["i"]] - 3 and rsi[a["i"]] > 60:
+            ev.append({"type": "RSI 頂背離", "bull": False, "i": b["conf"], "pts": [(a["i"], a["p"]), (b["i"], b["p"])],
+                       "conds": [{"name": "股價創新高", "ok": True}, {"name": f"RSI 沒有創新高（{rsi[a['i']]:.0f}→{rsi[b['i']]:.0f}）", "ok": True},
+                                 {"name": "從高點回落達轉折門檻（確認日）", "ok": True}]})
+    return ev
+
+
+def find_kd(p):
+    ev = []
+    k, d = p["k"].values, p["d"].values
+    for i in range(1, len(p)):
+        if k[i - 1] <= d[i - 1] and k[i] > d[i] and k[i] < 20 and d[i] < 20:
+            ev.append({"type": "KD 低檔黃金交叉", "bull": True, "i": i, "pts": [],
+                       "conds": [{"name": f"K 由下往上穿過 D（K={k[i]:.1f}, D={d[i]:.1f}）", "ok": True}, {"name": "K、D 都在 20 以下", "ok": True}]})
+        if k[i - 1] >= d[i - 1] and k[i] < d[i] and k[i] > 80 and d[i] > 80:
+            ev.append({"type": "KD 高檔死亡交叉", "bull": False, "i": i, "pts": [],
+                       "conds": [{"name": f"K 由上往下穿過 D（K={k[i]:.1f}, D={d[i]:.1f}）", "ok": True}, {"name": "K、D 都在 80 以上", "ok": True}]})
+    return ev
+
+
+# ---------------------------------------------------------------- 5. 單根 K 棒（依使用者提供的 16 種定義）
+def candle_type(o, h, l, c, prev_c):
+    rng = h - l
+    if rng <= 0 or prev_c <= 0:
+        return None
+    body = abs(c - o)
+    up = h - max(o, c)
+    lo = min(o, c) - l
+    br = body / rng
+    color = "陽" if c > o else "陰"
+    if br < 0.1:
+        return "十字線"
+    big = body / prev_c >= 0.025
+    if br <= 0.35 and lo >= 2 * body and up <= 0.1 * rng:
+        return f"{color}線錘子"
+    if br <= 0.35 and up >= 2 * body and lo <= 0.1 * rng:
+        return f"{color}線倒錘子"
+    if up <= 0.05 * rng and lo >= 0.15 * rng:
+        return f"光頭{color}線"
+    if lo <= 0.05 * rng and up >= 0.15 * rng:
+        return f"光腳{color}線"
+    if big and br >= 0.6:
+        return f"大{color}線"
+    if up > lo and up >= body:
+        return f"上影線較長的小{color}線"
+    if lo > up and lo >= body:
+        return f"下影線較長的小{color}線"
+    return f"小{color}線"
+
+
+def zone(pos):
+    if pos is None or (isinstance(pos, float) and math.isnan(pos)):
+        return None
+    return "高檔" if pos >= 0.8 else ("低檔" if pos <= 0.2 else "中段")
+
+
+# ---------------------------------------------------------------- 6. 回測統計
+def fwd(p, i):
+    c = p["close"].values
+    r = {}
+    for hzn in HORIZONS:
+        r[hzn] = float(c[i + hzn] / c[i] - 1) if i + hzn < len(c) else None
+    j2 = min(len(c), i + 21)
+    r["mae"] = float(p["low"].values[i + 1:j2].min() / c[i] - 1) if i + 1 < j2 else None
+    r["mfe"] = float(p["high"].values[i + 1:j2].max() / c[i] - 1) if i + 1 < j2 else None
+    return r
+
+
+def summarize(rows, bull):
+    """rows: list of (date, fwd dict). 多方訊號：扣成本後賺錢才算成功；空方訊號：之後下跌才算成功"""
+    out = {}
+    for hzn in HORIZONS:
+        xs = [(d, f[hzn]) for d, f in rows if f[hzn] is not None]
+        n = len(xs)
+        if n == 0:
+            out[hzn] = {"n": 0}
+            continue
+        r = np.array([x for _, x in xs])
+        win = (r > COST_ROUND) if bull else (r < 0)
+        a = [x for d, x in xs if d < SPLIT_DATE]
+        b = [x for d, x in xs if d >= SPLIT_DATE]
+        wa = (np.mean([(x > COST_ROUND) if bull else (x < 0) for x in a]) if a else None)
+        wb = (np.mean([(x > COST_ROUND) if bull else (x < 0) for x in b]) if b else None)
+        out[hzn] = {"n": n, "win": float(win.mean()), "avg": float(r.mean()), "med": float(np.median(r)),
+                    "worst": float(r.min()), "best": float(r.max()),
+                    "n_a": len(a), "win_a": None if wa is None else float(wa), "n_b": len(b), "win_b": None if wb is None else float(wb),
+                    "stable": bool(len(a) >= 15 and len(b) >= 15 and abs(wa - wb) < 0.10),
+                    "enough": n >= MIN_N}
+    return out
+
+
+# ---------------------------------------------------------------- 7. 估值
+CYCLICAL = {"航運業", "鋼鐵工業", "塑膠工業", "光電業"}
+PB_GROUP = {"金融保險"}
+
+
+def valuation(sid, p, industry):
+    per = pd.DataFrame(load(f"per_{sid}.json"))
+    rev = pd.DataFrame(load(f"rev_{sid}.json"))
+    raw = p[["date", "raw_close"]].merge(per, on="date", how="inner")
+    last = raw["date"].iloc[-1]
+    raw = raw[raw["date"] >= str(int(last[:4]) - 5) + last[4:]].reset_index(drop=True)
+    cur = raw.iloc[-1]
+    use_pb = industry in CYCLICAL or industry in PB_GROUP or cur["PER"] <= 0
+    reason = ("景氣循環股（" + industry + "）：獲利高峰時本益比反而最低，改用股價淨值比") if industry in CYCLICAL else (
+        "金融股的獲利跟著投資損益大幅波動，業界慣用股價淨值比評價" if industry in PB_GROUP else (
+        "目前虧損或無本益比，改用股價淨值比" if cur["PER"] <= 0 else ""))
+    key = "PBR" if use_pb else "PER"
+    s = raw[raw[key] > 0].copy()
+    qs = [0.10, 0.25, 0.50, 0.75, 0.90]
+    mult = [float(s[key].quantile(q)) for q in qs]
+    s["base"] = s["raw_close"] / s[key]          # 隱含 EPS(近四季) 或 每股淨值
+    idx = list(range(0, len(s), 3))
+    if idx[-1] != len(s) - 1:
+        idx.append(len(s) - 1)
+    sd, sc_, sb = s["date"].tolist(), s["raw_close"].tolist(), s["base"].tolist()
+    band = {"dates": [sd[i] for i in idx], "close": [round(sc_[i], 2) for i in idx],
+            "lines": [[round(sb[i] * m, 2) for i in idx] for m in mult], "mult": [round(m, 2) for m in mult]}
+    pct = float((s[key] < cur[key]).mean())
+    base = float(cur["raw_close"] / cur[key])
+    # 營收趨勢：近 3 個月、近 12 個月年增率（官方月營收）
+    rev = rev.sort_values(["revenue_year", "revenue_month"]).reset_index(drop=True)
+    g3 = g12 = None
+    if len(rev) >= 24:
+        g12 = float(rev["revenue"].iloc[-12:].sum() / rev["revenue"].iloc[-24:-12].sum() - 1)
+        g3 = float(rev["revenue"].iloc[-3:].sum() / rev["revenue"].iloc[-15:-12].sum() - 1)
+    rev_last = f"{int(rev['revenue_year'].iloc[-1])}/{int(rev['revenue_month'].iloc[-1]):02d}" if len(rev) else None
+    dy = float(cur["dividend_yield"]) / 100
+    price = float(cur["raw_close"])
+    g = max(-0.3, min(0.5, g3 if g3 is not None else 0.0))
+    if use_pb:
+        sc = {"保守": base * mult[1], "中性": base * mult[2], "樂觀": base * mult[3]}
+        formula = f"每股淨值 {base:.2f} × 歷史股價淨值比（25 / 50 / 75 百分位：{mult[1]:.2f} / {mult[2]:.2f} / {mult[3]:.2f}）+ 現金殖利率"
+    else:
+        sc = {"保守": base * (1 + min(g, 0)) * mult[1], "中性": base * (1 + g / 2) * mult[2], "樂觀": base * (1 + g) * mult[3]}
+        formula = (f"近四季 EPS {base:.2f} × 獲利成長假設 × 歷史本益比（25 / 50 / 75 百分位：{mult[1]:.1f} / {mult[2]:.1f} / {mult[3]:.1f}）+ 現金殖利率。"
+                   f"成長假設取近 3 個月營收年增率 {g*100:+.1f}%（上限 +50%、下限 −30%）：保守只計衰退不計成長、中性取一半、樂觀全取")
+    scen = {k: {"target": round(v, 2), "ret": round(v / price - 1 + dy, 4)} for k, v in sc.items()}
+    warn = None
+    if pct <= 0.05 or pct >= 0.95:
+        warn = f"目前{'本益比' if not use_pb else '股價淨值比'}在近 5 年的極端位置（{pct*100:.0f} 百分位）。情境假設它會回到歷史區間，但產業結構改變時，這個假設可能不成立。"
+    return {"key": "股價淨值比" if use_pb else "本益比", "reason": reason, "cur": float(cur[key]), "pct": pct, "base": base,
+            "price": price, "date": cur["date"], "dy": dy, "g3": g3, "g12": g12, "g_used": g, "rev_last": rev_last, "scen": scen,
+            "formula": formula, "warn": warn, "band": band, "use_pb": bool(use_pb)}
+
+
+# ---------------------------------------------------------------- 主流程
+def analyze(sid, calendar):
+    p, rep = clean_and_check(sid, calendar)
+    p = indicators(p)
+    piv = zigzag(p)
+    events, forming = [], []
+    for fn in (lambda: find_double(p, piv, True), lambda: find_double(p, piv, False), lambda: find_hs(p, piv, True), lambda: find_hs(p, piv, False)):
+        e, f = fn()
+        events += e
+        forming += f
+    events += find_divergence(p, piv) + find_kd(p)
+    excl = p["exclude"].values
+    events = [e for e in events if not excl[e["i"]] and e["i"] >= 60]
+    for e in events:
+        e["date"] = p["date"].iloc[e["i"]]
+        e["fwd"] = fwd(p, e["i"])
+        e["close"] = float(p["close"].iloc[e["i"]])
+    # 單根 K 棒
+    o, h, l, c = (p[x].values for x in ("open", "high", "low", "close"))
+    candles = []
+    for i in range(60, len(p)):
+        t = candle_type(o[i], h[i], l[i], c[i], c[i - 1])
+        z = zone(p["pos60"].iloc[i])
+        candles.append((i, t, z))
+    return p, rep, piv, events, forming, candles
+
+
+def main():
+    sids = list(WATCH) + EXTRA
+    cal = sorted(set().union(*[{r["date"] for r in load(f"price_{s}.json") if r["close"] > 0} for s in ["2330", "2317", "2412", "2881"]]))
+    info = {}
+    for r in load("info.json")["data"]:
+        info.setdefault(r["stock_id"], r)
+    allev = {}
+    candle_rows = {}
+    base_rows = {h: [] for h in HORIZONS}
+    stocks = {}
+    for s in sids:
+        p, rep, piv, events, forming, candles = analyze(s, cal)
+        excl = p["exclude"].values
+        cvals = p["close"].values
+        for e in events:
+            allev.setdefault(e["type"], []).append((e["date"], e["fwd"], s))
+        for i, t, z in candles:
+            if t is None or z is None or excl[i]:
+                continue
+            candle_rows.setdefault((t, z), []).append((p["date"].iloc[i], fwd_light(cvals, i)))
+        for i in range(60, len(p)):
+            if excl[i]:
+                continue
+            for hzn in HORIZONS:
+                if i + hzn < len(p):
+                    base_rows[hzn].append(cvals[i + hzn] / cvals[i] - 1)
+        if s in WATCH:
+            stocks[s] = (p, rep, piv, events, forming, candles)
+        print(s, info.get(s, {}).get("stock_name"), "events", len(events), "issues", len(rep["issues"]))
+
+    # 基準：任意一天買進
+    baseline = {h: {"n": len(v), "up": float(np.mean(np.array(v) > COST_ROUND)), "down": float(np.mean(np.array(v) < 0)), "avg": float(np.mean(v))}
+                for h, v in base_rows.items()}
+    stats = {}
+    for t, rows in allev.items():
+        bull = not any(k in t for k in ("M頭", "頭肩頂", "頂背離", "死亡交叉"))
+        stats[t] = {"bull": bull, "s": summarize([(d, f) for d, f, _ in rows], bull),
+                    "by_stock": {}}
+        for sid in WATCH:
+            sub = [(d, f) for d, f, x in rows if x == sid]
+            stats[t]["by_stock"][sid] = summarize(sub, bull) if sub else None
+    cstats = {}
+    for (t, z), rows in candle_rows.items():
+        bull = True  # 單根 K 棒統計之後上漲機率（不預設多空）
+        cstats.setdefault(t, {})[z] = summarize([(d, {**f}) for d, f in rows], True)
+
+    # 輸出自選股
+    out = {"generated": cal[-1], "cost_round": COST_ROUND, "horizons": HORIZONS, "min_n": MIN_N, "split": SPLIT_DATE,
+           "universe": len(sids), "order": list(WATCH), "baseline": baseline, "stats": stats, "candle_stats": cstats, "stocks": {}}
+    for s, (p, rep, piv, events, forming, candles) in stocks.items():
+        name = info.get(s, {}).get("stock_name", WATCH[s])
+        ind = info.get(s, {}).get("industry_category", "")
+        rep["cross"] = cross_check(s, p)
+        val = valuation(s, p, ind)
+        last_i, last_t, last_z = candles[-1]
+        ser = {"d": p["date"].tolist(), "o": r2(p["open"]), "h": r2(p["high"]), "l": r2(p["low"]), "c": r2(p["close"]),
+               "v": [int(x) for x in p["volume"]], "rc": r2(p["raw_close"])}
+
+        def pack(e):
+            return {"type": e["type"], "bull": e["bull"], "i": int(e["i"]), "date": p["date"].iloc[e["i"]],
+                    "pts": [[int(a), round(float(b), 2)] for a, b in e["pts"]],
+                    "neck": [[int(a), round(float(b), 2)] for a, b in e.get("neck", [])],
+                    "conds": e["conds"], "fwd": e.get("fwd"), "note": e.get("note")}
+        out["stocks"][s] = {"name": name, "industry": ind, "series": ser, "report": rep, "val": val,
+                            "events": [pack(e) for e in events], "forming": [pack(e) for e in forming],
+                            "candle": {"type": last_t, "zone": last_z, "date": p["date"].iloc[last_i]},
+                            "pivots": [[int(x["i"]), round(float(x["p"]), 2), x["t"], int(x["conf"])] for x in piv[-40:]]}
+    with open(os.path.join(OUT, "data.json"), "w", encoding="utf-8") as f:
+        json.dump(out, f, ensure_ascii=False, separators=(",", ":"), default=lambda o: o.item() if isinstance(o, np.generic) else None)
+    print("written", os.path.getsize(os.path.join(OUT, "data.json")))
+
+
+def fwd_light(c, i):
+    r = {}
+    for hzn in HORIZONS:
+        r[hzn] = float(c[i + hzn] / c[i] - 1) if i + hzn < len(c) else None
+    return r
+
+
+def r2(s):
+    return [round(float(x), 2) for x in s]
+
+
+if __name__ == "__main__":
+    main()
