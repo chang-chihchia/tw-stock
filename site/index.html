@@ -166,7 +166,7 @@ body.v-stats #p-stats,body.v-data #p-data,body.v-help #p-help{display:block}
     <div class="tools">
       <span class="seg" id="tf"><button data-tf="D" aria-pressed="true">日K</button><button data-tf="W" aria-pressed="false">週K</button><button data-tf="M" aria-pressed="false">月K</button></span>
       <span class="seg" id="ind"><button data-ind="MACD" aria-pressed="true">MACD</button><button data-ind="KD" aria-pressed="false">KD</button><button data-ind="RSI" aria-pressed="false">RSI</button></span>
-      <span class="sp"></span>
+      <button class="chip" id="latest" hidden style="color:var(--blue);border-color:var(--blue)">回到最新</button><span class="sp"></span>
       <button class="chip" data-f="pat" aria-pressed="true">型態</button><button class="chip" data-f="div" aria-pressed="true">背離</button><button class="chip" data-f="kd" aria-pressed="false">KD 交叉</button>
     </div>
   </main>
@@ -236,6 +236,7 @@ function initCharts(){
 }
 let B=[],maV={};
 function drawStock(keep){
+  if(!keep)$('#latest').hidden=true;
   const S=D.stocks[st.sid];
   B=bars(st.sid,st.tf);
   const c=B.map(b=>b.c);
@@ -252,7 +253,7 @@ function drawStock(keep){
   if(st.ind==='RSI'){const r=rsi(c);const a=L('#7d4cdb');a.setData(B.map((x,i)=>r[i]==null?{time:x.t}:{time:x.t,value:r[i]}));
     [70,30].forEach(v=>a.createPriceLine({price:v,color:'#c9cdd4',lineWidth:1,lineStyle:2,axisLabelVisible:false}))}
   drawOverlay();
-  if(!keep){const n=B.length,span=Math.max(50,Math.min(st.tf==='M'?120:180,Math.round($('#chart').clientWidth/6)));main.timeScale().setVisibleLogicalRange({from:n-span,to:n+5})}
+  if(!keep)toLatest();
   legend(null);
 }
 function visibleEvents(){
@@ -289,11 +290,14 @@ function legend(t){
     mas.map((m,k)=>`<span style="color:${['#f5a623','#d63aa6','#1a6dff','#7d4cdb'][k]}">MA${m.n} <span class="num">${maV[m.n]&&maV[m.n][i]!=null?nf(maV[m.n][i]):'—'}</span></span>`).join('')+
     (Math.abs(raw-b.c)>0.005&&st.tf==='D'?`<span>（還原價；當天實際成交 <span class="num">${nf(raw)}</span>）</span>`:'');
 }
+function spanBars(){return Math.max(50,Math.min(st.tf==='M'?120:180,Math.round($('#chart').clientWidth/6)))}
+function toLatest(){const n=B.length;main.timeScale().setVisibleLogicalRange({from:n-spanBars(),to:n+5})}
 function focusEvent(e){
   if(st.tf!=='D'){st.tf='D';$$('#tf button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tf==='D'));drawStock(true)}
   st.sel=e;drawOverlay();
-  const idx=e.pts.length?e.pts[0][0]:e.i;const to=Math.max(e.i,...e.pts.map(p=>p[0]));
-  main.timeScale().setVisibleLogicalRange({from:idx-30,to:Math.min(B.length+5,to+60)});
+  const idx=e.pts.length?e.pts[0][0]:e.i,n=B.length;
+  if(e.i>=n-20)main.timeScale().setVisibleLogicalRange({from:Math.min(n-spanBars(),idx-15),to:n+5});
+  else{const to=Math.max(e.i,...e.pts.map(p=>p[0]));main.timeScale().setVisibleLogicalRange({from:idx-30,to:Math.min(n+5,to+60)});$('#latest').hidden=false}
   renderPane();
   if(innerWidth<=820)$('.center').scrollIntoView({block:'start'});else $('#pane').scrollTop=0;
 }
@@ -313,11 +317,12 @@ function renderWatch(){
 }
 function selectStock(sid){
   st.sid=sid;const S=D.stocks[sid];
-  st.sel=S.forming[0]||[...S.events].reverse().find(e=>kind(e.type)==='pat')||null;
+  const nb=S.series.d.length;
+  st.sel=S.forming[0]||[...S.events].reverse().find(e=>kind(e.type)!=='kd'&&e.i>=nb-20)||null;
   const c=S.series.c,n=c.length,ch=c[n-1]/c[n-2]-1;
   $('#sname').textContent=S.name;$('#scode').textContent=sid;$('#sprice').textContent=nf(S.series.rc[n-1]);$('#sprice').className='px num '+cls(ch);
   $('#schg').textContent=spct(ch,2);$('#schg').className='num '+cls(ch);$('#sind').textContent=S.industry;
-  renderWatch();drawStock();if(st.sel){const y=scrollY;focusEvent(st.sel);if(innerWidth<=820)scrollTo(0,y)}else renderPane();
+  renderWatch();drawStock();drawOverlay();renderPane();
 }
 
 /* ---------- 右側：分析 ---------- */
@@ -350,6 +355,7 @@ function paneAna(){
     (x&&x.n?`<p class="small" style="margin-top:8px">全體 ${D.universe} 檔、${x.n} 次同樣位置的同樣 K 棒，20 天後扣成本賺錢的比例 <b class="num">${pct(x.win)}</b>，隨便哪天進場是 <span class="num">${pct(b)}</span>（${pp(x.win-b)}）。單根 K 棒的參考價值通常很低，要搭配型態看。</p>`:'')+`</div>`;
   // 選取的訊號
   const e=st.sel;
+  if(!e)h+=`<div class="card"><h3>近 20 個交易日沒有型態或背離訊號</h3><p class="small">下面的紀錄是過去的訊號，點了會跳到當時的位置，用來看系統過去判斷得準不準。</p></div>`;
   if(e){
     const t=baseT(e.type),forming=/成形中/.test(e.type),ok=success(e);
     h+=`<div class="card"><h3>${esc(e.type)} <span class="badge ${e.bull?'up':'dn'}">${e.bull?'偏多':'偏空'}</span></h3>`+
@@ -361,7 +367,7 @@ function paneAna(){
       `<h4>這個訊號在台股的歷史表現（${D.universe} 檔，${D.stats[t]?D.stats[t].s['20'].n:0} 次）</h4>${statRows(t)}${verdict(t)}</div>`;
   }
   // 案例牆
-  const ev=[...visibleEvents()].reverse();
+  const ev=[...visibleEvents()].sort((x,y)=>y.i-x.i);
   const tSel=e?baseT(e.type):null,same=tSel?S.events.filter(x=>x.type===tSel):[];
   const w=same.filter(x=>success(x)===true).length,l=same.filter(x=>success(x)===false).length;
   h+=`<div class="card"><h3>${esc(S.name)} 的訊號紀錄</h3>`+(tSel&&same.length?`<p class="small">本股「${esc(tSel)}」：成功 <b class="up">${w}</b> 次、失敗 <b class="dn">${l}</b> 次（20 天），成功和失敗都列出來。</p>`:'')+
@@ -497,6 +503,7 @@ function setView(v){st.view=v;document.body.className='v-'+v;$$('.rail button').
 $('.rail').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setView(b.dataset.view)});
 $('#wl').addEventListener('click',e=>{const b=e.target.closest('button[data-sid]');if(b)selectStock(b.dataset.sid)});
 $('#q').addEventListener('input',()=>{if(st.view!=='chart')setView('chart');renderWatch()});
+$('#latest').addEventListener('click',()=>{$('#latest').hidden=true;toLatest()});
 $('#tf').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;st.tf=b.dataset.tf;$$('#tf button').forEach(x=>x.setAttribute('aria-pressed',x===b));drawStock()});
 $('#ind').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;st.ind=b.dataset.ind;$$('#ind button').forEach(x=>x.setAttribute('aria-pressed',x===b));drawStock(true)});
 $$('.chip[data-f]').forEach(b=>b.addEventListener('click',()=>{const k=b.dataset.f;st.f[k]=!st.f[k];b.setAttribute('aria-pressed',st.f[k]);drawOverlay();renderPane()}));
