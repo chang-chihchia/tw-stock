@@ -1,3 +1,5 @@
 raw/
 site/data.json
+site/index.json
+site/stocks/
 __pycache__/
