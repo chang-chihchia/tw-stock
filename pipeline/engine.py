@@ -757,7 +757,9 @@ def main():
         tag_bull = forming[0]["bull"] if forming else (recent[-1]["bull"] if recent else None)
         it = base_item(s, p, rep)
         it.update({"tag": tag, "tag_bull": tag_bull, "sdir": sp["dir"], "sscore": sp["score"], "lstat": lp["status"], "mscore": sp.get("mscore"),
-                   "sreason": "；".join(x["txt"] for x in sp["comps"] if x["v"] != 0) or "趨勢、動能、訊號都不明確",
+                   "sreason": ((f"綜合分數 {sp['mscore']}，排在全部股票的前 {max(1, 100 - sp['mscore'])}%" if sp.get("mscore") is not None else "")
+                               + ("。技術面：" if sp.get("mscore") is not None else "")
+                               + ("；".join(x["txt"] for x in sp["comps"] if x["v"] != 0) or "趨勢、動能、訊號都不明確")),
                    "lreason": "；".join(x["txt"] for x in lp["comps"])})
         overview.append(it)
         vis = [e for e in events if min([e["i"]] + [a for a, _ in e["pts"]]) >= off]
