@@ -350,3 +350,68 @@ def hold_rules(oos, closes, bench):
                   "pwin": float((t["adv"] > 0).mean()), "worst10": float(np.percentile(t["f60"], 10)),
                   "years": int(len(yy)), "neg_years": int((yy < 0).sum()), "start": t["date"].min()[:4], "end": t["date"].max()[:4]}
     return out
+
+
+CASH_REGIMES = [
+    ("crash", "大盤近 20 天急跌超過 5%"),
+    ("deep", "大盤在年線下超過 8%"),
+    ("falling", "大盤剛跌破年線、而且還在跌"),
+    ("base", "大盤在年線下、但已經止跌"),
+    ("normal", "大盤在年線上 0～10%"),
+    ("hot", "大盤在年線上超過 10%（偏熱）"),
+]
+
+
+def cash_regime(m200, m20):
+    if m20 < -0.05:
+        return "crash"
+    if m200 < -0.08:
+        return "deep"
+    if m200 < 0:
+        return "falling" if m20 < 0 else "base"
+    return "normal" if m200 <= 0.10 else "hot"
+
+
+def portfolio_stats(fdf, closes, bench, seed=0):
+    """持股頁的組合建議用：(1) 不同大盤狀況下買 0050、之後 60 天的結果；(2) 0050 佔幾成、其餘隨機 3 檔個股，持有一年的結果"""
+    b = bench.astype(float)
+    m = fdf.groupby("date")[["mkt_ma200", "mkt_r20"]].first().dropna()
+    b60 = (b.shift(-60) / b - 1)
+    t = m.join(b60.rename("b60"), how="inner")
+    now = m.iloc[-1]
+    t = t.dropna()
+    t["reg"] = [cash_regime(a, c) for a, c in zip(t["mkt_ma200"], t["mkt_r20"])]
+    regs = []
+    for k, name in CASH_REGIMES:
+        g = t[t["reg"] == k]["b60"]
+        if len(g) >= 30:
+            regs.append({"k": k, "name": name, "days": int(len(g)), "avg": float(g.mean()), "med": float(g.median()),
+                         "win": float((g > 0).mean()), "p10": float(np.percentile(g, 10))})
+    C = pd.DataFrame({s: c.astype(float) for s, c in closes.items()})
+    C = C.sort_index()
+    bb = b.reindex(C.index).ffill()
+    H, rng = 250, np.random.default_rng(seed)
+    W = (0.0, 0.3, 0.5, 0.7, 1.0)
+    res = {w: [] for w in W}
+    idx = list(range(0, len(C) - H - 1, 21))
+    for i in idx:
+        win = C.iloc[i:i + H + 1]
+        ok = win.columns[win.notna().all()]
+        if len(ok) < 30 or np.isnan(bb.iloc[i]):
+            continue
+        rel = (win[ok] / win[ok].iloc[0]).values
+        bp = (bb.iloc[i:i + H + 1] / bb.iloc[i]).values
+        for _ in range(150):
+            s = rel[:, rng.choice(rel.shape[1], 3, replace=False)].mean(1)
+            for w in W:
+                v = w * bp + (1 - w) * s
+                res[w].append((v[-1] - 1, float((v / np.maximum.accumulate(v) - 1).min())))
+    mix = []
+    for w in W:
+        a = np.array(res[w])
+        if len(a):
+            mix.append({"core": w, "med": float(np.median(a[:, 0])), "avg": float(a[:, 0].mean()), "p10": float(np.percentile(a[:, 0], 10)),
+                        "mdd_med": float(np.median(a[:, 1])), "mdd_p10": float(np.percentile(a[:, 1], 10)), "n": int(len(a))})
+    return {"cash": regs, "now": {"mkt_ma200": float(now["mkt_ma200"]), "mkt_r20": float(now["mkt_r20"]),
+                                  "reg": cash_regime(now["mkt_ma200"], now["mkt_r20"])},
+            "mix": mix, "start": str(C.index[0])[:4], "end": str(C.index[-1])[:4]}
