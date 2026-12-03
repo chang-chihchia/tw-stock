@@ -180,6 +180,22 @@ details.more{margin:10px 0}details.more summary{cursor:pointer;color:var(--blue)
   .side{overflow:visible}
   .pane{overflow:visible}
 }
+/* 帳號、對話框、資料存放標示 */
+.acct{order:3;flex:none;height:34px;border:1px solid var(--line);background:#fff;border-radius:17px;padding:0 12px 0 5px;display:flex;align-items:center;gap:7px;font-size:13px;white-space:nowrap}
+.acct .av{width:24px;height:24px;border-radius:50%;background:var(--soft);display:grid;place-items:center;font-weight:600;font-size:12px;color:var(--mut)}
+.acct.on .av{background:var(--blue);color:#fff}
+.acct .dot{width:7px;height:7px;border-radius:50%;background:#c9cdd4}.acct.on .dot{background:var(--dn)}.acct.err .dot{background:var(--warn)}.acct.busy .dot{background:var(--blue)}
+.modal{position:fixed;inset:0;background:rgba(29,33,41,.45);display:grid;place-items:center;z-index:50;padding:16px}
+.modal>div{background:#fff;border-radius:12px;max-width:480px;width:100%;max-height:88vh;overflow:auto;padding:18px 18px 14px;box-shadow:0 10px 40px rgba(0,0,0,.22)}
+.modal h3{margin:0 0 8px;font-size:17px}.modal p,.modal li{font-size:14px}.modal ul{padding-left:18px;margin:6px 0}
+.modal .acts{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:14px}
+.mbtn{min-height:40px;border-radius:8px;padding:0 14px;border:1px solid var(--line);background:#fff;font-size:14px}
+.mbtn.pri{background:var(--blue);color:#fff;border-color:var(--blue)}.mbtn.danger{background:var(--up);color:#fff;border-color:var(--up)}
+.mbtn.g{display:inline-flex;align-items:center;gap:8px;font-weight:500}
+.stag{display:inline-flex;gap:6px;align-items:center;font-size:12px;padding:3px 10px;border-radius:12px;background:var(--warnbg);color:#7a3d00}.stag.on{background:var(--dnbg);color:#065f46}
+.simtbl td,.simtbl th{white-space:nowrap}.simwrap{overflow-x:auto}
+.btnrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+@media(max-width:820px){.acct{order:4}.top .meta{order:3;flex:1 1 180px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -189,6 +205,7 @@ details.more{margin:10px 0}details.more summary{cursor:pointer;color:var(--blue)
   <header class="top">
     <div class="brand"><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><rect x="3" y="9" width="4" height="10" rx="1" fill="#e5383b"/><path d="M5 5v18" stroke="#e5383b" stroke-width="1.5"/><rect x="11" y="6" width="4" height="8" rx="1" fill="#0e9f6e"/><path d="M13 3v15" stroke="#0e9f6e" stroke-width="1.5"/><rect x="19" y="10" width="4" height="9" rx="1" fill="#1a6dff"/><path d="M21 7v15" stroke="#1a6dff" stroke-width="1.5"/></svg>台股分析 <span class="mut" style="font-weight:400">v1</span></div>
     <input id="q" type="search" placeholder="搜尋代號或名稱" aria-label="搜尋自選股">
+    <button id="acct" class="acct" type="button" aria-label="帳號與資料同步"><span class="av">?</span><span class="dot"></span><span id="acctx">未登入</span></button>
     <div class="meta">資料日期 <b id="gen" class="num">—</b>（收盤後）<br>統計母體 <b id="uni">—</b> 檔上市股，2014 年起</div>
   </header>
   <nav class="rail" aria-label="功能">
@@ -497,7 +514,7 @@ function drawRiver(){
 }
 
 /* ---------- 右側：模擬交易 ---------- */
-let store={orders:[],positions:[],history:[]},saveFn=null,storeNote='紀錄存在這台裝置的瀏覽器，手機和電腦各自分開';
+let store={orders:[],positions:[],history:[]};
 const FEE=0.001425,TAX=0.003,BORROW=0.0008,fee=a=>Math.max(20,Math.round(a*FEE));
 let simForm={side:'long',type:'close'};
 function lastPx(sid){return D.ov[sid].price}
@@ -527,8 +544,8 @@ async function processSim(){
         const hit=o.side==='long'?lo<=o.limit:hi>=o.limit;
         if(hit){const px=Math.round((o.side==='long'?Math.min(op,o.limit):Math.max(op,o.limit))*100)/100;
           store.orders.splice(store.orders.indexOf(o),1);
-          store.positions.push({sid,side:o.side,q:o.q,px,cost:entryCost(o.side,px,o.q),sl:o.sl,tp:o.tp,d1:s.d[i],chk:s.d[i],via:'限價成交'});changed=true;break}
-        if(k>=20){store.orders.splice(store.orders.indexOf(o),1);store.history.push({sid,side:o.side,q:o.q,pl:0,d1:o.date,d2:s.d[i],why:'限價單 20 天沒成交，自動取消',cancel:true});changed=true;break}
+          store.positions.push({sid,side:o.side,q:o.q,px,cost:entryCost(o.side,px,o.q),sl:o.sl,tp:o.tp,d1:s.d[i],chk:s.d[i],via:'限價成交',unseen:1});changed=true;break}
+        if(k>=20){store.orders.splice(store.orders.indexOf(o),1);store.history.push({sid,side:o.side,q:o.q,pl:0,d1:o.date,d2:s.d[i],why:'限價單 20 天沒成交，自動取消',cancel:true,unseen:1});changed=true;break}
       }
     }
     for(const p of [...store.positions]){
@@ -540,12 +557,13 @@ async function processSim(){
         else{if(op>=p.sl){x=op;why='開盤就漲過停損'}else if(hi>=p.sl){x=p.sl;why='碰到停損'}else if(p.tp&&op<=p.tp){x=op;why='開盤就低於停利'}else if(p.tp&&lo<=p.tp){x=p.tp;why='碰到停利'}}
         p.chk=s.d[i];
         if(x!=null){x=Math.round(x*100)/100;store.positions.splice(store.positions.indexOf(p),1);
-          store.history.push({sid,side:p.side,q:p.q,px1:p.px,px2:x,pl:pnl(p,x),d1:p.d1,d2:s.d[i],why});changed=true;break}
+          store.history.push({sid,side:p.side,q:p.q,px1:p.px,px2:x,pl:pnl(p,x),d1:p.d1,d2:s.d[i],why,unseen:1});changed=true;break}
         changed=true;
       }
     }
   }
-  if(changed){await persist();if(st.view==='chart'&&st.tab==='sim')renderPane()}
+  if(changed){await persist();if(st.view==='chart'&&st.tab==='sim')renderPane();if(st.view==='hold')pageHold()}
+  showAutoNotices();
 }
 function perf(){
   const h=store.history.filter(x=>!x.cancel),n=h.length,w=h.filter(x=>x.pl>0).length,tot=h.reduce((a,x)=>a+x.pl,0);
@@ -574,7 +592,7 @@ function paneSim(){
   const his=store.history.slice(-30).reverse().map(p=>`<tr><td style="text-align:left">${esc(nameOf(p.sid))} <span class="badge ${p.side==='short'?'dn':'up'}">${p.side==='short'?'空':'多'}</span><div class="small">${esc(p.d1)} → ${esc(p.d2)}｜${esc(p.why||'手動平倉')}</div></td><td class="num ${cls(p.pl)}">${p.cancel?'—':(p.pl>=0?'+':'')+money(p.pl)}</td></tr>`).join('');
   return h+(ord?`<div class="card"><h3>等待成交的限價單</h3><table><tbody>${ord}</tbody></table></div>`:'')+
     `<div class="card"><h3>持倉 <span class="small">${store.positions.length} 筆</span></h3>${pos?`<table><thead><tr><th>股票</th><th>現價</th><th>未實現</th><th></th></tr></thead><tbody>${pos}</tbody></table>`:'<p class="small">還沒有模擬持倉。</p>'}</div>`+
-    `<div class="card"><h3>交易紀錄</h3>${his?`<table><tbody>${his}</tbody></table>`:'<p class="small">還沒有紀錄。</p>'}<p class="small" id="snote">${esc(storeNote)}</p></div>`;
+    `<div class="card"><h3>交易紀錄</h3>${his?`<table><tbody>${his}</tbody></table>`:'<p class="small">還沒有紀錄。</p>'}<p class="small">只顯示最近 30 筆。完整紀錄、匯出和清除在「持股」頁。</p><p class="storelabel">${storeLabel()}</p></div>`;
 }
 function simSummary(){
   const sum=$('#simsum');if(!sum)return;
@@ -586,18 +604,190 @@ function simSummary(){
   const ok=side==='long'?(sl<px&&(!tp||tp>px)):(sl>px&&(!tp||tp<px));
   $('#buy').disabled=!(ok&&px>0);
 }
-async function persist(){
-  try{localStorage.setItem('tw-sim',JSON.stringify(store))}catch(e){}
+async function persist(){saveData()}
+
+
+/* ==========================================================================
+   資料：每個人自己的模擬交易、持股、設定
+   沒登入 → 存在這台裝置（舊的 tw-sim / tw-hold / tw-plan）
+   用 Google 登入 → 存在 Firestore 的 users/{uid}，這台裝置另外留一份快取（tw-u-{uid}）
+   ========================================================================== */
+const FB_CONFIG=window.TW_FB_TEST||null;   // Firebase 網頁設定（專案建立後填入）；TW_FB_TEST 只給本機測試用
+const FB_VER='13.4.0';
+const ACC={uid:null,email:'',name:'',status:'local',msg:'',last:0,ready:false};
+let dataT=0,fb=null,upTimer=null,unsub=null;
+function normSim(s){
+  if(!s||!s.positions)return{orders:[],positions:[],history:[]};
+  return{orders:s.orders||[],positions:s.positions.map(p=>p.side?p:{sid:p.sid,side:'long',q:(p.lots||1)*1000,px:p.px,cost:p.cost,sl:p.sl,tp:p.tp,d1:p.d1}),
+    history:(s.history||[]).map(x=>x.q?x:{...x,side:'long',q:(x.lots||1)*1000})};
 }
-function initStore(){
-  try{const s=JSON.parse(localStorage.getItem('tw-sim')||'null');
-    if(s&&s.positions){store={orders:s.orders||[],positions:s.positions.map(p=>p.side?p:{sid:p.sid,side:'long',q:(p.lots||1)*1000,px:p.px,cost:p.cost,sl:p.sl,tp:p.tp,d1:p.d1}),history:(s.history||[]).map(x=>x.q?x:{...x,side:'long',q:(x.lots||1)*1000})}}}catch(e){}
+function applyData(d){
+  d=d||{};store=normSim(d.sim);holds=d.hold&&d.hold.items?{items:d.hold.items,cash:d.hold.cash||0}:{items:[],cash:0};
+  const p=d.plan||{};prefs={...defPrefs(),...p,mode:{...(p.mode||{})}};dataT=d.t||0;
+}
+function snapshot(){return{v:1,t:dataT,sim:store,hold:holds,plan:prefs}}
+const LS={get(k){try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+function guestData(){return{sim:LS.get('tw-sim'),hold:LS.get('tw-hold'),plan:LS.get('tw-plan'),t:LS.get('tw-t')||0}}
+function loadLocal(){applyData(ACC.uid?LS.get('tw-u-'+ACC.uid):guestData())}
+function writeLocal(){
+  if(ACC.uid)LS.set('tw-u-'+ACC.uid,snapshot());
+  else{LS.set('tw-sim',store);LS.set('tw-hold',holds);LS.set('tw-plan',prefs);LS.set('tw-t',dataT)}
+}
+function saveData(){dataT=Date.now();writeLocal();if(ACC.uid&&ACC.ready)queueCloud();}
+const isEmpty=d=>{const s=normSim(d&&d.sim);return!s.positions.length&&!s.history.length&&!s.orders.length&&!((d&&d.hold&&d.hold.items)||[]).length};
+function dataCount(d){const s=normSim(d&&d.sim);return`${s.positions.length} 筆模擬持倉、${s.history.filter(x=>!x.cancel).length} 筆平倉紀錄、${((d&&d.hold&&d.hold.items)||[]).length} 檔持股`}
+
+/* 雲端 */
+function queueCloud(){clearTimeout(upTimer);ACC.status='busy';renderAcct();upTimer=setTimeout(pushCloud,1200)}
+async function pushCloud(){
+  if(!fb||!ACC.uid)return;
+  try{await fb.F.setDoc(fb.F.doc(fb.db,'users',ACC.uid),{v:1,t:dataT,data:JSON.stringify(snapshot())});ACC.status='ok';ACC.last=Date.now();ACC.msg=''}
+  catch(e){ACC.status='err';ACC.msg='同步失敗（'+(e.code||e.message||'網路問題')+'），資料先存在這台裝置，下次會再試'}
+  renderAcct();
+}
+function rerenderAll(){
+  if(st.view==='home')pageHome();if(st.view==='hold')pageHold();
+  if((st.view==='chart'||innerWidth>820)&&st.sid&&D.stocks[st.sid])renderPane();
+}
+async function initAuth(){
+  renderAcct();
+  if(!FB_CONFIG)return;
+  try{
+    const base=`https://www.gstatic.com/firebasejs/${FB_VER}/`;
+    const [app,auth]=await Promise.all([import(base+'firebase-app.js'),import(base+'firebase-auth.js')]);
+    const a=app.initializeApp(FB_CONFIG);
+    fb={app:a,auth:auth.getAuth(a),A:auth,base};
+    let first=true;
+    auth.onAuthStateChanged(fb.auth,u=>{const f=first;first=false;onUser(u).then(()=>{if(f&&!u)processSim()})});
+  }catch(e){ACC.status='err';ACC.msg='登入服務載入失敗，暫時只能存在這台裝置';renderAcct();processSim()}
+}
+async function onUser(u){
+  if(unsub){unsub();unsub=null}
+  if(!u){if(ACC.uid){ACC.uid=null;ACC.ready=false;ACC.status='local';loadLocal();rerenderAll()}renderAcct();return}
+  ACC.uid=u.uid;ACC.email=u.email||'';ACC.name=u.displayName||'';ACC.ready=false;ACC.status='busy';renderAcct();
+  loadLocal();rerenderAll();                                   // 先用這台裝置上次的快取
+  try{
+    if(!fb.F){const fs=await import(fb.base+'firebase-firestore.js');fb.F=fs;fb.db=fs.getFirestore(fb.app)}
+    const snap=await fb.F.getDoc(fb.F.doc(fb.db,'users',u.uid));
+    const cloud=snap.exists()?JSON.parse(snap.data().data||'{}'):null,guest=guestData(),cache=LS.get('tw-u-'+u.uid);
+    let pick=cloud;
+    if(!cloud){pick=cache&&!isEmpty(cache)?cache:guest;dataT=Date.now();}
+    else if(cache&&(cache.t||0)>(cloud.t||0))pick=cache;           // 這台裝置離線時改過，比雲端新
+    applyData(pick);if(!cloud)dataT=Date.now();
+    ACC.ready=true;writeLocal();
+    if(!cloud||pick!==cloud)await pushCloud();else{ACC.status='ok';ACC.last=Date.now()}
+    rerenderAll();renderAcct();
+    if(cloud&&!isEmpty(guest)&&!isEmpty(cloud)&&!LS.get('tw-merged-'+u.uid))askMerge(guest);
+    else if(!cloud&&!isEmpty(guest))toast('已把這台裝置原本的紀錄存進你的帳號。');
+    unsub=fb.F.onSnapshot(fb.F.doc(fb.db,'users',u.uid),s=>{
+      if(!s.exists()||s.metadata.hasPendingWrites)return;
+      const d=JSON.parse(s.data().data||'{}');
+      if((d.t||0)>dataT){applyData(d);writeLocal();rerenderAll();ACC.last=Date.now();ACC.status='ok';renderAcct()}
+    });
+    await processSim();
+  }catch(e){ACC.status='err';ACC.msg='讀不到雲端資料（'+(e.code||e.message||'網路問題')+'），先用這台裝置的資料';renderAcct();processSim()}
+}
+function askMerge(guest){
+  modal(`<h3>這台裝置有登入前的紀錄</h3><p>登入前存在這台裝置的：${esc(dataCount(guest))}。</p><p>你的帳號裡目前是：${esc(dataCount(snapshot()))}。</p><p class="small">選「合併」會把兩邊的模擬交易和持股放在一起（重複的不會加兩次）；選「只用帳號的」，這台裝置登入前的紀錄會留著，登出後還看得到。</p>`,
+    [['只用帳號的','',()=>LS.set('tw-merged-'+ACC.uid,1)],['合併','pri',()=>{mergeIn(guest);LS.set('tw-merged-'+ACC.uid,1);toast('已合併。')}]]);
+}
+function mergeIn(d){
+  const g=normSim(d.sim),key=x=>[x.sid,x.side,x.q,x.px??x.limit,x.d1??x.date,x.d2||''].join('|');
+  for(const k of['orders','positions','history']){const have=new Set(store[k].map(key));g[k].forEach(x=>{if(!have.has(key(x)))store[k].push(x)})}
+  ((d.hold&&d.hold.items)||[]).forEach(it=>{if(!holds.items.some(x=>x.sid===it.sid))holds.items.push(it)});
+  saveData();rerenderAll();
+}
+async function signIn(){
+  if(!fb){toast('登入服務還沒準備好，請稍後再試。');return}
+  if(/Line\/|FBAN|FBAV|Instagram|; wv\)/i.test(navigator.userAgent)){modal(`<h3>請用瀏覽器打開</h3><p>Google 不允許在 LINE、Facebook 這類 App 裡面登入。請按右上角選單，選「用瀏覽器開啟」（Safari 或 Chrome），再登入。</p>`,[['好','pri']]);return}
+  try{await fb.A.signInWithPopup(fb.auth,new fb.A.GoogleAuthProvider())}
+  catch(e){
+    if(e.code==='auth/popup-closed-by-user'||e.code==='auth/cancelled-popup-request')return;
+    modal(`<h3>登入沒有成功</h3><p>${e.code==='auth/popup-blocked'?'瀏覽器擋住了登入視窗。請允許這個網站開啟彈出視窗後再試一次。':e.code==='auth/unauthorized-domain'?'這個網址還沒加進 Firebase 的「授權網域」。':'錯誤代碼：'+esc(e.code||e.message)}</p><p class="small">如果你是從手機主畫面的圖示打開，登入失敗時可以改用 Safari／Chrome 打開網站登入。</p>`,[['好','pri']]);
+  }
+}
+async function signOut(){if(fb){clearTimeout(upTimer);if(ACC.status==='busy')await pushCloud();await fb.A.signOut(fb.auth)}}
+const hhmm=t=>t?new Date(t).toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit',hour12:false}):'';
+function storeLabel(){
+  if(ACC.uid)return`<span class="stag on">已登入 ${esc(ACC.email)}：資料同步到雲端${ACC.last?'（'+hhmm(ACC.last)+' 同步）':''}，換裝置登入同一個帳號就看得到</span>`;
+  return`<span class="stag">沒登入：資料只存在這台裝置的這個瀏覽器${FB_CONFIG?'，換裝置或清除瀏覽器資料就會不見。右上角可以用 Google 登入':''}</span>`;
+}
+function renderAcct(){
+  const b=$('#acct');if(!b)return;
+  b.className='acct'+(ACC.uid?' on':'')+(ACC.status==='err'?' err':ACC.status==='busy'?' busy':'');
+  b.querySelector('.av').textContent=ACC.uid?((ACC.name||ACC.email||'?').trim()[0]||'?').toUpperCase():'?';
+  $('#acctx').textContent=ACC.uid?(ACC.status==='busy'?'同步中…':ACC.status==='err'?'同步有問題':'已同步'):(FB_CONFIG?'登入':'只存在本機');
+  document.querySelectorAll('.storelabel').forEach(x=>x.innerHTML=storeLabel());
+}
+function acctPanel(){
+  const acts=[];
+  let body;
+  if(ACC.uid){
+    body=`<h3>${esc(ACC.name||'已登入')}</h3><p class="small">${esc(ACC.email)}</p><p>你的模擬交易、持股、本金設定都同步到雲端。用同一個 Google 帳號在別的手機或電腦登入，就看得到同一份。</p>${ACC.msg?`<div class="verdict bad">${esc(ACC.msg)}</div>`:''}<p class="small">最後同步：${ACC.last?new Date(ACC.last).toLocaleString('zh-TW',{hour12:false}):'—'}</p>`;
+    acts.push(['登出','',signOut]);
+  }else if(FB_CONFIG){
+    body=`<h3>用 Google 登入</h3><p>登入後，你的模擬交易、持股、本金設定會存到雲端：換手機、換電腦、清掉瀏覽器資料都不會不見。每個人只看得到自己的資料。</p><p class="small">不登入也能用，資料只存在這台裝置的這個瀏覽器。</p>${ACC.msg?`<div class="verdict bad">${esc(ACC.msg)}</div>`:''}`;
+    acts.push(['用 Google 登入','pri g',signIn]);
+  }else{
+    body=`<h3>資料存在這台裝置</h3><p>目前模擬交易、持股、本金設定只存在這台裝置的這個瀏覽器。換裝置、從不同 App 打開、或清除瀏覽器資料，都會看不到。</p><p class="small">Google 登入同步正在設定中。在那之前，可以用下面的「匯出備份」存一份檔案。</p>`;
+  }
+  body+=`<h4 style="margin:14px 0 4px">備份</h4><p class="small">把目前的模擬交易、持股、設定存成一個檔案，或從檔案還原。</p>`;
+  modal(body,[['匯出備份','',()=>exportData()],['匯入備份','',()=>importData()],...acts,['關閉','']]);
+}
+
+/* 對話框、提示 */
+function modal(html,buttons){
+  const m=document.createElement('div');m.className='modal';m.setAttribute('role','dialog');m.setAttribute('aria-modal','true');
+  m.innerHTML=`<div>${html}<div class="acts">${(buttons||[['好','pri']]).map((b,i)=>`<button class="mbtn ${b[1]||''}" data-i="${i}">${esc(b[0])}</button>`).join('')}</div></div>`;
+  m.addEventListener('click',e=>{const b=e.target.closest('button[data-i]');if(b){m.remove();const f=(buttons||[])[+b.dataset.i];if(f&&f[2])f[2]()}else if(e.target===m)m.remove()});
+  document.body.appendChild(m);const f=m.querySelector('.mbtn.pri')||m.querySelector('.mbtn');f&&f.focus();
+}
+function toast(msg){const t=document.createElement('div');t.className='modal';t.style.cssText='place-items:end center;background:none;pointer-events:none';t.innerHTML=`<div style="max-width:420px;background:#1d2129;color:#fff;padding:12px 16px;font-size:14px">${esc(msg)}</div>`;document.body.appendChild(t);setTimeout(()=>t.remove(),3500)}
+
+/* 備份 */
+function exportData(tag){
+  const d=new Date(),ymd=d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0');
+  const blob=new Blob([JSON.stringify({app:'tw-stock',...snapshot()},null,1)],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`台股分析備份-${ymd}${tag?'-'+tag:''}.json`;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);
+}
+function importData(){
+  const i=document.createElement('input');i.type='file';i.accept='.json,application/json';
+  i.onchange=async()=>{const f=i.files[0];if(!f)return;let d;try{d=JSON.parse(await f.text())}catch(e){modal('<h3>讀不懂這個檔案</h3><p>請選這個網站匯出的備份檔（.json）。</p>');return}
+    if(!d||d.app!=='tw-stock'||!d.sim){modal('<h3>不是這個網站的備份檔</h3><p>請選「台股分析備份-日期.json」。</p>');return}
+    modal(`<h3>用備份檔取代目前的資料？</h3><p>備份檔裡有：${esc(dataCount(d))}。</p><p>目前的資料會被取代。</p>`,[['取消',''],['取代','pri',()=>{exportData('取代前');const t=dataT;applyData(d);saveData();rerenderAll();toast('已還原備份。')}]]);};
+  i.click();
+}
+
+/* 模擬交易的清除 */
+function clearHistory(){
+  const n=store.history.length;if(!n){toast('沒有平倉紀錄可以清除。');return}
+  modal(`<h3>清除 ${n} 筆平倉紀錄？</h3><p>目前持有的模擬部位和限價單會保留。<b>清除後無法復原</b>，清除前會先自動下載一份備份檔。</p>`,[['取消',''],['清除紀錄','danger',()=>{exportData('清除前');store.history=[];saveData();rerenderAll();toast('已清除平倉紀錄。')}]]);
+}
+function clearAll(){
+  modal(`<h3>模擬交易全部重來？</h3><p>會清掉：${store.positions.length} 筆持倉、${store.orders.length} 筆限價單、${store.history.length} 筆平倉紀錄。持股健檢的股票和本金設定不受影響。</p><p><b>清除後無法復原</b>，清除前會先自動下載一份備份檔。</p>`,[['取消',''],['全部清除','danger',()=>{exportData('清除前');store={orders:[],positions:[],history:[]};saveData();rerenderAll();toast('模擬交易已全部清除。')}]]);
+}
+
+/* 自動成交／停損停利的提醒（每筆只提醒一次，跨裝置同步） */
+function showAutoNotices(){
+  const fresh=store.history.filter(x=>x.unseen);const filled=store.positions.filter(x=>x.unseen);
+  if(!fresh.length&&!filled.length)return;
+  const li=[...filled.map(p=>`<li><b>${esc(nameOf(p.sid))}</b> 限價單在 ${esc(p.d1)} 成交，${p.side==='long'?'買進':'放空'} ${qtyTxt(p.q)} @ <span class="num">${nf(p.px)}</span></li>`),
+    ...fresh.map(x=>x.cancel?`<li><b>${esc(nameOf(x.sid))}</b> ${esc(x.why)}</li>`:`<li><b>${esc(nameOf(x.sid))}</b>（${x.side==='short'?'空':'多'}）${esc(x.why)}，${esc(x.d2)} 以 <span class="num">${nf(x.px2)}</span> ${x.side==='short'?'回補':'賣出'}：<b class="num ${cls(x.pl)}">${x.pl>=0?'+':''}${money(x.pl)} 元</b></li>`)];
+  modal(`<h3>模擬交易有變動</h3><p class="small">系統每天收盤後自動檢查你的限價單和停損停利：</p><ul>${li.join('')}</ul><p class="small">完整紀錄在「持股」頁的「模擬交易」。</p>`,
+    [['看紀錄','',()=>{setView('hold');setTimeout(()=>{const x=$('#simsec');x&&x.scrollIntoView({block:'start'})},300)}],['知道了','pri']]);
+  fresh.forEach(x=>delete x.unseen);filled.forEach(x=>delete x.unseen);writeLocal();if(ACC.uid&&ACC.ready)queueCloud();
+}
+
+/* 第一次打開的說明 */
+function firstRun(){
+  if(LS.get('tw-intro'))return;
+  modal(`<h3>使用前請先看</h3><ul><li>這是用公開資料做的<b>個人研究工具</b>，不是投資建議，也不是理財顧問。</li><li>「相對強」是跟其他股票比的排名，<b>不是會漲的機率</b>。回測裡照分數買，大約一半的交易會賠錢。</li><li>所有數字都是歷史統計，過去有效不代表未來有效；買賣和盈虧由你自己決定、自己承擔。</li><li>「模擬交易」不會真的下單，可以放心練習。</li></ul>`,[['我了解了','pri',()=>LS.set('tw-intro',1)]]);
 }
 
 /* ---------- 交易計畫 ---------- */
-let prefs={cap:1000000,risk:2,inv:0,mode:{}},homeMode='default';
-function loadPrefs(){try{const p=JSON.parse(localStorage.getItem('tw-plan')||'null');if(p)prefs={...prefs,...p,mode:{...(p.mode||{})}}}catch(e){}}
-function savePrefs(){try{localStorage.setItem('tw-plan',JSON.stringify(prefs))}catch(e){}}
+const defPrefs=()=>({cap:1000000,risk:2,inv:0,mode:{}});
+let prefs=defPrefs(),homeMode='default';
+function savePrefs(){saveData()}
 const modeFor=sid=>prefs.mode[sid]||D.ov[sid].mode;
 const SV={1:['相對強','l'],0:['普通','n'],'-1':['相對弱','s']};          // 綜合分數：跟其他股票比的排名
 const SVR={1:['偏多','l'],0:['觀望','n'],'-1':['偏空','s']};         // 沒有分數的股票：技術面規則
@@ -722,8 +912,7 @@ function renderPane(){
 
 /* ---------- 頁面：持股健檢 ---------- */
 let holds={items:[],cash:0};
-function loadHolds(){try{const h=JSON.parse(localStorage.getItem('tw-hold')||'null');if(h&&h.items)holds=h}catch(e){}}
-function saveHolds(){try{localStorage.setItem('tw-hold',JSON.stringify(holds))}catch(e){}}
+function saveHolds(){saveData()}
 function sma1(a,n){if(a.length<n)return null;let s=0;for(let i=a.length-n;i<a.length;i++)s+=a[i];return s/n}
 function atr14(S){const s=S.series,n=s.c.length;let t=0;for(let i=n-14;i<n;i++)t+=Math.max(s.h[i]-s.l[i],Math.abs(s.h[i]-s.c[i-1]),Math.abs(s.l[i]-s.c[i-1]));return t/14}
 /* 過去 3 年，任何一天之後 days 天內「最高收盤」比當天高 need 以上的比例 */
@@ -768,12 +957,13 @@ async function pageHold(){
   let tot=0,mv=0;const grp={};
   holds.items.forEach(it=>{const o=D.ov[it.sid];if(!o)return;tot+=it.cost*it.q;const v=o.price*it.q;mv+=v;grp[o.group]=(grp[o.group]||0)+v});
   const conc=Object.entries(grp).sort((a,b)=>b[1]-a[1]);
-  el.innerHTML=`<h2>持股健檢</h2><p class="lead">輸入你真正持有的股票和成本，系統依目前的價格和趨勢，幫你整理套牢、有賺、接近成本三種情況各自可以怎麼做。資料只存在這台裝置的瀏覽器。</p>
+  el.innerHTML=`<h2>持股健檢</h2><p class="lead">輸入你真正持有的股票和成本，系統依目前的價格和趨勢，幫你整理套牢、有賺、接近成本三種情況各自可以怎麼做。</p><p class="storelabel">${storeLabel()}</p>
   <div class="card" style="max-width:760px"><h3>新增持股</h3><div class="hform"><label class="f">股票<input id="hsid" list="hlist" placeholder="輸入代號或名稱，例如 2330"><datalist id="hlist">${opts}</datalist></label><label class="f">股數（1 張 = 1000 股）<input id="hq" type="number" min="1" inputmode="numeric" placeholder="1000"></label><label class="f">平均成本（每股）<input id="hc" type="number" step="0.01" placeholder="例如 950"></label><button class="big" id="hadd" style="background:var(--blue);margin:auto 0 0">加入</button></div>
   <label class="f" style="margin-top:10px;max-width:260px">可用來加碼的資金（元，沒有就填 0）<input id="hcash" type="number" min="0" step="10000" value="${holds.cash||0}"></label><p class="small" id="hmsg"></p></div>
   ${holds.items.length?`<div class="sumgrid"><div class="card"><h3>總覽</h3><dl class="kv"><dt>總成本</dt><dd class="num">${money(tot)} 元</dd><dt>市值</dt><dd class="num">${money(mv)} 元</dd><dt>帳上損益</dt><dd class="num ${cls(mv-tot)}">${mv-tot>=0?'+':''}${money(mv-tot)} 元（${spct(tot?mv/tot-1:0)}）</dd></dl></div>
   <div class="card"><h3>集中在哪些族群</h3>${conc.map(([g,v])=>`<div class="cbar"><span>${esc(g)}</span><i style="width:${(v/mv*100).toFixed(0)}%"></i><b class="num">${pct(v/mv,0)}</b></div>`).join('')}${conc.length&&conc[0][1]/mv>0.5?`<div class="verdict bad">超過一半的錢在「${esc(conc[0][0])}」。像黃仁勳事件那樣整個族群一起跌時，你的部位會同時受傷。</div>`:''}</div></div>
   <div class="holds" id="hcards"><p class="small">計算中…</p></div>`:'<p class="small">還沒有持股。上面輸入第一筆吧。</p>'}
+  ${simSection()}
   <div class="notice">這是照固定規則整理的選項和歷史數據，不是投資建議，怎麼做由你決定。</div>`;
   if(!holds.items.length)return;
   const cards=[];
@@ -793,6 +983,31 @@ $('#p-hold').addEventListener('click',e=>{
   }
 });
 $('#p-hold').addEventListener('change',e=>{if(e.target.id==='hcash'){holds.cash=Math.max(0,+e.target.value||0);saveHolds();pageHold()}});
+
+function wdays(a,b){let d=new Date(a+'T00:00:00'),e=new Date(b+'T00:00:00'),n=0;while(d<e){d.setDate(d.getDate()+1);const w=d.getDay();if(w&&w<6)n++}return n}
+function simSection(){
+  const P=perf(),hs=store.history.slice().reverse();
+  const pos=store.positions.map((p,k)=>{const cur=lastPx(p.sid),pl=pnl(p,cur);return`<tr><td style="text-align:left"><a href="#" data-gochart="${p.sid}">${esc(nameOf(p.sid))}</a> <span class="badge ${p.side==='long'?'up':'dn'}">${p.side==='long'?'多':'空'}</span></td><td class="num">${qtyTxt(p.q)}</td><td class="num">${nf(p.px)}<div class="small">${esc(p.d1)}</div></td><td class="num">${nf(cur)}</td><td class="num ${cls(pl)}">${pl>=0?'+':''}${money(pl)}<div class="small">${spct(pl/Math.abs(p.cost))}</div></td><td class="num small">${nf(p.sl)}／${p.tp?nf(p.tp):'不設'}</td><td><button class="ghost" data-hclose="${k}">平倉</button></td></tr>`}).join('');
+  const ord=store.orders.map((o,k)=>`<tr><td style="text-align:left">${esc(nameOf(o.sid))}</td><td>${o.side==='long'?'限價買':'限價空'} ${qtyTxt(o.q)} @ <span class="num">${nf(o.limit)}</span></td><td class="small">${esc(o.date)} 起 20 天</td><td><button class="ghost" data-hcancel="${k}">取消</button></td></tr>`).join('');
+  const his=hs.map(x=>x.cancel?`<tr class="mut"><td>${esc(x.d1)} → ${esc(x.d2)}</td><td style="text-align:left">${esc(nameOf(x.sid))}</td><td colspan="6" style="text-align:left">${esc(x.why)}</td></tr>`:
+    `<tr><td>${esc(x.d1)} → ${esc(x.d2)}</td><td style="text-align:left">${esc(nameOf(x.sid))} <span class="badge ${x.side==='short'?'dn':'up'}">${x.side==='short'?'空':'多'}</span></td><td class="num">${qtyTxt(x.q)}</td><td class="num">${x.px1!=null?nf(x.px1)+' → '+nf(x.px2):'—'}</td><td class="num ${cls(x.pl)}"><b>${x.pl>=0?'+':''}${money(x.pl)}</b></td><td class="num ${cls(x.pl)}">${x.px1?spct(x.pl/(x.px1*x.q),1):'—'}</td><td class="num">${wdays(x.d1,x.d2)}</td><td style="text-align:left" class="small">${esc(x.why||'手動平倉')}</td></tr>`).join('');
+  return`<section id="simsec" style="margin-top:28px"><h2 style="font-size:20px">模擬交易</h2><p class="small">在「分析」頁每檔股票右邊的「模擬交易」分頁下單。系統每天收盤後自動檢查限價單和停損停利。</p>
+  <div class="sumgrid"><div class="card"><h3>績效</h3><dl class="kv"><dt>已結束</dt><dd class="num">${P.n} 筆${P.n?`（賺 ${P.w}、賠 ${P.n-P.w}）`:''}</dd><dt>勝率</dt><dd class="num">${P.n?pct(P.w/P.n,0):'—'}</dd><dt>累計已實現</dt><dd class="num ${cls(P.tot)}"><b>${P.tot>=0?'+':''}${money(P.tot)} 元</b></dd><dt>平均每筆</dt><dd class="num ${cls(P.avg)}">${P.n?(P.avg>=0?'+':'')+money(P.avg)+' 元':'—'}</dd><dt>最大一筆虧損</dt><dd class="num ${cls(P.worst)}">${P.n&&P.worst<0?money(P.worst)+' 元':'—'}</dd><dt>持倉未實現</dt><dd class="num ${cls(P.unr)}">${store.positions.length?(P.unr>=0?'+':'')+money(P.unr)+' 元':'—'}</dd></dl></div>
+  <div class="card"><h3>資料與備份</h3><p class="storelabel">${storeLabel()}</p><div class="btnrow"><button class="mbtn" data-sim="export">匯出備份</button><button class="mbtn" data-sim="import">匯入備份</button></div><div class="btnrow"><button class="mbtn" data-sim="clearh">清除平倉紀錄</button><button class="mbtn" data-sim="clearall" style="color:var(--up);border-color:var(--up)">模擬交易全部重來</button></div><p class="small">清除前都會先問你，並自動下載一份備份檔。</p></div></div>
+  <div class="card"><h3>目前持倉 <span class="small">${store.positions.length} 筆</span></h3>${pos?`<div class="simwrap"><table class="simtbl"><thead><tr><th style="text-align:left">股票</th><th>數量</th><th>成本價</th><th>現價</th><th>未實現</th><th>停損／停利</th><th></th></tr></thead><tbody>${pos}</tbody></table></div>`:'<p class="small">沒有持倉。</p>'}</div>
+  ${ord?`<div class="card"><h3>等待成交的限價單</h3><div class="simwrap"><table class="simtbl"><tbody>${ord}</tbody></table></div></div>`:''}
+  <div class="card"><h3>平倉紀錄 <span class="small">${hs.length} 筆</span></h3>${his?`<div class="simwrap"><table class="simtbl"><thead><tr><th>日期</th><th style="text-align:left">股票</th><th>數量</th><th>買賣價</th><th>損益（元）</th><th>報酬</th><th>天數</th><th style="text-align:left">原因</th></tr></thead><tbody>${his}</tbody></table></div><p class="small">損益已扣手續費、證交稅（放空另扣借券費）。天數是交易日。</p>`:'<p class="small">還沒有平倉紀錄。</p>'}</div></section>`;
+}
+$('#p-hold').addEventListener('click',e=>{
+  const s=e.target.closest('[data-sim]');
+  if(s){({export:()=>exportData(),import:importData,clearh:clearHistory,clearall:clearAll})[s.dataset.sim]();return}
+  const c=e.target.closest('[data-hclose]');
+  if(c){const k=+c.dataset.hclose,p=store.positions[k];if(!p)return;const cur=lastPx(p.sid),pl=pnl(p,cur);
+    modal(`<h3>平倉 ${esc(nameOf(p.sid))}？</h3><p>以最新收盤價 <b class="num">${nf(cur)}</b> ${p.side==='long'?'賣出':'回補'} ${qtyTxt(p.q)}，損益 <b class="num ${cls(pl)}">${pl>=0?'+':''}${money(pl)} 元</b>。</p>`,
+      [['取消',''],['平倉','pri',()=>{const i=store.positions.indexOf(p);if(i<0)return;store.positions.splice(i,1);store.history.push({sid:p.sid,side:p.side,q:p.q,px1:p.px,px2:cur,pl,d1:p.d1,d2:D.generated,why:'手動平倉'});saveData();rerenderAll()}]]);return}
+  const o=e.target.closest('[data-hcancel]');
+  if(o){store.orders.splice(+o.dataset.hcancel,1);saveData();rerenderAll()}
+});
 
 /* ---------- 頁面：型態統計 ---------- */
 let sh=20,stf='D';
@@ -901,7 +1116,7 @@ function pageHelp(){
   <section><h3>統計怎麼算</h3><ul><li>成功的定義：多方訊號是持有期滿扣掉買賣成本（手續費 0.1425%×2、證交稅 0.3%）後賺錢；空方訊號是之後股價下跌。</li><li>每個訊號都跟「隨便哪天進場」比，差距才是訊號真正的價值。</li><li>樣本少於 30 次不採用；2014–2020 年和 2021 年以後兩段時間的成功率差超過 10 個百分點，就標成不穩定。</li></ul></section>
   <section><h3>交易計畫的兩種模式</h3><ul><li><b>短線（5–20 天）</b>：方向看綜合分數（80 以上相對強才買進；20 以下相對弱，不買也不建議放空）。只有自選股裡少數沒有足夠資料算分數的（ETF、新上市），才改用舊規則：趨勢（季線上方且上彎）、動能（月線上方且近 20 天上漲）、訊號（近 5 天出現多方型態），兩項以上偏多就偏多。回測顯示照分數做多有優勢，放空則是賠錢的。停損用 ATR（平均每天的波動幅度）的倍數，最寬 15%；停利是停損距離的倍數，也可以不設；另外有最多持有天數。這三個參數每年重挑一次：第 Y 年用的參數只用 Y 年以前的資料挑，所以 2021 年後的成績每一年都是「事先不知道答案」的；明天起用的參數則用到今天為止的全部資料挑。成績都和「隨便哪天照同樣方式進場」比較。目前做多挑出來的是：停損 ${D.bt_short.long.k} 倍 ATR、${D.bt_short.long.r?'停利 '+D.bt_short.long.r+' 倍':'不設停利'}、抱 ${D.bt_short.long.t} 個交易日。</li><li><b>可以買多少</b>：碰到停損時虧的錢 = 本金 × 你設定的 %。停損距離越大，買得越少，所以停損可以放寬，虧損還是控制得住。</li><li><b>長期（分批持有）</b>：看長期趨勢（200 日均線）和估值（本益比或淨值比在近 5 年的百分位；ETF 改看離一年高點的回檔幅度）。把錢分 4 批，依波動決定每跌多少加一批。</li></ul></section>
   <section><h3>估值情境</h3><p>本益比（景氣循環股和金融股用股價淨值比）取近 5 年的歷史區間，乘上近四季 EPS（或每股淨值）和營收成長假設，得到目標價，再加上現金殖利率。這是一個「如果」的算式，不是預測。</p></section>
-  <section><h3>第一版的限制</h3><ul><li>每個交易日晚上 6 點左右自動更新，目前資料到 ${esc(D.generated)} 收盤。</li><li>日 K、週 K 都有型態標註和統計；月 K 的型態太少，只標在圖上，不做統計。</li><li>自選股 ${D.order.length} 檔，統計母體 ${D.universe} 檔上市股（不含 ETF），還沒有上櫃股。</li><li>沒有盤中資料，算不出當沖的出場時間。</li><li>模擬交易用每天的收盤資料檢查停損停利和限價單，盤中的實際成交順序無法得知：同一天同時碰到停損和停利時，一律保守算停損。</li><li>持股健檢和模擬交易的紀錄只存在這台裝置的瀏覽器。</li></ul></section>
+  <section><h3>第一版的限制</h3><ul><li>每個交易日晚上 6 點左右自動更新，目前資料到 ${esc(D.generated)} 收盤。</li><li>日 K、週 K 都有型態標註和統計；月 K 的型態太少，只標在圖上，不做統計。</li><li>自選股 ${D.order.length} 檔，統計母體 ${D.universe} 檔上市股（不含 ETF），還沒有上櫃股。</li><li>沒有盤中資料，算不出當沖的出場時間。</li><li>模擬交易用每天的收盤資料檢查停損停利和限價單，盤中的實際成交順序無法得知：同一天同時碰到停損和停利時，一律保守算停損。</li><li>持股健檢、模擬交易和本金設定：沒登入時只存在這台裝置的這個瀏覽器；用 Google 登入後同步到雲端，每個人只看得到自己的。</li></ul></section>
   <div class="notice">這是個人研究工具，所有數字都是歷史統計，不保證未來表現，也不是投資建議。買賣決定由你自己做。</div>`;
 }
 
@@ -949,8 +1164,12 @@ document.addEventListener('click',e=>{const b=e.target.closest('#sh button');if(
   catch(err){$('#loading').innerHTML='<div>資料載入失敗，請重新整理頁面。</div>';return}
   D.stocks={};D.ov={};D.overview.forEach(o=>D.ov[o.sid]=o);
   $('#gen').textContent=D.generated;$('#uni').textContent=D.universe;
-  initStore();loadHolds();loadPrefs();initCharts();renderWatch();pageHome();$('#loading').remove();
-  processSim();
+  loadLocal();initCharts();renderWatch();pageHome();$('#loading').remove();
+  try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+  firstRun();
+  $('#acct').addEventListener('click',acctPanel);
+  initAuth();
+  if(!FB_CONFIG)processSim();
   selectStock(st.sid);
 })();
 }
