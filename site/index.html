@@ -132,6 +132,17 @@ body.v-home #p-home,body.v-stats #p-stats,body.v-data #p-data,body.v-help #p-hel
 .modes{display:flex;gap:6px;margin-bottom:10px}
 .modes button{flex:1;border:1px solid var(--line);background:#fff;border-radius:8px;padding:8px;font-weight:500;color:var(--mut);min-height:40px}
 .modes button[aria-pressed=true]{border-color:var(--blue);background:var(--blue2);color:var(--blue)}
+.sigs{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+.sig{border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.sig .sh{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:16px}
+.sig p{margin:6px 0;font-size:14px}
+.cmp{margin:8px 0 2px;display:grid;gap:4px}
+.cmp div{display:grid;grid-template-columns:7em minmax(0,1fr) 3em;align-items:center;gap:8px;font-size:12px;color:var(--mut)}
+.cmp i{display:block;height:10px;border-radius:5px;background:var(--line);position:relative}
+.cmp i.a{background:var(--blue)}.cmp i.b{background:#c9cdd4}
+.cmp div{background:linear-gradient(var(--soft),var(--soft)) no-repeat 0 0/0 0}
+.cmp b{color:var(--ink);text-align:right}
+details.more{margin:10px 0}details.more summary{cursor:pointer;color:var(--blue);font-size:13px;padding:6px 0}
 .sumgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:14px 0 18px}
 .sumgrid .card{margin:0}
 @media(max-width:1180px){
@@ -360,11 +371,27 @@ async function selectStock(sid){
 }
 
 /* ---------- 右側：分析 ---------- */
+function judge(t,h){
+  const s=D.stats[t],x=s&&s.s[h];if(!x||!x.n)return null;
+  const base=s.bull?D.baseline[h].up:D.baseline[h].down,ed=x.win-base;
+  const v=!x.enough?['樣本太少，先別參考','n']:!x.stable?['前後結果不一致，不可靠','w']:ed>=0.03?['有參考價值','h']:ed<=-0.03?['反而比隨便買還差','w']:['跟隨便買差不多','n'];
+  return{s,x,base,ed,v};
+}
+function plain(t,h){
+  const j=judge(t,h);if(!j)return'';const {s,x,base}=j;
+  return s.bull?`過去出現 <b>${x.n.toLocaleString()}</b> 次。出現後買進、放 ${h} 天，扣掉手續費和稅還有賺的機率是 <b>${pct(x.win,0)}</b>；隨便挑一天買是 <b>${pct(base,0)}</b>。`
+    :`過去出現 <b>${x.n.toLocaleString()}</b> 次。出現後 ${h} 天，股價真的下跌的機率是 <b>${pct(x.win,0)}</b>；隨便挑一天是 <b>${pct(base,0)}</b>。`;
+}
+function cmpBars(a,b,la,lb){
+  return`<div class="cmp"><div><span>${la}</span><i style="width:${(a*100).toFixed(1)}%" class="a"></i><b class="num">${pct(a,0)}</b></div><div><span>${lb}</span><i style="width:${(b*100).toFixed(1)}%" class="b"></i><b class="num">${pct(b,0)}</b></div></div>`;
+}
+const SIG_TIP={'W底':'股價跌兩次都在差不多的位置止跌，像英文字母 W，之後突破中間的高點','頭肩底':'三個低點、中間最低，像倒過來的人頭和肩膀，之後突破頸線','RSI 底背離':'股價創新低，但跌勢的力道（RSI 指標）沒有創新低，代表賣壓變弱','KD 低檔黃金交叉':'KD 指標在 20 以下由下往上交叉，常被當成短線止跌','M頭':'股價漲兩次都在差不多的位置過不去，像英文字母 M，之後跌破中間的低點','頭肩頂':'三個高點、中間最高，之後跌破頸線','RSI 頂背離':'股價創新高，但漲勢的力道（RSI 指標）沒有創新高，代表買盤變弱','KD 高檔死亡交叉':'KD 指標在 80 以上由上往下交叉，常被當成短線過熱'};
 function statRows(t){
-  const s=D.stats[t];if(!s)return'';const bull=s.bull;
-  return`<table><thead><tr><th>持有</th><th>樣本</th><th>成功率</th><th>隨機</th><th>差距</th><th>平均</th></tr></thead><tbody>`+
-  H.map(h=>{const x=s.s[h],b=bull?D.baseline[h].up:D.baseline[h].down;if(!x||!x.n)return'';const ed=x.win-b;
-    return`<tr><td>${h} 天</td><td class="num">${x.n}</td><td class="num">${pct(x.win)}</td><td class="num mut">${pct(b)}</td><td class="num ${ed>0.02?'up':ed<-0.02?'dn':''}">${(ed>=0?'+':'')+(ed*100).toFixed(1)}</td><td class="num ${cls(x.avg)}">${spct(x.avg)}</td></tr>`}).join('')+`</tbody></table><p class="small">成功率：${bull?'扣成本後賺錢':'之後下跌'}的比例。隨機：隨便哪天進場的同一比例。差距單位為百分點。</p>`;
+  const j=judge(t,20);if(!j)return'';const {s,x,base}=j;
+  let tb=`<table><thead><tr><th>放幾天</th><th>次數</th><th>${s.bull?'有賺':'有跌'}的機率</th><th>隨便買</th><th>差幾個百分點</th><th>平均漲跌</th></tr></thead><tbody>`+
+  H.map(h=>{const x=s.s[h],b=s.bull?D.baseline[h].up:D.baseline[h].down;if(!x||!x.n)return'';const ed=x.win-b;
+    return`<tr><td>${h} 天</td><td class="num">${x.n}</td><td class="num">${pct(x.win)}</td><td class="num mut">${pct(b)}</td><td class="num">${(ed>=0?'+':'')+(ed*100).toFixed(1)}</td><td class="num ${cls(x.avg)}">${spct(x.avg)}</td></tr>`}).join('')+'</tbody></table>';
+  return`<p style="font-size:13px">${plain(t,20)}</p>${cmpBars(x.win,base,'出現這個訊號','隨便挑一天')}<details class="more"><summary>看詳細數字（5／10／20／60 天）</summary>${tb}</details>`;
 }
 function verdict(t,h=20){
   const s=D.stats[t];if(!s)return'';const x=s.s[h];if(!x||!x.n)return'';
@@ -604,21 +631,30 @@ function renderPane(){
 /* ---------- 頁面：型態統計 ---------- */
 let sh=20;
 function pageStats(){
-  const types=Object.keys(D.stats).sort((a,b)=>D.stats[a].bull===D.stats[b].bull?0:D.stats[a].bull?-1:1);
-  let good=0;
-  const rows=types.map(t=>{const s=D.stats[t],x=s.s[sh],b=s.bull?D.baseline[sh].up:D.baseline[sh].down,ed=x.win-b;
-    const v=!x.enough?['樣本不足','bad']:!x.stable?['不穩定','bad']:ed>=0.03?['有優勢','good']:['跟隨機差不多','meh'];if(v[1]==='good')good++;
-    return`<tr><td>${esc(t)} <span class="badge ${s.bull?'up':'dn'}">${s.bull?'多':'空'}</span></td><td class="num">${x.n}</td><td class="num">${pct(x.win)}</td><td class="num mut">${pct(b)}</td><td class="num ${ed>0.02?'up':ed<-0.02?'dn':''}">${(ed>=0?'+':'')+(ed*100).toFixed(1)}</td><td class="num ${cls(x.avg)}">${spct(x.avg)}</td><td class="num">${pct(x.win_a,0)}／${pct(x.win_b,0)}</td><td><span class="verdict ${v[1]}" style="padding:2px 8px;margin:0;display:inline-block">${v[0]}</span></td></tr>`}).join('');
-  const ct=Object.keys(D.candle_stats).sort(),zs=['低檔','中段','高檔'],bu=D.baseline[sh].up;
-  const heat=ct.map(t=>`<tr><td>${esc(t)}</td>${zs.map(z=>{const x=D.candle_stats[t][z]&&D.candle_stats[t][z][sh];if(!x||!x.n)return'<td class="cell mut">—</td>';const ed=x.win-bu,a=Math.min(1,Math.abs(ed)/0.08);
+  const types=Object.keys(D.stats);
+  const J=types.map(t=>({t,...judge(t,sh)})).filter(x=>x.s);
+  const good=J.filter(x=>x.v[1]==='h'),bull=J.filter(x=>x.s.bull),bear=J.filter(x=>!x.s.bull);
+  const best=[...J].filter(x=>x.x.enough&&x.x.stable).sort((a,b)=>b.ed-a.ed)[0];
+  const card=x=>`<div class="sig"><div class="sh"><b>${esc(x.t)}</b><span class="vd ${x.v[1]}">${x.v[0]}</span></div><p class="small">${esc(SIG_TIP[x.t]||'')}</p><p>${plain(x.t,sh)}</p>${cmpBars(x.x.win,x.base,'出現這個訊號','隨便挑一天')}</div>`;
+  const ct=Object.keys(D.candle_stats),zs=['低檔','中段','高檔'],bu=D.baseline[sh].up;
+  const cells=ct.flatMap(t=>zs.map(z=>{const x=D.candle_stats[t][z]&&D.candle_stats[t][z][sh];return x&&x.n>=D.min_n?{t,z,x,ed:x.win-bu}:null})).filter(Boolean).sort((a,b)=>b.ed-a.ed);
+  const cg=cells.filter(c=>c.ed>=0.03);
+  const heat=ct.sort().map(t=>`<tr><td>${esc(t)}</td>${zs.map(z=>{const x=D.candle_stats[t][z]&&D.candle_stats[t][z][sh];if(!x||!x.n)return'<td class="cell mut">—</td>';const ed=x.win-bu,a=Math.min(1,Math.abs(ed)/0.08);
     return`<td class="cell" style="background:${ed>=0?`rgba(229,56,59,${(a*.35).toFixed(2)})`:`rgba(14,159,110,${(a*.35).toFixed(2)})`}"><b class="num">${pct(x.win,0)}</b><br><span class="mut num">${x.n} 次</span></td>`}).join('')}</tr>`).join('');
-  $('#p-stats').innerHTML=`<h2>${good?`${types.length} 種訊號裡，${good} 種在 ${sh} 天後有穩定優勢`:`${types.length} 種訊號在 ${sh} 天後，沒有一種有穩定的明顯優勢`}</h2>
-  <p class="lead">用 ${D.universe} 檔上市大型股、2014 年至今的日 K 回測。「成功」對多方訊號是扣掉買賣成本（約 ${pct(D.cost_round,2)}）後賺錢，對空方訊號是之後下跌。每個訊號都和「隨便哪天進場」比較，差距才是訊號真正的價值。</p>
-  <div class="seg" id="sh" style="margin-bottom:14px">${H.map(h=>`<button data-h="${h}" aria-pressed="${h===sh}">${h} 天</button>`).join('')}</div>
-  <section><h3>型態與指標訊號</h3><div class="scroll"><table><thead><tr><th>訊號</th><th>樣本</th><th>成功率</th><th>隨便哪天</th><th>差距（百分點）</th><th>平均漲跌</th><th>2014–20／2021–</th><th>判定</th></tr></thead><tbody>${rows}</tbody></table></div>
-  <p class="small">判定規則：樣本少於 ${D.min_n} 次為「樣本不足」；前後兩段時間成功率差超過 10 個百分點為「不穩定」；穩定且比隨機高 3 個百分點以上才算「有優勢」。</p></section>
-  <section><h3>單根 K 棒 × 出現位置：${sh} 天後扣成本賺錢的比例</h3><p class="small">隨便哪天進場是 <b class="num">${pct(bu)}</b>。顏色越紅代表比隨機越容易漲，越綠越容易跌。位置用股價在近 60 天高低區間的位置判斷：前 20% 為高檔、後 20% 為低檔。</p>
-  <div class="scroll"><table class="heat"><thead><tr><th>K 棒</th>${zs.map(z=>`<th style="text-align:center">${z}</th>`).join('')}</tr></thead><tbody>${heat}</tbody></table></div></section>`;
+  $('#p-stats').innerHTML=`<h2>${good.length?`${good.length} 個訊號有參考價值，其他都跟隨便買差不多`:'重點：沒有一個訊號能單獨決定買賣'}</h2>
+  <p class="lead">我們用 ${D.universe} 檔台股、2014 年到現在的資料，檢查每個常見的 K 線訊號出現之後，股票真的照書上說的方向走的機率有多高，再跟「隨便挑一天買」比較。</p>
+  <div class="sumgrid">
+    <div class="card"><h3>一句話</h3><p>這些訊號出現後，賺錢的機率大多在 <b>45%～54%</b> 之間，<b>跟隨便挑一天買差不到幾個百分點</b>。所以看到訊號不要急著進場，要搭配交易計畫的停損和部位大小。</p></div>
+    <div class="card"><h3>相對比較好的</h3><p>${best?`<b>${esc(best.t)}</b>：比隨便買高 <b>${(best.ed*100).toFixed(1)}</b> 個百分點。${best.v[1]==='h'?'有參考價值。':'但差距還是不大，只能當輔助。'}`:'目前沒有。'}</p></div>
+    <div class="card"><h3>怎麼看這頁</h3><p class="small">50% 左右就像丟銅板。一個訊號要比「隨便挑一天」<b>高 3 個百分點以上</b>，而且 <b>2014–2020 年和 2021 年以後都成立</b>，才算有參考價值。</p></div>
+  </div>
+  <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px"><span class="small">出現訊號後放幾天：</span><div class="seg" id="sh">${H.map(h=>`<button data-h="${h}" aria-pressed="${h===sh}">${h} 天</button>`).join('')}</div></div>
+  <section><h3>看漲訊號（照理說之後會漲）</h3><div class="sigs">${bull.map(card).join('')}</div></section>
+  <section><h3>看跌訊號（照理說之後會跌）</h3><div class="sigs">${bear.map(card).join('')}</div></section>
+  <section><h3>單根 K 棒：也只能當參考</h3>
+  <p>你給的 16 種 K 棒，分別在低檔、中段、高檔出現，共 ${cells.length} 種情況。${cg.length?`只有 <b>${cg.length}</b> 種比隨便買好 3 個百分點以上，最好的是「${esc(cg[0].z)}出現${esc(cg[0].t)}」（${pct(cg[0].x.win,0)}，隨便買 ${pct(bu,0)}）。`:'<b>沒有一種比隨便買好 3 個百分點以上。</b>'}一般來說，出現在<b>低檔</b>的 K 棒之後稍微容易漲，但差距都很小。</p>
+  <details class="more"><summary>看全部 K 棒的表格</summary><p class="small">格子裡是放 ${sh} 天後扣成本有賺的機率；隨便挑一天是 <b class="num">${pct(bu)}</b>。越紅代表比隨便買越容易漲，越綠越容易跌。低檔是股價在近 60 天區間的下面 20%，高檔是上面 20%。</p><div class="scroll"><table class="heat"><thead><tr><th>K 棒</th>${zs.map(z=>`<th style="text-align:center">${z}</th>`).join('')}</tr></thead><tbody>${heat}</tbody></table></div></details></section>
+  <details class="more"><summary>給想深入的人：所有訊號的詳細數字</summary><div class="scroll"><table><thead><tr><th>訊號</th><th>次數</th><th>成功率</th><th>隨便挑一天</th><th>差幾個百分點</th><th>平均漲跌</th><th>2014–20／2021 後</th></tr></thead><tbody>${J.map(x=>`<tr><td>${esc(x.t)}</td><td class="num">${x.x.n}</td><td class="num">${pct(x.x.win)}</td><td class="num mut">${pct(x.base)}</td><td class="num">${(x.ed>=0?'+':'')+(x.ed*100).toFixed(1)}</td><td class="num ${cls(x.x.avg)}">${spct(x.x.avg)}</td><td class="num">${pct(x.x.win_a,0)}／${pct(x.x.win_b,0)}</td></tr>`).join('')}</tbody></table></div><p class="small">成功的定義：看漲訊號是扣掉買賣成本（約 ${pct(D.cost_round,2)}）後有賺，看跌訊號是之後股價下跌。樣本少於 ${D.min_n} 次算「樣本太少」；前後兩段時間成功率差超過 10 個百分點算「不一致」。</p></details>`;
 }
 
 /* ---------- 頁面：資料檢核 ---------- */
