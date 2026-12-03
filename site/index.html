@@ -197,6 +197,27 @@ details.more{margin:10px 0}details.more summary{cursor:pointer;color:var(--blue)
 .simtbl td,.simtbl th{white-space:nowrap}.simwrap{overflow-x:auto}
 .btnrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 @media(max-width:820px){.acct{order:4}.top .meta{order:3;flex:1 1 180px}}
+/* 持股：一檔一行，點開看細節 */
+.hsum{margin:14px 0 6px;font-size:15px}
+.hlist{display:flex;flex-direction:column;gap:8px;margin-top:8px}
+.hrow{border:1px solid var(--line);border-radius:10px;background:#fff}
+.hrow>summary{list-style:none;display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1.1fr) minmax(0,1.5fr) minmax(0,.9fr) 16px;gap:12px;align-items:center;padding:10px 14px;cursor:pointer}
+.hrow>summary::-webkit-details-marker{display:none}
+.hrow>summary::after{content:'▸';color:var(--mut);grid-area:auto}.hrow[open]>summary::after{content:'▾'}
+.hrow[open]{box-shadow:0 2px 10px rgba(0,0,0,.06)}
+.hrow .hbody{padding:4px 14px 12px;border-top:1px solid var(--line)}
+.hrow .hn b{font-size:15px}.hrow .hn .small{display:block}
+.hrow .hs{text-align:right;font-size:13px}
+.hb{display:inline-block;padding:3px 10px;border-radius:12px;font-size:13px;font-weight:600;line-height:1.4}
+.hb.bad{background:var(--upbg);color:#b42318}.hb.meh{background:var(--warnbg);color:#7a3d00}.hb.good{background:var(--blue2);color:#0b3d91}
+details.card>summary{cursor:pointer;list-style:none}details.card>summary::-webkit-details-marker{display:none}
+details.card>summary::after{content:' ▸';color:var(--mut)}details.card[open]>summary::after{content:' ▾'}
+.plan li .more{margin-top:2px}
+@media(max-width:700px){
+  .hrow>summary{grid-template-columns:minmax(0,1fr) auto 14px;grid-template-areas:"n v a" "p s a";row-gap:4px;padding:10px 12px}
+  .hrow .hn{grid-area:n}.hrow .hv{grid-area:v;text-align:right}.hrow .hp{grid-area:p}.hrow .hs{grid-area:s}.hrow>summary::after{grid-area:a}
+  .hrow .hn .small{display:inline;margin-left:4px}
+}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -928,8 +949,7 @@ function holdCard(it,S){
   const sdir=sp?sp.dir:0,lst=lp?lp.status:0;
   const lows=S.pivots.filter(p=>p[2]==='L'&&p[1]<px).map(p=>p[1]);
   const support=Math.round(Math.max(lows.length?lows[lows.length-1]:0,px-3*atr,px*0.85)*100)/100;
-  let h=`<div class="card hold"><div class="sh"><h3>${esc(o.name)} <span class="mut">${it.sid}</span></h3><button class="ghost" data-hdel="${it.sid}">移除</button></div>
-    <dl class="kv"><dt>持有</dt><dd class="num">${lots(q)}，成本 ${nf(it.cost)}</dd><dt>現價</dt><dd class="num">${nf(px)}（${esc(D.generated)}）</dd><dt>帳上損益（扣賣出費用）</dt><dd class="num ${cls(pl)}"><b>${pl>=0?'+':''}${money(pl)} 元（${spct(plp)}）</b></dd></dl>
+  let h=`<dl class="kv"><dt>持有</dt><dd class="num">${lots(q)}，成本 ${nf(it.cost)}</dd><dt>現價</dt><dd class="num">${nf(px)}（${esc(D.generated)}）</dd><dt>帳上損益（扣賣出費用）</dt><dd class="num ${cls(pl)}"><b>${pl>=0?'+':''}${money(pl)} 元（${spct(plp)}）</b></dd></dl>
     <p><span class="vd ${sit==='loss'?'s':sit==='gain'?'l':'n'}">${sit==='loss'?'目前套牢':sit==='gain'?'目前有賺':'接近成本'}</span>　短線 ${vd('short',sdir,sp&&sp.mscore==null)}　長期 ${vd('long',lst)}</p>
     <ul class="small" style="padding-left:18px;margin:6px 0">${tech}</ul>`+holdVerdict(it,S,{px,q,pl,plp,sit,support,atr,lst,lp})+`<details class="more"><summary>其他做法和細節</summary>`;
   if(sit==='loss'){
@@ -952,7 +972,7 @@ function holdCard(it,S){
   }else{
     h+=`<h4>接近成本</h4><p class="small">先設好停損線：收盤跌破 <b class="num">${nf(support)}</b> 就賣，最多虧約 <span class="num dn">${money((it.cost-support)*q)}</span> 元。${sdir>0?'短線偏多，可以續抱。':sdir<0?'短線偏空，要特別注意停損線。':''}</p>`;
   }
-  return h+`</details><p class="small" style="margin-top:8px"><a href="#" data-gochart="${it.sid}">看 ${esc(o.name)} 的 K 線和交易計畫 →</a></p></div>`;
+  return h+`</details><div class="btnrow" style="justify-content:space-between;align-items:center"><a href="#" class="small" data-gochart="${it.sid}">看 ${esc(o.name)} 的 K 線和交易計畫 →</a><button class="ghost" data-hdel="${it.sid}">移除這檔</button></div>`;
 }
 /* 組合：核心 ETF、資金計畫、今天的行動清單 */
 const CORE=['0050','006208','00646'];
@@ -978,7 +998,7 @@ function renderPlan(){
   if(avail>0&&coreBuy>0&&px50){
     const fast=P&&P.now.reg==='crash',parts=fast?[2/3,1/3]:[1/3,1/3,1/3],today=D.generated;
     const rows=parts.map((f,i)=>{const a=coreBuy*f;return`<tr><td>${i===0?'下個交易日':'約 '+addTD(today,20*i)}</td><td class="num">${money(a)} 元</td><td class="num">${lots(Math.floor(a/px50))}</td></tr>`}).join('');
-    acts.push(`<b>分批買核心 ETF 共 ${money(coreBuy)} 元</b>（0050，或費用比較低的 006208），讓核心達到你設定的 ${Math.round(tgt*100)}%：<table style="margin-top:6px"><thead><tr><th>時間</th><th>金額</th><th>0050 約可買</th></tr></thead><tbody>${rows}</tbody></table>
+    acts.push(`<b>分批買核心 ETF 共 ${money(coreBuy)} 元：下個交易日先買 ${money(coreBuy*parts[0])} 元（0050 約 ${lots(Math.floor(coreBuy*parts[0]/px50))}）</b>（0050，或費用比較低的 006208），讓核心達到你設定的 ${Math.round(tgt*100)}%：<table style="margin-top:6px"><thead><tr><th>時間</th><th>金額</th><th>0050 約可買</th></tr></thead><tbody>${rows}</tbody></table>
       <span class="small">${reg?`現在大盤：<b>${esc(reg.name)}</b>。過去這種時候買 0050，60 天後平均 ${spct(reg.avg,1)}、賺錢機率 ${pct(reg.win,0)}、最差的 10% 是 ${spct(reg.p10,0)}。`:''}${fast?'大盤急跌後過去買進的勝率最高，所以前兩批合併。':' 過去 10 年沒有一種大盤狀況是「拿著現金等」比較好，所以不必等時機，但分批可以避免一次買在高點。'}如果中途大盤 20 天內急跌超過 5%，剩下的批次可以提前買。</span>`);
   }
   if(sat>0){
@@ -992,14 +1012,13 @@ function renderPlan(){
       acts.push(`<b>核心只佔 ${pct(coreMV/mv,0)}，低於你設定的 ${Math.round(tgt*100)}%</b>：不急，但下次要調整時，先從 <b>${esc(v.name)}</b>（${v.role}${v.sc!=null?'，分數 '+v.sc:''}）賣出約 ${money(amt)} 元換成 0050。`)}
   }
   // 5. 其餘持股
-  info.filter(([,v])=>v.k!=='switch').forEach(([s,v])=>{if(v.core)return;acts.push(`<b>${esc(v.name)}</b>：${v.k==='deep'?'續抱或減碼都可以，不要再加碼':'續抱'}，收盤跌破 <span class="num">${nf(v.support)}</span> 就賣。`)});
-  if(!acts.length)acts.push('目前沒有需要動作的地方：持股都在可以續抱的狀況，也沒有待投入的資金。');
+  if(!acts.length)acts.push('<b>目前沒有需要動作的地方</b>：持股都在可以續抱的狀況，也沒有待投入的資金。只要盯著下面每檔的停損價就好。');
   const now=mv?coreMV/mv:0,M=P?P.mix:[];
   const near=M.length?M.reduce((a,b)=>Math.abs(b.core-now)<Math.abs(a.core-now)?b:a):null;
   el.innerHTML=`<div class="sumgrid" style="margin-top:16px">
-    <div class="card" style="grid-column:span 2"><h3>今天的行動清單</h3><ol style="padding-left:20px;margin:6px 0">${acts.map(a=>`<li style="margin:8px 0">${a}</li>`).join('')}</ol><p class="small">照固定規則和歷史統計算出來的，不是投資建議；買賣由你自己決定。</p></div>
+    <div class="card" style="grid-column:span 2"><h3>今天的行動清單</h3><ol class="plan" style="padding-left:20px;margin:6px 0">${acts.map(a=>{const i=a.indexOf('</b>')+4,t=a.slice(0,i),d=a.slice(i).replace(/^[：:，]\s*/,'');return`<li style="margin:8px 0">${t}${d.length>40?`<details class="more"><summary>原因和細節</summary><div class="small" style="margin-top:4px">${d}</div></details>`:d?'：'+d:''}</li>`}).join('')}</ol><p class="small">照固定規則和歷史統計算出來的，不是投資建議；買賣由你自己決定。</p></div>
     <div class="card"><h3>組合診斷</h3>${mv?`<p>核心 ETF 佔持股 <b class="num">${pct(now,0)}</b>，你設定至少 <b>${Math.round(tgt*100)}%</b>。</p><div class="cbar"><span>核心</span><i style="width:${Math.round(now*100)}%"></i><b class="num">${pct(now,0)}</b></div><div class="cbar"><span>個股等</span><i style="width:${Math.round((1-now)*100)}%;background:#c9cdd4"></i><b class="num">${pct(1-now,0)}</b></div>`:'<p class="small">還沒有持股。</p>'}
-      ${M.length?`<details class="more" open><summary>為什麼要有核心</summary><p class="small">${P.start}–${P.end} 年，把錢分成「0050」和「隨機 3 檔自選股」，持有一年：</p><table><thead><tr><th>0050 佔</th><th>一般結果</th><th>最差 10%</th><th>一般最大回檔</th></tr></thead><tbody>${M.map(r=>`<tr${near&&r===near&&mv?' style="background:var(--blue2)"':''}><td>${Math.round(r.core*100)}%</td><td class="num">${spct(r.med,0)}</td><td class="num">${spct(r.p10,0)}</td><td class="num">${pct(r.mdd_med,0)}</td></tr>`).join('')}</tbody></table><p class="small">只買幾檔個股，一般結果比較差、跌起來也比較深；平均數字看起來高，是靠少數暴漲的股票，而且這批股票是事後挑的贏家，個股的數字還被高估。藍色那列最接近你現在的配置。</p></details>`:''}</div></div>`;
+      ${M.length?`<details class="more"><summary>為什麼要有核心（回測）</summary><p class="small">${P.start}–${P.end} 年，把錢分成「0050」和「隨機 3 檔自選股」，持有一年：</p><table><thead><tr><th>0050 佔</th><th>一般結果</th><th>最差 10%</th><th>一般最大回檔</th></tr></thead><tbody>${M.map(r=>`<tr${near&&r===near&&mv?' style="background:var(--blue2)"':''}><td>${Math.round(r.core*100)}%</td><td class="num">${spct(r.med,0)}</td><td class="num">${spct(r.p10,0)}</td><td class="num">${pct(r.mdd_med,0)}</td></tr>`).join('')}</tbody></table><p class="small">只買幾檔個股，一般結果比較差、跌起來也比較深；平均數字看起來高，是靠少數暴漲的股票，而且這批股票是事後挑的贏家，個股的數字還被高估。藍色那列最接近你現在的配置。</p></details>`:''}</div></div>`;
 }
 /* 持股健檢：依「年線、離一年高點、綜合分數」分到回測過的狀況，只給一個結論 */
 let holdTotalMV=0;
@@ -1038,7 +1057,10 @@ function holdVerdict(it,S,x){
   else if(k==='etf'){why='ETF 一次買進一籃子股票，不會像個股一樣倒掉，適合長期持有；這裡不用個股的換股規則。要不要加碼，看上面的行動清單。';act=`長期判斷是「${LV[x.lst][0]}」。`;}
   else{why='這檔上市時間太短或沒有綜合分數，沒辦法套用回測過的規則。';act=`參考長期判斷「${LV[x.lst][0]}」，並守住停損線 <span class="num">${nf(x.support)}</span>。`;}
   const core=CORE.includes(it.sid),role=core?'核心：長期持有':k==='switch'?'優先調整':k==='deep'?'次要調整（不急，但不要再加碼）':o.etf?'衛星（主題型 ETF）':'可續抱';
-  holdInfo[it.sid]={k,sc,mv,core,role,name:o.name,px:x.px,q:x.q,support:x.support,sit:x.sit,pl:x.pl};
+  const SHORT={switch:'出場換股',deep:'續抱或減碼・不再加碼',deep_hi:'續抱',hi_below:'續抱・守停損',hold:'續抱',hold_hi:'續抱',etf:core?'續抱（核心）':'續抱',na:'資料不足'};
+  const stop=k==='switch'?'現在賣':core?'—':(x.sit==='gain'&&(k==='hold'||k==='hold_hi'||k==='deep_hi'))?'移動停利 '+nf(trail):'停損 '+nf(x.support);
+  holdInfo[it.sid]={k,sc,mv,core,role,name:o.name,px:x.px,q:x.q,support:x.support,sit:x.sit,pl:x.pl,plp:x.plp,
+    short:conc?'減碼到 30% 以下':SHORT[k],cls:conc?'bad':T[1],stop,pri:k==='switch'?0:conc?1:T[1]==='meh'?2:core?4:3};
   const ev=B?`<p class="small">過去 ${B.start}–${B.end} 年，${D.universe} 檔股票出現「${esc(B.name)}」共 ${B.n.toLocaleString()} 次。之後 60 個交易日：續抱平均 <b class="num ${cls(B.hold)}">${spct(B.hold,1)}</b>（一半的情況低於 ${spct(B.hold_med,1)}）；賣掉改買 0050 平均 <b class="num">${spct(B.etf,1)}</b>（已扣換股費用）。續抱贏過 0050 的機率 <b>${pct(B.pwin,0)}</b>，${B.years} 年裡有 ${B.neg_years} 年換股比較好。</p>`+
     (k==='switch'?`<p class="small">這批股票是現在挑的，很多是這幾年的贏家，數字本來就偏向「續抱」；在這種偏差下換股還是比較好，所以這個結論比較可靠。</p>`:
      k==='hold'||k==='hold_hi'||k==='deep_hi'?`<p class="small">注意：續抱贏的機率不到一半，平均比較好是靠少數大漲的股票；而且這批股票是事後挑的贏家，續抱的數字被高估。</p>`:''):'';
@@ -1052,25 +1074,32 @@ async function pageHold(){
   let tot=0,mv=0;const grp={};
   holds.items.forEach(it=>{const o=D.ov[it.sid];if(!o)return;tot+=it.cost*it.q;const v=o.price*it.q;mv+=v;grp[o.group]=(grp[o.group]||0)+v});holdTotalMV=mv;
   const conc=Object.entries(grp).sort((a,b)=>b[1]-a[1]);
-  el.innerHTML=`<h2>持股健檢</h2><p class="lead">輸入你真正持有的股票和成本，系統依現在的年線、離一年高點多遠、綜合分數，對照過去 10 年同樣狀況下「續抱」和「賣掉改買 0050」哪個比較好，每檔給一個結論。判斷的是「這筆錢接下來放哪裡比較好」，跟你的成本無關；成本只用來算停損、停利和會虧多少。</p><p class="storelabel">${storeLabel()}</p>
-  <div class="card" style="max-width:760px"><h3>新增持股</h3><div class="hform"><label class="f">股票<input id="hsid" list="hlist" placeholder="輸入代號或名稱，例如 2330"><datalist id="hlist">${opts}</datalist></label><label class="f">股數（1 張 = 1000 股）<input id="hq" type="number" min="1" inputmode="numeric" placeholder="1000"></label><label class="f">平均成本（每股）<input id="hc" type="number" step="0.01" placeholder="例如 950"></label><button class="big" id="hadd" style="background:var(--blue);margin:auto 0 0">加入</button></div>
-  <p class="small" id="hmsg"></p></div>
-  <div class="card" style="max-width:760px"><h3>我的資金</h3><div class="hform hform3">
+  el.innerHTML=`<h2>持股健檢</h2><p class="lead">每檔一個結論，點開看原因。怎麼判斷的寫在「說明」頁。</p><p class="storelabel">${storeLabel()}</p>
+  <details class="card" style="max-width:760px" ${holds.items.length?'':'open'}><summary><b>＋ 新增持股</b></summary><div class="hform" style="margin-top:10px"><label class="f">股票<input id="hsid" list="hlist" placeholder="輸入代號或名稱，例如 2330"><datalist id="hlist">${opts}</datalist></label><label class="f">股數（1 張 = 1000 股）<input id="hq" type="number" min="1" inputmode="numeric" placeholder="1000"></label><label class="f">平均成本（每股）<input id="hc" type="number" step="0.01" placeholder="例如 950"></label><button class="big" id="hadd" style="background:var(--blue);margin:auto 0 0">加入</button></div>
+  <p class="small" id="hmsg"></p></details>
+  <details class="card" style="max-width:760px" ${holds.cash||holds.horizon||holds.core?'':'open'}><summary><b>我的資金</b>：${holds.cash?money(holds.cash)+' 元':'沒有待投入的資金'}・${({'1y':'1 年內會用到','3y':'1～3 年','long':'3 年以上'})[holds.horizon||'3y']}・核心至少 ${holds.core||50}%　<span class="small mut">點開修改</span></summary><div class="hform hform3" style="margin-top:10px">
     <label class="f">還沒投入的資金（元）<input id="hcash" type="number" min="0" step="10000" inputmode="numeric" value="${holds.cash||0}"></label>
     <label class="f">這筆錢多久內會用到<select id="hhz">${[['1y','1 年內'],['3y','1～3 年'],['long','3 年以上']].map(([v,t])=>`<option value="${v}" ${(holds.horizon||'3y')===v?'selected':''}>${t}</option>`).join('')}</select></label>
     <label class="f">核心（大盤 ETF）至少佔<select id="hcore">${[30,50,70].map(v=>`<option value="${v}" ${(holds.core||50)===v?'selected':''}>${v}%</option>`).join('')}</select></label></div>
-    <p class="small">核心指 0050、006208、00646 這類一次買一大籃股票的 ETF。下面的行動清單會用這三個設定算。</p></div>
-  ${holds.items.length?`<div class="sumgrid"><div class="card"><h3>總覽</h3><dl class="kv"><dt>總成本</dt><dd class="num">${money(tot)} 元</dd><dt>市值</dt><dd class="num">${money(mv)} 元</dd><dt>帳上損益</dt><dd class="num ${cls(mv-tot)}">${mv-tot>=0?'+':''}${money(mv-tot)} 元（${spct(tot?mv/tot-1:0)}）</dd></dl></div>
-  <div class="card"><h3>集中在哪些族群</h3>${conc.map(([g,v])=>`<div class="cbar"><span>${esc(g)}</span><i style="width:${(v/mv*100).toFixed(0)}%"></i><b class="num">${pct(v/mv,0)}</b></div>`).join('')}${conc.length&&conc[0][1]/mv>0.5?`<div class="verdict bad">超過一半的錢在「${esc(conc[0][0])}」。像黃仁勳事件那樣整個族群一起跌時，你的部位會同時受傷。</div>`:''}</div></div>
-  <div id="hplan"></div>
-  <div class="holds" id="hcards"><p class="small">計算中…</p></div>`:'<div id="hplan"></div><p class="small">還沒有持股。上面輸入第一筆吧。</p>'}
+    <p class="small">核心指 0050、006208、00646 這類一次買一大籃股票的 ETF。下面的行動清單會用這三個設定算。</p></details>
+  ${holds.items.length?`<div id="hplan"></div>
+  <div class="hsum"><span class="num">市值 ${money(mv)} 元・帳上 <b class="${cls(mv-tot)}">${mv-tot>=0?'+':''}${money(mv-tot)} 元（${spct(tot?mv/tot-1:0)}）</b></span><br><span id="hsum"></span></div><div class="hlist" id="hcards"><p class="small">計算中…</p></div>
+  <details class="card" style="margin-top:10px"><summary><b>族群分布</b>：最多的是「${esc(conc[0][0])}」${pct(conc[0][1]/mv,0)}${conc[0][1]/mv>0.5?'　<span class="hb bad">太集中</span>':''}</summary><div style="margin-top:8px">${conc.map(([g,v])=>`<div class="cbar"><span>${esc(g)}</span><i style="width:${(v/mv*100).toFixed(0)}%"></i><b class="num">${pct(v/mv,0)}</b></div>`).join('')}${conc[0][1]/mv>0.5?`<div class="verdict bad">超過一半的錢在「${esc(conc[0][0])}」。整個族群一起跌時，你的部位會同時受傷。</div>`:''}</div></details>`:'<div id="hplan"></div><p class="small">還沒有持股。上面輸入第一筆吧。</p>'}
   ${simSection()}
   <div class="notice">這是照固定規則整理的選項和歷史數據，不是投資建議，怎麼做由你決定。</div>`;
   holdInfo={};
   if(!holds.items.length){renderPlan();return}
   const cards=[];
-  for(const it of holds.items){if(!D.ov[it.sid])continue;try{const S=await loadStock(it.sid);cards.push(S.thin?`<div class="card"><h3>${esc(D.ov[it.sid].name)}</h3><p class="small">${esc(S.note)}</p></div>`:holdCard(it,S))}catch(e){cards.push(`<div class="card"><p>${esc(it.sid)} 資料載入失敗</p></div>`)}}
-  const hc=$('#hcards');if(hc)hc.innerHTML=cards.join('');
+  for(const it of holds.items){const o=D.ov[it.sid];if(!o)continue;
+    try{const S=await loadStock(it.sid);
+      if(S.thin){cards.push({pri:3,html:`<details class="hrow"><summary><span class="hn"><b>${esc(o.name)}</b> <span class="mut">${it.sid}</span></span><span></span><span class="hv"><span class="hb meh">資料太短</span></span><span></span></summary><div class="hbody"><p class="small">${esc(S.note)}</p><button class="ghost" data-hdel="${it.sid}">移除這檔</button></div></details>`});continue}
+      const body=holdCard(it,S),v=holdInfo[it.sid];
+      cards.push({pri:v.pri,html:`<details class="hrow"><summary><span class="hn"><b>${esc(o.name)}</b> <span class="mut">${it.sid}</span><span class="small mut">${esc(v.role.split('（')[0].split('：')[0])}</span></span><span class="hp num ${cls(v.pl)}">${v.pl>=0?'+':''}${money(v.pl)}<span class="small">（${spct(v.plp,0)}）</span></span><span class="hv"><span class="hb ${v.cls}">${esc(v.short)}</span></span><span class="hs num">${esc(v.stop)}</span></summary><div class="hbody">${body}</div></details>`});
+    }catch(e){cards.push({pri:5,html:`<div class="hrow" style="padding:10px 14px">${esc(it.sid)} 資料載入失敗</div>`})}}
+  cards.sort((a,b)=>a.pri-b.pri);
+  const V=Object.values(holdInfo),nb=V.filter(v=>v.cls==='bad').length,nm=V.filter(v=>v.cls==='meh').length,ng=V.length-nb-nm;
+  const hs=$('#hsum');if(hs)hs.innerHTML=`<b>${holds.items.length} 檔</b>：${nb?`<span class="hb bad">${nb} 檔要處理</span> `:''}${nm?`<span class="hb meh">${nm} 檔注意</span> `:''}${ng?`<span class="hb good">${ng} 檔續抱</span>`:''}<span class="small mut">　點任一檔看原因和細節</span>`;
+  const hc=$('#hcards');if(hc)hc.innerHTML=cards.map(c=>c.html).join('');
   renderPlan();
 }
 $('#p-hold').addEventListener('click',e=>{
