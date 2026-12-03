@@ -303,3 +303,50 @@ def error_analysis(oos, today=None):
     if today is not None and not np.isnan(today[0]):
         now = {"mkt_ma200": float(today[0]), "mkt_r20": float(today[1]), "regime": regime_of(today[0], today[1])}
     return {"all": st(e), "years": years, "regimes": reg, "vol": vol, "now": now}
+
+
+HOLD_SWITCH_COST = 0.0045      # 賣掉股票再買 0050：手續費＋證交稅（股票 0.3%、ETF 0.1%）
+HOLD_RULES = [                 # 持股健檢的狀況分組；前端用同樣的條件判斷（年線、離一年高點、綜合分數）
+    ("switch", "年線下、離一年高點跌不到 40%、分數低於 80"),
+    ("deep_hi", "年線下、離一年高點跌超過 40%、分數 50 以上"),
+    ("deep", "年線下、離一年高點跌超過 40%、分數低於 50"),
+    ("hi_below", "年線下、離一年高點跌不到 40%、分數 80 以上"),
+    ("hold", "年線上、分數低於 80"),
+    ("hold_hi", "年線上、分數 80 以上"),
+]
+
+
+def hold_rules(oos, closes, bench):
+    """持股健檢：在每一種狀況下，「續抱 60 個交易日」跟「賣掉改買 0050」哪個比較好（樣本外分數）"""
+    rows = []
+    for sid, g in oos.groupby("sid"):
+        c = closes.get(sid)
+        if c is None:
+            continue
+        cs = pd.Series(c.values.astype(float), index=c.index)
+        t = pd.DataFrame({"date": cs.index, "f60": (cs.shift(-60) / cs - 1).values,
+                          "dd": (cs / cs.rolling(252, min_periods=120).max() - 1).values,
+                          "up": (cs > cs.rolling(200).mean()).values, "ma_ok": cs.rolling(200).mean().notna().values})
+        rows.append(g[["sid", "date", "pred"]].merge(t, on="date"))
+    if not rows:
+        return None
+    x = pd.concat(rows)
+    b = bench.astype(float)
+    x["b60"] = x["date"].map((b.shift(-60) / b - 1).to_dict())
+    x["rk"] = x.groupby("date")["pred"].rank(pct=True)
+    x = x.dropna(subset=["f60", "b60", "dd"])
+    x = x[x["ma_ok"]]
+    x["adv"] = x["f60"] - (x["b60"] - HOLD_SWITCH_COST)
+    deep, hi, up = x["dd"] < -0.4, x["rk"] >= 0.8, x["up"].astype(bool)
+    masks = {"switch": ~up & ~deep & ~hi, "deep_hi": ~up & deep & (x["rk"] >= 0.5), "deep": ~up & deep & (x["rk"] < 0.5), "hi_below": ~up & ~deep & hi, "hold": up & ~hi, "hold_hi": up & hi}
+    out = {}
+    for k, name in HOLD_RULES:
+        t = x[masks[k]]
+        if len(t) < 300:
+            continue
+        yy = t.groupby(t["date"].str[:4])["adv"].mean()
+        out[k] = {"name": name, "n": int(len(t)), "hold": float(t["f60"].mean()), "hold_med": float(t["f60"].median()),
+                  "etf": float((t["b60"] - HOLD_SWITCH_COST).mean()), "adv": float(t["adv"].mean()), "adv_med": float(t["adv"].median()),
+                  "pwin": float((t["adv"] > 0).mean()), "worst10": float(np.percentile(t["f60"], 10)),
+                  "years": int(len(yy)), "neg_years": int((yy < 0).sum()), "start": t["date"].min()[:4], "end": t["date"].max()[:4]}
+    return out
