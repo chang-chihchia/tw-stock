@@ -1,1 +1,62 @@
-{"updated":"","items":[]}
+{
+ "updated": "2026-12-04 07:32",
+ "items": [
+  {
+   "date": "2026-12-03",
+   "level": "重大",
+   "title": "黃仁勳赴參院聽證，晶片流入中國問題延燒",
+   "what": "輝達執行長黃仁勳 12/3 在美國參議院銀行委員會作證，承認有裝了輝達晶片的電腦被走私到中國，但強調公司沒有明知故賣。聽證前後市場很緊張，台指期夜盤一度大跌近千點，之後跟著美國晶片股走強翻紅。",
+   "why": "台灣的 AI 伺服器、晶片代工和封裝都很依賴輝達的訂單。如果美國因此加嚴晶片出口管制或處罰輝達，相關台廠的接單可能受影響，短期台股容易大起大落。",
+   "themes": [
+    "晶圓代工",
+    "伺服器／電腦代工",
+    "封裝測試",
+    "散熱"
+   ],
+   "markets": "台指期夜盤盤中最多 −989 點後翻紅、輝達 −0.8%、費半 +3.9%、台積電 ADR +1.5%",
+   "sources": [
+    {
+     "name": "中時新聞網",
+     "url": "https://www.chinatimes.com/realtimenews/20261203005050-260410"
+    },
+    {
+     "name": "聯合新聞網",
+     "url": "https://udn.com/news/story/6811/9919333"
+    },
+    {
+     "name": "ETtoday",
+     "url": "https://www.ettoday.net/news/20261204/3283175.htm"
+    },
+    {
+     "name": "Yahoo Finance",
+     "url": "https://finance.yahoo.com/markets/live/stock-market-today-thursday-december-3-dow-sp-500-nasdaq-crypto-encryption-nvidia-ceo-jensen-huang-173424234.html"
+    }
+   ]
+  },
+  {
+   "date": "2026-12-09",
+   "level": "注意",
+   "title": "聯準會 12/9 決議，市場幾乎確定升息",
+   "what": "美國聯準會 12/8～9 開今年最後一次利率會議，台灣時間 12/10 凌晨 3 點公布。因為通膨一直降不下來，市場押注會升息一碼（0.25 個百分點），目前利率在 3.75%～4.00%。",
+   "why": "升息讓借錢變貴，通常對股市不利，尤其是本益比高的科技股。如果升得比預期多，或暗示明年還要再升，台股可能跟著美股回檔；本週五美國就業數據也會影響預期。",
+   "themes": [
+    "全市場"
+   ],
+   "markets": "",
+   "sources": [
+    {
+     "name": "Kalshi",
+     "url": "https://kalshi.com/economics/fed-rate-odds"
+    },
+    {
+     "name": "FedRateCalc",
+     "url": "https://fedratecalc.com/fomc-meeting-schedule/december-2026/"
+    },
+    {
+     "name": "The Motley Fool",
+     "url": "https://www.fool.com/coverage/stock-market-today/2026/12/03/stock-market-today-dec-3-cybersecurity-stocks-soar-as-nvidia-faces-congress-and-the-dow-slips/"
+    }
+   ]
+  }
+ ]
+}
