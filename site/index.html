@@ -536,8 +536,8 @@ async function processSim(){
       for(let i=0;i<s.d.length;i++){
         if(s.d[i]<=(p.chk||p.d1))continue;
         const f=s.rc[i]/s.c[i],op=s.o[i]*f,hi=s.h[i]*f,lo=s.l[i]*f;let x=null,why='';
-        if(p.side==='long'){if(op<=p.sl){x=op;why='開盤就跌破停損'}else if(lo<=p.sl){x=p.sl;why='碰到停損'}else if(op>=p.tp){x=op;why='開盤就超過停利'}else if(hi>=p.tp){x=p.tp;why='碰到停利'}}
-        else{if(op>=p.sl){x=op;why='開盤就漲過停損'}else if(hi>=p.sl){x=p.sl;why='碰到停損'}else if(op<=p.tp){x=op;why='開盤就低於停利'}else if(lo<=p.tp){x=p.tp;why='碰到停利'}}
+        if(p.side==='long'){if(op<=p.sl){x=op;why='開盤就跌破停損'}else if(lo<=p.sl){x=p.sl;why='碰到停損'}else if(p.tp&&op>=p.tp){x=op;why='開盤就超過停利'}else if(p.tp&&hi>=p.tp){x=p.tp;why='碰到停利'}}
+        else{if(op>=p.sl){x=op;why='開盤就漲過停損'}else if(hi>=p.sl){x=p.sl;why='碰到停損'}else if(p.tp&&op<=p.tp){x=op;why='開盤就低於停利'}else if(p.tp&&lo<=p.tp){x=p.tp;why='碰到停利'}}
         p.chk=s.d[i];
         if(x!=null){x=Math.round(x*100)/100;store.positions.splice(store.positions.indexOf(p),1);
           store.history.push({sid,side:p.side,q:p.q,px1:p.px,px2:x,pl:pnl(p,x),d1:p.d1,d2:s.d[i],why});changed=true;break}
@@ -558,19 +558,19 @@ function paneSim(){
   let h=`<div class="card"><h3>我的模擬績效</h3><dl class="kv"><dt>已結束的交易</dt><dd class="num">${P.n} 筆${P.n?`（賺 ${P.w}、賠 ${P.n-P.w}）`:''}</dd><dt>勝率</dt><dd class="num">${P.n?pct(P.w/P.n,0):'—'}</dd><dt>已實現損益</dt><dd class="num ${cls(P.tot)}">${P.tot>=0?'+':''}${money(P.tot)} 元</dd><dt>平均每筆</dt><dd class="num ${cls(P.avg)}">${P.n?(P.avg>=0?'+':'')+money(P.avg)+' 元':'—'}</dd><dt>單筆最多虧</dt><dd class="num ${cls(P.worst)}">${P.n?money(P.worst)+' 元':'—'}</dd><dt>持倉未實現</dt><dd class="num ${cls(P.unr)}">${P.unr>=0?'+':''}${money(P.unr)} 元</dd></dl><p class="small">每天收盤後，系統會用當天的最高價和最低價檢查：限價單有沒有成交、持倉有沒有碰到停損或停利，碰到就自動平倉。</p></div>`;
   if(o0.index)h+=`<div class="card"><h3>指數不能直接買賣</h3><p class="small">想模擬投資大盤，可以選 0050 或 006208。</p></div>`;
   else if(!D.stocks[st.sid].thin){
-    const px=lastPx(st.sid),side=simForm.side,sl=suggestStop(side),tp=Math.round((side==='long'?px+2*(px-sl):px-2*(sl-px))*100)/100;
+    const px=lastPx(st.sid),side=simForm.side,sl=suggestStop(side),bs=D.bt_short[side==='long'?'long':'short'],tp=bs&&!bs.r?'':Math.round((side==='long'?px+(bs?bs.r:2)*(px-sl):px-(bs?bs.r:2)*(sl-px))*100)/100;
     h+=`<div class="card"><h3>模擬下單：${esc(o0.name)} <span class="badge mut">不是真的下單</span></h3>
     <div class="modes"><button data-side="long" aria-pressed="${side==='long'}">買進（作多）</button><button data-side="short" aria-pressed="${side==='short'}">放空（融券）</button></div>
     <div class="modes"><button data-otype="close" aria-pressed="${simForm.type==='close'}">用今天收盤價</button><button data-otype="limit" aria-pressed="${simForm.type==='limit'}">限價單</button></div>
     ${simForm.type==='limit'?`<label class="f">${side==='long'?'跌到多少才買':'漲到多少才空'}<input id="lim" type="number" step="0.01" value="${Math.round((side==='long'?px*0.97:px*1.03)*100)/100}"></label><p class="small">之後 20 個交易日內，盤中碰到這個價格就成交；沒碰到會自動取消。</p>`:`<p class="small">以最新收盤價 <b class="num">${nf(px)}</b>（${esc(D.generated)}）成交。</p>`}
     <label class="f">數量（股，1 張 = 1000 股${side==='short'?'；放空只能整張':''}）<span class="stepper"><button data-step="-1000" aria-label="減 1 張">−</button><input id="qty" type="number" min="1" step="${side==='short'?1000:1}" value="1000" inputmode="numeric"><button data-step="1000" aria-label="加 1 張">+</button></span></label>
-    <div class="calc" style="margin-top:8px"><label class="f">停損價<input id="sl" type="number" step="0.01" value="${sl}"></label><label class="f">停利價<input id="tp" type="number" step="0.01" value="${tp}"></label></div>
+    <div class="calc" style="margin-top:8px"><label class="f">停損價<input id="sl" type="number" step="0.01" value="${sl}"></label><label class="f">停利價（空白 = 不設）<input id="tp" type="number" step="0.01" value="${tp}"></label></div>
     <p class="small">停損預設在最近一個轉折${side==='long'?'低':'高'}點，停利預設為停損距離的 2 倍。費用照手續費 0.1425%（最低 20 元）、證交稅 0.3%${side==='short'?'、借券費約 0.08%':''}估算。</p>
     <p id="simsum" class="small"></p><button class="big" id="buy" style="${side==='short'?'background:var(--dn)':''}">${simForm.type==='limit'?'送出限價單':side==='long'?'買進':'放空'}（模擬）</button></div>`;
   }
   const ord=store.orders.map((o,k)=>`<tr><td style="text-align:left">${esc(nameOf(o.sid))}<div class="small">${o.side==='long'?'限價買':'限價空'} ${qtyTxt(o.q)} @ <span class="num">${nf(o.limit)}</span>，${esc(o.date)} 起 20 天</div></td><td><button class="ghost" data-cancel="${k}">取消</button></td></tr>`).join('');
   const pos=store.positions.map((p,k)=>{const cur=lastPx(p.sid),pl=pnl(p,cur);
-    return`<tr><td style="text-align:left">${esc(nameOf(p.sid))} <span class="badge ${p.side==='long'?'up':'dn'}">${p.side==='long'?'多':'空'}</span><div class="small">${qtyTxt(p.q)} @ ${nf(p.px)}｜停損 ${nf(p.sl)}／停利 ${nf(p.tp)}</div></td><td class="num">${nf(cur)}</td><td class="num ${cls(pl)}">${pl>=0?'+':''}${money(pl)}<div class="small">${spct(pl/Math.abs(p.cost))}</div></td><td><button class="ghost" data-close="${k}">平倉</button></td></tr>`}).join('');
+    return`<tr><td style="text-align:left">${esc(nameOf(p.sid))} <span class="badge ${p.side==='long'?'up':'dn'}">${p.side==='long'?'多':'空'}</span><div class="small">${qtyTxt(p.q)} @ ${nf(p.px)}｜停損 ${nf(p.sl)}／停利 ${p.tp?nf(p.tp):'不設'}</div></td><td class="num">${nf(cur)}</td><td class="num ${cls(pl)}">${pl>=0?'+':''}${money(pl)}<div class="small">${spct(pl/Math.abs(p.cost))}</div></td><td><button class="ghost" data-close="${k}">平倉</button></td></tr>`}).join('');
   const his=store.history.slice(-30).reverse().map(p=>`<tr><td style="text-align:left">${esc(nameOf(p.sid))} <span class="badge ${p.side==='short'?'dn':'up'}">${p.side==='short'?'空':'多'}</span><div class="small">${esc(p.d1)} → ${esc(p.d2)}｜${esc(p.why||'手動平倉')}</div></td><td class="num ${cls(p.pl)}">${p.cancel?'—':(p.pl>=0?'+':'')+money(p.pl)}</td></tr>`).join('');
   return h+(ord?`<div class="card"><h3>等待成交的限價單</h3><table><tbody>${ord}</tbody></table></div>`:'')+
     `<div class="card"><h3>持倉 <span class="small">${store.positions.length} 筆</span></h3>${pos?`<table><thead><tr><th>股票</th><th>現價</th><th>未實現</th><th></th></tr></thead><tbody>${pos}</tbody></table>`:'<p class="small">還沒有模擬持倉。</p>'}</div>`+
@@ -582,8 +582,8 @@ function simSummary(){
   let q=Math.max(1,Math.floor(+$('#qty').value||0));if(side==='short')q=Math.max(1000,Math.floor(q/1000)*1000);
   const sl=+$('#sl').value,tp=+$('#tp').value,amt=px*q;
   const risk=Math.abs(px-sl)*q,rew=Math.abs(tp-px)*q;
-  sum.innerHTML=`約 <b class="num">${money(amt)}</b> 元。碰到停損約虧 <b class="num dn">${money(risk)}</b> 元，碰到停利約賺 <b class="num up">${money(rew)}</b> 元（未扣費用）。`;
-  const ok=side==='long'?(sl<px&&tp>px):(sl>px&&tp<px);
+  sum.innerHTML=`約 <b class="num">${money(amt)}</b> 元。碰到停損約虧 <b class="num dn">${money(risk)}</b> 元${tp?`，碰到停利約賺 <b class="num up">${money(rew)}</b> 元`:'，不設停利'}（未扣費用）。`;
+  const ok=side==='long'?(sl<px&&(!tp||tp>px)):(sl>px&&(!tp||tp<px));
   $('#buy').disabled=!(ok&&px>0);
 }
 async function persist(){
@@ -605,7 +605,7 @@ const vd=(m,v)=>{const x=(m==='long'?LV:SV)[v];return`<span class="vd ${x[1]}">$
 const lots=sh=>sh<=0?'0 股':`${Math.floor(sh/1000)?Math.floor(sh/1000)+' 張':''}${sh%1000?(Math.floor(sh/1000)?' ':'')+(sh%1000)+' 股':''}`;
 function btShortLine(dir){
   const b=D.bt_short[dir>0?'long':'short'],o=b.out,r=b.rand_out;
-  return`<p class="small">依綜合分數進場（分數剛進入前 20% 買進${dir<0?'、後 20% 放空':''}），停損 ${b.k} 倍 ATR、上限 15%；停利 ${b.r} 倍停損距離；最多 ${b.t} 個交易日。2021 年後的 ${D.universe} 檔股票共 <b>${o.n}</b> 次：勝率 <b class="num">${pct(o.win)}</b>，平均每筆 <b class="num ${cls(o.avg)}">${spct(o.avg,2)}</b>，最差的 10% 是 <span class="num">${spct(o.p10)}</span> 以下；出場原因：停損 ${pct(o.stop,0)}、停利 ${pct(o.target,0)}、時間到 ${pct(o.time,0)}。隨便哪天照同樣停損停利${dir>0?'買進':'放空'}：平均每筆 <span class="num ${cls(r.avg)}">${spct(r.avg,2)}</span>。</p>`+
+  return`<p class="small">依綜合分數進場（分數剛進入前 20% 買進${dir<0?'、後 20% 放空':''}），停損 ${b.k} 倍 ATR、上限 15%；${b.r?`停利 ${b.r} 倍停損距離`:'不設停利'}；最多 ${b.t} 個交易日。參數每年用前幾年的資料重挑一次，下面是 2021 年後「每年都用事先挑好的參數」的成績： ${D.universe} 檔股票共 <b>${o.n}</b> 次：勝率 <b class="num">${pct(o.win)}</b>，平均每筆 <b class="num ${cls(o.avg)}">${spct(o.avg,2)}</b>，最差的 10% 是 <span class="num">${spct(o.p10)}</span> 以下；出場原因：停損 ${pct(o.stop,0)}${o.target>0?`、停利 ${pct(o.target,0)}`:''}、時間到 ${pct(o.time,0)}。隨便哪天照同樣停損停利${dir>0?'買進':'放空'}：平均每筆 <span class="num ${cls(r.avg)}">${spct(r.avg,2)}</span>。</p>`+(b.yearly?`<details class="more"><summary>每年用的參數和成績</summary><table><thead><tr><th>年</th><th>停損</th><th>停利</th><th>天數</th><th>平均每筆</th><th>隨便進場</th></tr></thead><tbody>${b.yearly.map(y=>`<tr><td>${y.y}</td><td class="num">${y.k} 倍</td><td>${y.r?y.r+' 倍':'不設'}</td><td class="num">${y.t}</td><td class="num ${cls(y.avg)}">${spct(y.avg,1)}</td><td class="num">${spct(y.rand,1)}</td></tr>`).join('')}</tbody></table><p class="small">對照：2021 年挑一次就固定不變（${b.fixed.k} 倍停損、${b.fixed.r?b.fixed.r+' 倍停利':'不設停利'}、${b.fixed.t} 天），平均每筆 ${spct(b.fixed.out.avg,2)}。兩種做法差不多，代表參數本身很穩定，不太需要跟著市場調；真正的差別來自「進場時機」（綜合分數）。</p></details>`:'')+
     `<div class="verdict ${b.good?'good':'bad'}">${b.good?'在沒參與訓練和調參的資料上，表現比隨便進場好。但這批股票是現在挑的（很多是這幾年的贏家），實際效果會比回測差。':`這套規則只比隨便進場好 ${((o.avg-r.avg)*100).toFixed(2)} 個百分點，<b>沒有明顯優勢</b>。${dir<0?'而且放空平均是虧錢的（台股這段期間長期向上）。':''}這張卡片的價值在於幫你把停損、出場日和部位大小先定好，不是保證賺錢。`}</div>`;
 }
 function panePlan(){
@@ -662,14 +662,14 @@ function calcPlan(){
     const per=Math.abs(P.price-P.stop),riskAmt=cap*(+prefs.risk||0)/100;
     let sh=Math.floor(riskAmt/per);sh=Math.min(sh,Math.floor((inv>0?inv:cap)/P.price));
     if(P.dir<0)sh=Math.floor(sh/1000)*1000;
-    const amt=sh*P.price,loss=sh*per+amt*(P.dir>0?D.cost_round:D.cost_short),gain=sh*Math.abs(P.target-P.price)-amt*(P.dir>0?D.cost_round:D.cost_short);
+    const amt=sh*P.price,loss=sh*per+amt*(P.dir>0?D.cost_round:D.cost_short),gain=P.target?sh*Math.abs(P.target-P.price)-amt*(P.dir>0?D.cost_round:D.cost_short):null;
     const capped=Math.floor(riskAmt/per)>sh;
     out.innerHTML=`<dt>進場價</dt><dd class="num">${nf(P.price)}（今日收盤）</dd>`+
       `<dt>停損價</dt><dd class="num"><b>${nf(P.stop)}</b>（${P.dir>0?'跌':'漲'} ${pct(P.stop_pct)}）</dd>`+
-      `<dt>停利價</dt><dd class="num"><b>${nf(P.target)}</b>（${P.dir>0?'漲':'跌'} ${pct(Math.abs(P.target/P.price-1))}）</dd>`+
-      `<dt>最晚出場</dt><dd>約 <b class="num">${esc(P.exit_by)}</b><br><span class="small">第 ${P.t} 個交易日，沒碰到停損停利也出場</span></dd>`+
+      (P.target?`<dt>停利價</dt><dd class="num"><b>${nf(P.target)}</b>（${P.dir>0?'漲':'跌'} ${pct(Math.abs(P.target/P.price-1))}）</dd>`:`<dt>停利</dt><dd><b>不設</b><br><span class="small">回測顯示「漲到某價就賣」反而少賺：大漲的股票常常繼續漲。讓它跑到最晚出場日再賣。</span></dd>`)+
+      `<dt>最晚出場</dt><dd>約 <b class="num">${esc(P.exit_by)}</b><br><span class="small">第 ${P.t} 個交易日${P.target?'，沒碰到停損停利也出場':'收盤賣出，除非先跌破停損'}</span></dd>`+
       `<dt>${P.dir>0?'可買':'可空'}</dt><dd><b class="num">${lots(sh)}</b><br><span class="small num">約 ${money(amt)} 元${capped?'（受投入金額限制）':''}</span></dd>`+
-      `<dt>碰到停損</dt><dd class="num dn">−${money(loss)} 元</dd><dt>碰到停利</dt><dd class="num up">+${money(gain)} 元</dd>`+
+      `<dt>碰到停損</dt><dd class="num dn">−${money(loss)} 元</dd>`+(gain!=null?`<dt>碰到停利</dt><dd class="num up">+${money(gain)} 元</dd>`:`<dt>過去平均</dt><dd class="small">這種進場方式平均每筆 <span class="num ${cls(D.bt_short[P.dir>0?'long':'short'].out.avg)}">${spct(D.bt_short[P.dir>0?'long':'short'].out.avg,1)}</span>，約 ${money(sh*P.price*D.bt_short[P.dir>0?'long':'short'].out.avg)} 元（只是平均，每筆差很多）</dd>`)+
       (sh===0?`<dt></dt><dd class="small" style="color:var(--warn)">${P.dir<0?'放空只能整張，這個本金和風險設定不夠空 1 張':'這個本金和風險設定連 1 股都買不了'}</dd>`:'');
   }else{
     const P=S.long,A=inv>0?inv:cap;
@@ -748,10 +748,10 @@ function holdCard(it,S){
     </div>`;
   }else if(sit==='gain'){
     const hi20=Math.max(...c.slice(-20)),trail=Math.round(Math.max(it.cost*1.01,hi20-2*atr)*100)/100,keep=(trail-it.cost)*q;
-    const tgt=sp&&sp.dir>0?sp.target:(lp&&lp.trim_price&&lp.trim_price>px?lp.trim_price:null);
+    const tgt=sp&&sp.dir>0&&sp.target?sp.target:(lp&&lp.trim_price&&lp.trim_price>px?lp.trim_price:null);
     h+=`<h4>有賺怎麼保護</h4><div class="opts">
       <div><b>移動停利</b><p class="small">收盤跌破 <b class="num">${nf(trail)}</b> 就賣（近 20 天最高點往下 2 倍平均波動，最少保本）。照這條線，至少保住約 <span class="num up">${money(keep)}</span> 元獲利。股價創新高，這條線也跟著往上調。</p></div>
-      <div><b>分批停利</b><p class="small">${tgt?`漲到 <b class="num">${nf(tgt)}</b> 先賣三分之一（${sp&&sp.dir>0?'短線計畫的停利價':'估值到近 5 年第 90 百分位'}），剩下的用移動停利。`:'目前沒有明確的目標價，用移動停利就好。'}${sdir<0?'<b>短線已經轉弱，可以考慮先賣一部分落袋。</b>':''}</p></div>
+      <div><b>分批停利</b><p class="small">${tgt?`漲到 <b class="num">${nf(tgt)}</b> 先賣三分之一（${sp&&sp.dir>0&&sp.target?'短線計畫的停利價':'估值到近 5 年第 90 百分位'}），剩下的用移動停利。`:'目前沒有明確的目標價，用移動停利就好。'}${sdir<0?'<b>短線已經轉弱，可以考慮先賣一部分落袋。</b>':''}</p></div>
     </div>`;
   }else{
     h+=`<h4>接近成本</h4><p class="small">先設好停損線：收盤跌破 <b class="num">${nf(support)}</b> 就賣，最多虧約 <span class="num dn">${money((it.cost-support)*q)}</span> 元。${sdir>0?'短線偏多，可以續抱。':sdir<0?'短線偏空，要特別注意停損線。':''}</p>`;
@@ -869,7 +869,7 @@ function pageHelp(){
   <section><h3>圖上的記號</h3><ul><li>紅色向上箭頭是偏多訊號，綠色向下箭頭是偏空訊號（紅漲綠跌）。</li><li>黑色粗線連起型態的轉折點，紅圈標出左峰、右峰、頭、肩；藍線是頸線。</li><li>淡藍色直線是判斷日：系統只用這條線左邊的資料做判斷，線右邊是當時不知道的未來，用來驗證它有沒有偷看答案。</li><li>K 線是除權息還原價，最新價格與實際成交價相同；更早的價格會比當時實際成交價低一些，十字線移到那天會顯示實際成交價。</li></ul></section>
   <section><h3>型態怎麼判斷</h3><ul><li>轉折點：價格反向走超過門檻才算一個高點或低點。門檻是 4% 和 3 倍 ATR（14 日平均真實波幅）取大的，波動大的股票門檻也大。</li><li>M 頭／W 底：兩個高點（低點）差距 5% 以內、相隔 10 到 150 天；收盤跌破（突破）頸線超過 1% 才確認。</li><li>頭肩頂／底：頭部比兩肩突出 3% 以上、兩肩差距 10% 以內；收盤跌破（突破）頸線超過 1% 才確認。</li><li>RSI 背離：連續兩個轉折低點，股價創新低但 RSI 沒有（頂背離相反）。</li><li>KD 交叉：台灣常用的 KD(9,3,3)，低檔是 20 以下，高檔是 80 以上。</li><li>單根 K 棒：照你提供的 16 種定義，依實體和上下影線比例分類，另外加上十字線。</li></ul></section>
   <section><h3>統計怎麼算</h3><ul><li>成功的定義：多方訊號是持有期滿扣掉買賣成本（手續費 0.1425%×2、證交稅 0.3%）後賺錢；空方訊號是之後股價下跌。</li><li>每個訊號都跟「隨便哪天進場」比，差距才是訊號真正的價值。</li><li>樣本少於 30 次不採用；2014–2020 年和 2021 年以後兩段時間的成功率差超過 10 個百分點，就標成不穩定。</li></ul></section>
-  <section><h3>交易計畫的兩種模式</h3><ul><li><b>短線（5–20 天）</b>：方向看綜合分數（80 以上偏多、20 以下偏空）。只有自選股裡少數沒有足夠資料算分數的（ETF、新上市），才改用舊規則：趨勢（季線上方且上彎）、動能（月線上方且近 20 天上漲）、訊號（近 5 天出現多方型態），兩項以上偏多就偏多。回測顯示照分數做多有優勢，做空則是賠錢的，所以「偏空」比較適合當成不要買、或考慮減碼的提醒。停損用 ATR（平均每天的波動幅度）的倍數，最寬 15%；停利是停損距離的倍數；另外有最多持有天數。這三個參數用 2014–2020 年的資料挑選，再用 2021 年以後的資料驗證，而且和「隨便哪天照同樣方式進場」比較。</li><li><b>可以買多少</b>：碰到停損時虧的錢 = 本金 × 你設定的 %。停損距離越大，買得越少，所以停損可以放寬，虧損還是控制得住。</li><li><b>長期（分批持有）</b>：看長期趨勢（200 日均線）和估值（本益比或淨值比在近 5 年的百分位；ETF 改看離一年高點的回檔幅度）。把錢分 4 批，依波動決定每跌多少加一批。</li></ul></section>
+  <section><h3>交易計畫的兩種模式</h3><ul><li><b>短線（5–20 天）</b>：方向看綜合分數（80 以上偏多、20 以下偏空）。只有自選股裡少數沒有足夠資料算分數的（ETF、新上市），才改用舊規則：趨勢（季線上方且上彎）、動能（月線上方且近 20 天上漲）、訊號（近 5 天出現多方型態），兩項以上偏多就偏多。回測顯示照分數做多有優勢，做空則是賠錢的，所以「偏空」比較適合當成不要買、或考慮減碼的提醒。停損用 ATR（平均每天的波動幅度）的倍數，最寬 15%；停利是停損距離的倍數，也可以不設；另外有最多持有天數。這三個參數每年重挑一次：第 Y 年用的參數只用 Y 年以前的資料挑，所以 2021 年後的成績每一年都是「事先不知道答案」的；明天起用的參數則用到今天為止的全部資料挑。成績都和「隨便哪天照同樣方式進場」比較。目前做多挑出來的是：停損 3 倍 ATR、不設停利、抱 20 個交易日。</li><li><b>可以買多少</b>：碰到停損時虧的錢 = 本金 × 你設定的 %。停損距離越大，買得越少，所以停損可以放寬，虧損還是控制得住。</li><li><b>長期（分批持有）</b>：看長期趨勢（200 日均線）和估值（本益比或淨值比在近 5 年的百分位；ETF 改看離一年高點的回檔幅度）。把錢分 4 批，依波動決定每跌多少加一批。</li></ul></section>
   <section><h3>估值情境</h3><p>本益比（景氣循環股和金融股用股價淨值比）取近 5 年的歷史區間，乘上近四季 EPS（或每股淨值）和營收成長假設，得到目標價，再加上現金殖利率。這是一個「如果」的算式，不是預測。</p></section>
   <section><h3>第一版的限制</h3><ul><li>每個交易日晚上 6 點左右自動更新，目前資料到 ${esc(D.generated)} 收盤。</li><li>日 K、週 K 都有型態標註和統計；月 K 的型態太少，只標在圖上，不做統計。</li><li>自選股 ${D.order.length} 檔，統計母體 ${D.universe} 檔上市股（不含 ETF），還沒有上櫃股。</li><li>沒有盤中資料，算不出當沖的出場時間。</li><li>模擬交易用每天的收盤資料檢查停損停利和限價單，盤中的實際成交順序無法得知：同一天同時碰到停損和停利時，一律保守算停損。</li><li>持股健檢和模擬交易的紀錄只存在這台裝置的瀏覽器。</li></ul></section>
   <div class="notice">這是個人研究工具，所有數字都是歷史統計，不保證未來表現，也不是投資建議。買賣決定由你自己做。</div>`;

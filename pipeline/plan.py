@@ -6,7 +6,8 @@ COST_LONG = 0.001425 * 2 + 0.003          # 買賣手續費（無折扣）+ 證�
 COST_SHORT = COST_LONG + 0.0008            # 融券另收借券費（約 0.08%）
 SPLIT = "2021-01-01"                       # 之前用來選參數（樣本內），之後用來驗證（樣本外）
 MAX_STOP = 0.15                            # 停損距離上限 15%：再寬就失去停損的意義
-GRID = [(k, r, t) for k in (2, 3, 4) for r in (1.5, 2, 3) for t in (10, 20)]
+GRID = [(k, r, t) for k in (2, 3, 4, 5) for r in (1.5, 2, 3, None) for t in (10, 20)]   # r=None：不設停利，抱到時間到或停損
+FIRST_OOS = 2021                          # 從這年起，每年只用前幾年的資料重挑參數
 
 
 # ---------------------------------------------------------------- 短線
@@ -41,9 +42,9 @@ def simulate(o, h, l, c, atr, i, direction, k, r, t):
     e = c[i]
     dist = min(max(k * atr[i], 0.03 * e), MAX_STOP * e)
     if direction > 0:
-        stop, tgt = e - dist, e + r * dist
+        stop, tgt = e - dist, (e + r * dist if r else np.inf)
     else:
-        stop, tgt = e + dist, e - r * dist
+        stop, tgt = e + dist, (e - r * dist if r else -np.inf)
     for j in range(i + 1, i + t + 1):
         if direction > 0:
             if o[j] <= stop: x, why = o[j], "stop"
@@ -76,7 +77,9 @@ def _summ(rows):
 
 
 def backtest_short(universe):
-    """universe: list of (dates, o,h,l,c,atr, comp, exclude)。訊號＝方向剛轉成偏多/偏空的那一天"""
+    """universe: list of (dates, o,h,l,c,atr, comp, exclude)。訊號＝方向剛轉成偏多/偏空的那一天。
+    參數每年重挑：第 Y 年用的停損／停利／持有天數，只用 Y 年以前的訊號挑（累積到前一年）；
+    樣本外成績 = 2021 年起每一年用「當年事先挑好的參數」的結果接起來。另外算一組「2021 年挑一次就固定」做對照。"""
     entries = {1: [], -1: []}
     rand = []
     for dates, o, h, l, c, atr, comp, excl in universe:
@@ -88,28 +91,61 @@ def backtest_short(universe):
                 entries[int(d[i])].append((dates[i], o, h, l, c, atr, i))
             if i % 3 == 0:
                 rand.append((dates[i], o, h, l, c, atr, i))
+
+    def table(ents, direction):
+        ys, rows = [], []
+        for e in ents:
+            rs = [simulate(*e[1:6], e[6], direction, *p) for p in GRID]
+            if any(x is None for x in rs):
+                continue
+            ys.append(int(e[0][:4]))
+            rows.append(rs)
+        return np.array(ys), rows
+
+    def pick(ys, rows, mask):
+        idx = np.flatnonzero(mask)
+        if len(idx) < 30:
+            return None
+        avg = [np.mean([rows[i][j][0] for i in idx]) for j in range(len(GRID))]
+        return int(np.argmax(avg)), avg
+
     out = {}
     for direction in (1, -1):
-        best, best_v = None, -9
-        res = {}
-        for prm in GRID:
-            ins = [x for x in (simulate(*e[1:6], e[6], direction, *prm) for e in entries[direction] if e[0] < SPLIT) if x]
-            v = np.mean([x[0] for x in ins]) if ins else -9
-            res[prm] = v
-            if v > best_v:
-                best, best_v = prm, v
-        k, r, t = best
-        sig_in = [x for x in (simulate(*e[1:6], e[6], direction, k, r, t) for e in entries[direction] if e[0] < SPLIT) if x]
-        sig_out = [x for x in (simulate(*e[1:6], e[6], direction, k, r, t) for e in entries[direction] if e[0] >= SPLIT) if x]
-        rnd_out = [x for x in (simulate(*e[1:6], e[6], direction, k, r, t) for e in rand if e[0] >= SPLIT) if x]
-        rnd_in = [x for x in (simulate(*e[1:6], e[6], direction, k, r, t) for e in rand if e[0] < SPLIT) if x]
+        ys, rows = table(entries[direction], direction)
+        rys, rrows = table(rand, direction)
+        if not len(ys):
+            continue
+        last = int(ys.max())
+        fixed = pick(ys, rows, ys < FIRST_OOS)
+        fj = fixed[0] if fixed else GRID.index((3, 2, 20))
+        yearly, sig_out, rnd_out, fix_out, rnd_fix = [], [], [], [], []
+        for Y in range(FIRST_OOS, last + 1):
+            pk = pick(ys, rows, ys < Y)
+            j = pk[0] if pk else fj
+            sy = [rows[i][j] for i in np.flatnonzero(ys == Y)]
+            ry = [rrows[i][j] for i in np.flatnonzero(rys == Y)]
+            sig_out += sy
+            rnd_out += ry
+            fix_out += [rows[i][fj] for i in np.flatnonzero(ys == Y)]
+            rnd_fix += [rrows[i][fj] for i in np.flatnonzero(rys == Y)]
+            k, r, t = GRID[j]
+            yearly.append({"y": Y, "k": k, "r": r, "t": t, "n": len(sy),
+                           "avg": float(np.mean([x[0] for x in sy])) if sy else None,
+                           "rand": float(np.mean([x[0] for x in ry])) if ry else None})
+        cur = pick(ys, rows, np.ones(len(ys), bool))           # 明天起用的參數：用到今天為止的全部資料挑
+        cj, cavg = cur if cur else (fj, None)
+        k, r, t = GRID[cj]
+        sig_in = [rows[i][fj] for i in np.flatnonzero(ys < FIRST_OOS)]
+        rnd_in = [rrows[i][fj] for i in np.flatnonzero(rys < FIRST_OOS)]
         so, ro = _summ(sig_out), _summ(rnd_out)
         edge = so.get("avg", 0) - ro.get("avg", 0)
         good = so.get("n", 0) >= 30 and so.get("avg", -1) > 0 and edge > 0.003 and _summ(sig_in).get("avg", -1) > _summ(rnd_in).get("avg", 0)
+        fo, rf = _summ(fix_out), _summ(rnd_fix)
         out["long" if direction > 0 else "short"] = {
             "k": k, "r": r, "t": t, "in": _summ(sig_in), "out": so, "rand_in": _summ(rnd_in), "rand_out": ro,
-            "edge": float(edge), "good": bool(good),
-            "grid": [{"k": a, "r": b, "t": c_, "avg_in": float(v)} for (a, b, c_), v in res.items()]}
+            "edge": float(edge), "good": bool(good), "yearly": yearly,
+            "fixed": {"k": GRID[fj][0], "r": GRID[fj][1], "t": GRID[fj][2], "out": fo, "rand_out": rf},
+            "grid": [{"k": a, "r": b, "t": c_, "avg_all": float(v)} for (a, b, c_), v in zip(GRID, cavg or [])]}
     return out
 
 
@@ -145,7 +181,7 @@ def short_plan(p, comp, bt, mscore=None):
         dist = min(max(b["k"] * atr, 0.03 * c), MAX_STOP * c)
         plan.update({"k": b["k"], "r": b["r"], "t": b["t"],
                      "stop": round(c - dist if d > 0 else c + dist, 2),
-                     "target": round(c + b["r"] * dist if d > 0 else c - b["r"] * dist, 2),
+                     "target": (round(c + b["r"] * dist if d > 0 else c - b["r"] * dist, 2) if b["r"] else None),
                      "stop_pct": dist / c, "exit_by": add_trading_days(plan["date"], b["t"])})
     # 觀望時：差哪些條件
     need = []
