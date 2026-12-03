@@ -46,32 +46,74 @@ def snapshot(d):
     return out
 
 
-def save(d, snap):
-    os.makedirs(OFF, exist_ok=True)
-    with open(os.path.join(OFF, f"{d:%Y-%m-%d}.json"), "w", encoding="utf-8") as f:
+def save(d, snap, sub=""):
+    folder = OFF + sub
+    os.makedirs(folder, exist_ok=True)
+    with open(os.path.join(folder, f"{d:%Y-%m-%d}.json"), "w", encoding="utf-8") as f:
         json.dump(snap, f, separators=(",", ":"))
 
 
+def per_snapshot(d):
+    """{代號: [本益比, 股價淨值比, 殖利率%]}：證交所 BWIBBU_d ＋ 櫃買中心 本益比"""
+    out = {}
+    tw = _get(f"https://www.twse.com.tw/rwd/zh/afterTrading/BWIBBU_d?date={d:%Y%m%d}&selectType=ALL&response=json")
+    if tw.get("stat") == "OK":
+        f = tw["fields"]
+        ix = {k: f.index(k) for k in ("證券代號", "本益比", "股價淨值比", "殖利率(%)")}
+        for r in tw["data"]:
+            out[str(r[ix["證券代號"]]).strip()] = [_num(r[ix["本益比"]]) or 0.0, _num(r[ix["股價淨值比"]]) or 0.0, _num(r[ix["殖利率(%)"]]) or 0.0]
+    time.sleep(3)
+    tp = _get(f"https://www.tpex.org.tw/www/zh-tw/afterTrading/peQryDate?date={d:%Y/%m/%d}&response=json")
+    if str(tp.get("date")) == f"{d:%Y%m%d}" and tp.get("tables"):
+        t = tp["tables"][0]
+        f = t["fields"]
+        ix = {k: f.index(k) for k in ("股票代號", "本益比", "股價淨值比", "殖利率(%)")}
+        for r in t["data"]:
+            out[str(r[ix["股票代號"]]).strip()] = [_num(r[ix["本益比"]]) or 0.0, _num(r[ix["股價淨值比"]]) or 0.0, _num(r[ix["殖利率(%)"]]) or 0.0]
+    time.sleep(3)
+    return out
+
+
+def inst_snapshot(d):
+    """{代號: [外資買賣超股數, 投信, 自營商]}：證交所 T86 ＋ 櫃買中心 三大法人"""
+    out = {}
+    tw = _get(f"https://www.twse.com.tw/rwd/zh/fund/T86?date={d:%Y%m%d}&selectType=ALLBUT0999&response=json")
+    if tw.get("stat") == "OK":
+        for r in tw["data"]:
+            v = [_num(x) or 0.0 for x in r]
+            out[str(r[0]).strip()] = [v[4] + v[7], v[10], v[11]]
+    time.sleep(3)
+    tp = _get(f"https://www.tpex.org.tw/www/zh-tw/insti/dailyTrade?type=Daily&sect=EW&date={d:%Y/%m/%d}&response=json")
+    if str(tp.get("date")) == f"{d:%Y%m%d}" and tp.get("tables"):
+        for r in tp["tables"][0]["data"]:
+            v = [_num(x) or 0.0 for x in r]
+            out[str(r[0]).strip()] = [v[10], v[13], v[22]]
+    time.sleep(3)
+    return out
+
+
 def update(days_back=7, keep=90):
-    """補最近幾天還沒抓的快照；只保留最近 keep 天"""
-    os.makedirs(OFF, exist_ok=True)
-    have = set(x[:-5] for x in os.listdir(OFF))
+    """補最近幾天還沒抓的快照（收盤行情、本益比、法人買賣超）；只保留最近 keep 天"""
     today = datetime.date.today()
-    for k in range(days_back, -1, -1):
-        d = today - datetime.timedelta(days=k)
-        if d.weekday() >= 5 or d.isoformat() in have:
-            continue
-        try:
-            s = snapshot(d)
-        except Exception as e:  # 官方網站暫時連不上：不中斷，檢核頁會顯示比對天數變少
-            print("official fail", d, e, file=sys.stderr)
-            continue
-        if s:
-            save(d, s)
-            print("official", d, len(s))
-    files = sorted(os.listdir(OFF))
-    for x in files[:-keep]:
-        os.remove(os.path.join(OFF, x))
+    for sub, fn in (("", snapshot), ("_per", per_snapshot), ("_inst", inst_snapshot)):
+        folder = OFF + sub
+        os.makedirs(folder, exist_ok=True)
+        have = set(x[:-5] for x in os.listdir(folder))
+        for k in range(days_back, -1, -1):
+            d = today - datetime.timedelta(days=k)
+            if d.weekday() >= 5 or d.isoformat() in have:
+                continue
+            try:
+                s = fn(d)
+            except Exception as e:  # 官方網站暫時連不上：不中斷，下次再補
+                print("official fail", sub, d, e, file=sys.stderr)
+                continue
+            if s:
+                save(d, s, sub)
+                print("official", sub or "_price", d, len(s))
+        files = sorted(os.listdir(folder))
+        for x in files[:-keep]:
+            os.remove(os.path.join(folder, x))
 
 
 if __name__ == "__main__":

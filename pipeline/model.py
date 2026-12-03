@@ -1,0 +1,188 @@
+"""綜合分數：把動能、均線、波動、量、法人、營收、估值、大盤、型態訊號合成一個分數。
+回測一律 walk-forward：每一年只用那一年以前的資料訓練，預測那一年，所以每個成績都是「沒看過答案」的。"""
+import numpy as np
+import pandas as pd
+from sklearn.ensemble import HistGradientBoostingRegressor
+from sklearn.inspection import permutation_importance
+
+H = 20                       # 預測未來 20 個交易日
+COST_ROUND = 0.001425 * 2 + 0.003
+FEATS = {
+    "r5": "近 5 日漲跌", "r20": "近 20 日漲跌", "r60": "近 60 日漲跌", "r120": "近半年漲跌",
+    "d_ma20": "離月線多遠", "d_ma60": "離季線多遠", "d_ma200": "離年線多遠", "slope60": "季線斜率",
+    "atrp": "波動大小", "vr": "近期量能放大", "rsi": "RSI", "kd": "KD 的 K 值", "pos60": "在近 60 日區間的位置",
+    "rs20": "近 20 日比大盤強多少", "rs60": "近 60 日比大盤強多少", "mkt_ma200": "大盤離年線多遠", "mkt_r20": "大盤近 20 日漲跌",
+    "sig": "近 5 日型態訊號", "f5": "外資近 5 日買賣超", "f20": "外資近 20 日買賣超", "t5": "投信近 5 日買賣超", "t20": "投信近 20 日買賣超",
+    "rev_yoy": "最新月營收年增率", "rev_yoy3": "近 3 個月營收年增率", "rev_acc": "營收成長加速", "pe_pct": "本益比在自己 5 年歷史的位置",
+    "ey": "盈餘殖利率（本益比倒數）", "pbr": "股價淨值比", "dy": "現金殖利率",
+}
+FCOLS = list(FEATS)
+
+
+def _rolling_pct(x, win=1250, minp=250):
+    n = len(x)
+    out = np.full(n, np.nan)
+    for i in range(minp, n):
+        w = x[max(0, i - win):i + 1]
+        w = w[~np.isnan(w)]
+        if len(w) >= minp and not np.isnan(x[i]):
+            out[i] = (w < x[i]).mean()
+    return out
+
+
+def features(p, mkt, per, inst, rev, sig):
+    """p: 個股日 K（含指標）；mkt: 加權指數（date, close）；per: date→[PER,PBR,DY]；inst: date→[外資,投信,自營]；rev: 月營收列表"""
+    c = p["close"].values
+    d = pd.DataFrame({"date": p["date"].values})
+    s = pd.Series(c)
+    for k in (5, 20, 60, 120):
+        d[f"r{k}"] = s / s.shift(k) - 1
+    ma200 = s.rolling(200).mean()
+    d["d_ma20"] = s / p["ma20"].values - 1
+    d["d_ma60"] = s / p["ma60"].values - 1
+    d["d_ma200"] = s / ma200 - 1
+    d["slope60"] = p["ma60"] / p["ma60"].shift(20) - 1
+    d["atrp"] = p["atr"].values / c
+    v = p["volume"].astype(float)
+    d["vr"] = v.rolling(5).mean() / v.rolling(60).mean()
+    d["rsi"] = p["rsi"].values
+    d["kd"] = p["k"].values
+    d["pos60"] = p["pos60"].values
+    m = d[["date"]].merge(mkt, on="date", how="left")["mc"].ffill().values
+    ms = pd.Series(m)
+    d["rs20"] = d["r20"] - (ms / ms.shift(20) - 1)
+    d["rs60"] = d["r60"] - (ms / ms.shift(60) - 1)
+    d["mkt_ma200"] = ms / ms.rolling(200).mean() - 1
+    d["mkt_r20"] = ms / ms.shift(20) - 1
+    d["sig"] = sig
+    # 法人：買賣超股數 ÷ 20 日均量
+    iv = d["date"].map(lambda x: inst.get(x, [np.nan] * 3))
+    fr = pd.Series([a[0] for a in iv], dtype=float).fillna(0)
+    tr = pd.Series([a[1] for a in iv], dtype=float).fillna(0)
+    v20 = v.rolling(20).mean().replace(0, np.nan)
+    d["f5"], d["f20"] = fr.rolling(5).sum() / v20, fr.rolling(20).sum() / v20
+    d["t5"], d["t20"] = tr.rolling(5).sum() / v20, tr.rolling(20).sum() / v20
+    if not inst:
+        for k in ("f5", "f20", "t5", "t20"):
+            d[k] = np.nan
+    # 月營收：M 月營收在 M+1 月 11 日才算公布（避免偷看）
+    if rev:
+        rv = pd.DataFrame(rev).sort_values(["revenue_year", "revenue_month"])
+        rv["yoy"] = rv["revenue"] / rv["revenue"].shift(12) - 1
+        rv["yoy3"] = rv["revenue"].rolling(3).sum() / rv["revenue"].shift(12).rolling(3).sum() - 1
+        rv["yoy12"] = rv["revenue"].rolling(12).sum() / rv["revenue"].shift(12).rolling(12).sum() - 1
+        ny = rv["revenue_year"] + (rv["revenue_month"] == 12)
+        nm = rv["revenue_month"] % 12 + 1
+        rv["avail"] = [f"{int(y):04d}-{int(mm):02d}-11" for y, mm in zip(ny, nm)]
+        rv = rv.sort_values("avail")
+        j = pd.merge_asof(d[["date"]].assign(_d=pd.to_datetime(d["date"])).sort_values("_d"),
+                          rv.assign(_d=pd.to_datetime(rv["avail"]))[["_d", "yoy", "yoy3", "yoy12"]], on="_d")
+        j = j.sort_index()
+        d["rev_yoy"] = j["yoy"].clip(-1, 3).values
+        d["rev_yoy3"] = j["yoy3"].clip(-1, 3).values
+        d["rev_acc"] = (j["yoy3"] - j["yoy12"]).clip(-2, 2).values
+    else:
+        d["rev_yoy"] = d["rev_yoy3"] = d["rev_acc"] = np.nan
+    # 估值
+    pv = d["date"].map(lambda x: per.get(x, [np.nan] * 3))
+    pe = pd.Series([a[0] for a in pv], dtype=float).replace(0, np.nan).ffill()
+    d["pe_pct"] = _rolling_pct(pe.values) if per else np.nan
+    d["ey"] = (1 / pe).fillna(0) if per else np.nan
+    d["pbr"] = pd.Series([a[1] for a in pv], dtype=float).replace(0, np.nan).ffill() if per else np.nan
+    d["dy"] = pd.Series([a[2] for a in pv], dtype=float).ffill() if per else np.nan
+    d["fwd"] = s.shift(-H) / s - 1
+    d["fwd5"] = s.shift(-5) / s - 1
+    d["excl"] = p["exclude"].values
+    return d
+
+
+def _model():
+    return HistGradientBoostingRegressor(max_iter=250, learning_rate=0.04, max_leaf_nodes=31, min_samples_leaf=300,
+                                         l2_regularization=1.0, random_state=0)
+
+
+def walk_forward(df, first_year=2017):
+    """df: 全部股票的特徵（含 sid, date, fwd）。回傳每一筆的樣本外預測"""
+    df = df[~df["excl"]].copy()
+    df["year"] = df["date"].str[:4].astype(int)
+    df["ex"] = df["fwd"] - df.groupby("date")["fwd"].transform("mean")   # 超額報酬：跟同一天全部股票平均比
+    preds = []
+    last = df["year"].max()
+    for y in range(first_year, last + 1):
+        cut = f"{y}-01-01"
+        purge = (pd.Timestamp(cut) - pd.Timedelta(days=45)).strftime("%Y-%m-%d")   # 隔開 45 天，避免訓練資料的未來 20 天跟測試期重疊
+        tr = df[(df["date"] < purge) & df["ex"].notna()]
+        te = df[df["year"] == y]
+        if len(tr) < 20000 or te.empty:
+            continue
+        m = _model().fit(tr[FCOLS], tr["ex"].clip(-0.5, 0.5))
+        te = te.assign(pred=m.predict(te[FCOLS]))
+        preds.append(te)
+        print("  walk-forward", y, "train", len(tr), "test", len(te))
+    return pd.concat(preds) if preds else pd.DataFrame()
+
+
+def evaluate(oos, mkt_close, bench_close, col="pred", top=10, step=5):
+    """樣本外成績：IC、分組報酬、每 5 個交易日換股的前 10 名組合"""
+    o = oos[oos["fwd"].notna()].copy()
+    ic = o.groupby("date").apply(lambda g: g[col].rank().corr(g["ex"].rank()) if len(g) > 20 else np.nan, include_groups=False).dropna()
+    o["q"] = o.groupby("date")[col].transform(lambda x: pd.qcut(x.rank(method="first"), 5, labels=False) if len(x) >= 20 else np.nan)
+    qret = o.groupby("q")["fwd"].mean().to_dict()
+    qwin = o.groupby("q")["ex"].apply(lambda x: (x > 0).mean()).to_dict()
+    # 組合
+    dates = sorted(oos["date"].unique())
+    reb = dates[::step]
+    by = {d: g for d, g in oos.groupby("date")}
+    eq, port, prev, rows = 1.0, 1.0, set(), []
+    for d in reb:
+        g = by[d].dropna(subset=["fwd5"])
+        if len(g) < 30:
+            continue
+        pick = set(g.nlargest(top, col)["sid"])
+        r = g[g["sid"].isin(pick)]["fwd5"].mean()
+        turn = len(pick - prev) / top if prev else 1.0
+        r_net = r - turn * COST_ROUND
+        prev = pick
+        r_all = g["fwd5"].mean()
+        port *= 1 + r_net
+        eq *= 1 + r_all
+        rows.append((d, port, eq, r_net, r_all))
+    if not rows:
+        return {}
+    curve = pd.DataFrame(rows, columns=["date", "port", "eq", "r", "ra"])
+    yrs = max(0.5, (pd.Timestamp(curve["date"].iloc[-1]) - pd.Timestamp(curve["date"].iloc[0])).days / 365.25)
+    def mdd(x):
+        x = np.asarray(x)
+        return float((x / np.maximum.accumulate(x) - 1).min())
+    bc = bench_close.reindex(curve["date"]).ffill()
+    bcur = (bc / bc.iloc[0]).values
+    return {
+        "ic": float(ic.mean()), "ic_pos": float((ic > 0).mean()), "q_ret": {int(k): float(v) for k, v in qret.items()},
+        "q_win": {int(k): float(v) for k, v in qwin.items()},
+        "port_cagr": float(curve["port"].iloc[-1] ** (1 / yrs) - 1), "eq_cagr": float(curve["eq"].iloc[-1] ** (1 / yrs) - 1),
+        "bench_cagr": float(bcur[-1] ** (1 / yrs) - 1),
+        "port_mdd": mdd(curve["port"]), "eq_mdd": mdd(curve["eq"]), "bench_mdd": mdd(bcur),
+        "beat": float((curve["r"] > curve["ra"]).mean()), "weeks": len(curve), "start": curve["date"].iloc[0], "end": curve["date"].iloc[-1],
+        "curve": {"d": curve["date"].tolist()[::2], "port": [round(x, 4) for x in curve["port"].tolist()[::2]],
+                  "eq": [round(x, 4) for x in curve["eq"].tolist()[::2]], "bench": [round(float(x), 4) for x in bcur[::2]]},
+        "by_year": {str(y): {"port": float(np.prod(1 + g["r"]) - 1), "eq": float(np.prod(1 + g["ra"]) - 1)}
+                    for y, g in curve.assign(y=curve["date"].str[:4]).groupby("y")},
+    }
+
+
+def final_scores(df):
+    """用到目前為止全部有答案的資料訓練，替最新一天打分數（0–100，越高越好）"""
+    df = df[~df["excl"]].copy()
+    df["ex"] = df["fwd"] - df.groupby("date")["fwd"].transform("mean")
+    tr = df[df["ex"].notna()]
+    m = _model().fit(tr[FCOLS], tr["ex"].clip(-0.5, 0.5))
+    last = df["date"].max()
+    te = df[df["date"] == last].copy()
+    te["pred"] = m.predict(te[FCOLS])
+    te["score"] = (te["pred"].rank(pct=True) * 100).round().astype(int)
+    samp = tr.sample(min(30000, len(tr)), random_state=0)
+    imp = permutation_importance(m, samp[FCOLS], samp["ex"].clip(-0.5, 0.5), n_repeats=3, random_state=0)
+    importance = sorted(((FCOLS[i], float(imp.importances_mean[i])) for i in range(len(FCOLS))), key=lambda x: -x[1])
+    # 每個特徵在今天全部股票裡的百分位（用來解釋分數）
+    pct = te[FCOLS].rank(pct=True)
+    return last, te[["sid", "pred", "score"]].assign(**{f"p_{k}": pct[k] for k in FCOLS}), importance

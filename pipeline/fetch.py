@@ -107,7 +107,19 @@ def symbols():
 
 
 def needs_fund(s):
-    return s in WATCH and s not in ETF and s not in INDEX
+    return s not in ETF and s not in INDEX
+
+
+def inst_full(s):
+    """法人買賣超歷史（只在第一次抓；之後每天用官方快照）：存成 [日期, 外資, 投信, 自營商]"""
+    rows = finmind("TaiwanStockInstitutionalInvestorsBuySell", s)
+    agg = {}
+    for r in rows:
+        a = agg.setdefault(r["date"], [0.0, 0.0, 0.0])
+        net = float(r["buy"]) - float(r["sell"])
+        k = 0 if r["name"].startswith("Foreign") else 1 if r["name"] == "Investment_Trust" else 2
+        a[k] += net
+    save(f"inst_{s}.json", [[d] + agg[d] for d in sorted(agg)])
 
 
 def main():
@@ -125,7 +137,11 @@ def main():
                 if not os.path.exists(path(f"div_{s}.json")) or (zlib.crc32(s.encode()) + today.toordinal()) % 5 == 0:
                     save(f"div_{s}.json", finmind("TaiwanStockDividendResult", s))
             if needs_fund(s):
-                incr(f"per_{s}.json", "TaiwanStockPER", s)
+                # 本益比、法人：歷史只抓一次，之後每天用官方全市場快照補（不佔次數）
+                if not os.path.exists(path(f"per_{s}.json")):
+                    save(f"per_{s}.json", finmind("TaiwanStockPER", s))
+                if not os.path.exists(path(f"inst_{s}.json")):
+                    inst_full(s)
                 rev = load(f"rev_{s}.json")
                 want = (today.replace(day=1) - datetime.timedelta(days=1))  # 上個月
                 if not rev:

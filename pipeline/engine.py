@@ -55,6 +55,40 @@ def official():
     return OFFICIAL
 
 
+def _official_dir(sub):
+    d = os.path.join(RAW, "official" + sub)
+    out = {}
+    for f in sorted(os.listdir(d)) if os.path.isdir(d) else []:
+        with open(os.path.join(d, f), encoding="utf-8") as fh:
+            out[f[:-5]] = json.load(fh)
+    return out
+
+
+_OFFX = {}
+
+
+def load_per(sid):
+    """{日期: [本益比, 股價淨值比, 殖利率]}：歷史用 FinMind，最近用官方每日快照（官方優先）"""
+    out = {r["date"]: [r["PER"], r["PBR"], r["dividend_yield"]] for r in load_opt(f"per_{sid}.json", []) or []}
+    if "_per" not in _OFFX:
+        _OFFX["_per"] = _official_dir("_per")
+    for d, snap in _OFFX["_per"].items():
+        if sid in snap:
+            out[d] = snap[sid]
+    return out
+
+
+def load_inst(sid):
+    """{日期: [外資, 投信, 自營商] 買賣超股數}"""
+    out = {r[0]: r[1:] for r in load_opt(f"inst_{sid}.json", []) or []}
+    if "_inst" not in _OFFX:
+        _OFFX["_inst"] = _official_dir("_inst")
+    for d, snap in _OFFX["_inst"].items():
+        if sid in snap:
+            out[d] = snap[sid]
+    return out
+
+
 def clean_and_check(sid, calendar=None):
     p = pd.DataFrame(load(f"price_{sid}.json"))
     p = p.rename(columns={"max": "high", "min": "low", "Trading_Volume": "volume"})
