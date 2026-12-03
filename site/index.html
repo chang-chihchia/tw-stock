@@ -865,73 +865,90 @@ function btShortLine(dir){
   return`<p class="small">依綜合分數進場（分數剛進入前 20% 買進${dir<0?'、後 20% 放空':''}），停損 ${b.k} 倍 ATR、上限 15%；${b.r?`停利 ${b.r} 倍停損距離`:'不設停利'}；最多 ${b.t} 個交易日。參數每年用前幾年的資料重挑一次，下面是 2021 年後「每年都用事先挑好的參數」的成績： ${D.universe} 檔股票共 <b>${o.n}</b> 次：勝率 <b class="num">${pct(o.win)}</b>，平均每筆 <b class="num ${cls(o.avg)}">${spct(o.avg,2)}</b>，最差的 10% 是 <span class="num">${spct(o.p10)}</span> 以下；出場原因：停損 ${pct(o.stop,0)}${o.target>0?`、停利 ${pct(o.target,0)}`:''}、時間到 ${pct(o.time,0)}。隨便哪天照同樣停損停利${dir>0?'買進':'放空'}：平均每筆 <span class="num ${cls(r.avg)}">${spct(r.avg,2)}</span>。</p>`+(b.yearly?`<details class="more"><summary>每年用的參數和成績</summary><table><thead><tr><th>年</th><th>停損</th><th>停利</th><th>天數</th><th>平均每筆</th><th>隨便進場</th></tr></thead><tbody>${b.yearly.map(y=>`<tr><td>${y.y}</td><td class="num">${y.k} 倍</td><td>${y.r?y.r+' 倍':'不設'}</td><td class="num">${y.t}</td><td class="num ${cls(y.avg)}">${spct(y.avg,1)}</td><td class="num">${spct(y.rand,1)}</td></tr>`).join('')}</tbody></table><p class="small">對照：2021 年挑一次就固定不變（${b.fixed.k} 倍停損、${b.fixed.r?b.fixed.r+' 倍停利':'不設停利'}、${b.fixed.t} 天），平均每筆 ${spct(b.fixed.out.avg,2)}。兩種做法差不多，代表參數本身很穩定，不太需要跟著市場調；真正的差別來自「進場時機」（綜合分數）。</p></details>`:'')+
     `<div class="verdict ${b.good?'good':'bad'}">${b.good?'在沒參與訓練和調參的資料上，表現比隨便進場好。但這批股票是現在挑的（很多是這幾年的贏家），實際效果會比回測差。':`這套規則只比隨便進場好 ${((o.avg-r.avg)*100).toFixed(2)} 個百分點，<b>沒有明顯優勢</b>。${dir<0?'而且放空平均是虧錢的（台股這段期間長期向上）。':''}這張卡片的價值在於幫你把停損、出場日和部位大小先定好，不是保證賺錢。`}</div>`;
 }
+/* 交易計畫：最上面一張結論卡，回答「這檔現在能不能買／我有這檔該怎麼辦」；其他收進「為什麼」 */
+function altStocks(sid){
+  const o=D.ov[sid],ok=x=>!x.etf&&!x.index&&x.mscore!=null&&x.mscore>=80&&x.sid!==sid;
+  let a=D.overview.filter(x=>ok(x)&&x.group===o.group).sort((p,q)=>q.mscore-p.mscore).slice(0,3),same=true;
+  if(!a.length){same=false;a=D.overview.filter(ok).sort((p,q)=>q.mscore-p.mscore).filter((x,i,arr)=>arr.findIndex(y=>y.group===x.group)===i).slice(0,3)}
+  return a.length?`<p class="small" style="margin:6px 0 0">${same?'同族群現在相對強的':'現在相對強的（不同族群）'}：${a.map(x=>`<a href="#" data-gochart="${x.sid}">${esc(x.name)}（${x.mscore}）</a>`).join('、')}</p>`:'';
+}
+function capLine(noRisk){return`<p class="small mut" style="margin:8px 0 0">用你的總資金 ${money(prefs.cap)} 元${noRisk?'':'、每筆最多虧 '+prefs.risk+'%'} 算・<a href="#" data-setcap>修改</a></p>`}
+function shortShares(P){const per=Math.abs(P.price-P.stop),risk=prefs.cap*(+prefs.risk||0)/100;let sh=Math.floor(risk/per);sh=Math.min(sh,Math.floor(prefs.cap/P.price));return sh}
 function panePlan(){
   const S=D.stocks[st.sid],o=D.ov[st.sid],m=modeFor(st.sid);
   if(S.thin)return`<div class="card"><h3>資料還太短</h3><p class="small">${esc(S.note)}。上市滿 ${70} 個交易日後，這裡會自動出現交易計畫。</p></div>`;
-  const nf_=newsFor(st.sid),ow=ovWarn();
-  let h=(nf_.length?`<div class="verdict meh"><b>相關重磅消息</b>：${nf_.map(n=>esc(n.title)).join('；')}。<span class="small">細節在總覽的「重磅消息」。</span></div>`:'')+
-    (ow?`<div class="verdict bad"><b>今天開盤可能大幅跳空</b>（${ow.vals.TXN!=null?'台指期夜盤 '+spct(ow.vals.TXN,1):LVT[ow.level]+'級國際行情'}）。下面的價格是用 ${esc(D.generated)} 收盤算的，下單前請用開盤價重新確認。</div>`:'')+
-    `<div class="modes" role="group" aria-label="模式"><button data-mode="short" aria-pressed="${m==='short'}">短線 5–20 天</button><button data-mode="long" aria-pressed="${m==='long'}">長期 分批持有</button></div>`+
-    `<p class="small" style="margin:-4px 0 10px">${o.mode===m?'這是這檔的預設模式':'預設是'+(o.mode==='long'?'長期':'短線')+'，你改成了'+(m==='long'?'長期':'短線')}${o.etf?'。ETF 建議用長期模式':''}</p>`;
-  h+=`<div class="card"><div class="calc"><label class="f">本金（元）<input id="pcap" type="number" min="0" step="10000" value="${prefs.cap}" inputmode="numeric"></label>`+
-    (m==='short'?`<label class="f">每筆最多虧本金的 %<input id="prisk" type="number" min="0.5" max="20" step="0.5" value="${prefs.risk}"></label>`:'')+
-    `<label class="f" style="grid-column:1/-1">${m==='short'?'這筆最多投入（元，0 = 不限）':'這檔打算投入（元，0 = 用全部本金）'}<input id="pinv" type="number" min="0" step="10000" value="${prefs.inv}" inputmode="numeric"></label></div></div>`;
-  if(o.index)h+=`<div class="verdict meh">加權指數本身不能買賣。這裡的判斷可以當作大盤的溫度計；要實際投資大盤，可以參考 0050、006208 這類 ETF。</div>`;
-  if(o.lev)h+=`<div class="verdict bad">正 2 是槓桿 ETF，每天重新平衡成 2 倍。盤整或來回震盪時會被耗損，長期報酬不等於大盤的 2 倍，跌的時候也是 2 倍，不適合當成一般 ETF 長抱。</div>`;
-  if(m==='short'){
-    const P=S.short;
-    const rules=`<ul class="conds">${P.comps.map(c=>`<li><span class="${c.v>0?'ok':'no'}" style="${c.v<0?'color:var(--dn)':''}">${c.v>0?'▲':c.v<0?'▼':'－'}</span><span><b>${esc(c.name)}</b><br><span class="small">${esc(c.txt)}</span></span></li>`).join('')}</ul>`;
-    if(P.mscore!=null){
-      h+=`<div class="card"><div class="small">短線判斷（${esc(P.date)} 收盤）</div><div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap"><div class="big-v">${vd('short',P.dir)}</div><div><span class="small">綜合分數</span> <b class="num" style="font-size:22px">${P.mscore}</b><span class="small"> / 100</span></div></div>`+
-        `<div class="meter"><i style="left:calc(${P.mscore}% - 1px)"></i></div><div class="small" style="display:flex;justify-content:space-between"><span>0 相對弱</span><span>20</span><span>普通</span><span>80</span><span>相對強 100</span></div>`+
-        `<p class="small" style="margin-top:8px">分數是把 ${D.universe} 檔股票今天的各項數據（動能、均線、法人、營收、估值、大盤狀況等）丟進模型，排出來的名次：${P.mscore} 分代表排在 ${P.mscore}% 的股票前面。<b>這是跟其他股票比的排名，不是會漲的機率</b>：80 分以上（前 20%）叫「相對強」，之後比較可能贏過其他股票；20 分以下叫「相對弱」，比較可能輸給其他股票，但不代表會跌。會不會漲，主要看大盤。</p>`+
-        ((w=>w&&w.bad&&P.dir>0?`<div class="verdict bad"><b>大盤正處於「${esc(w.r.name)}」</b>：過去這種時候照分數買，平均每筆 ${spct(w.r.avg,1)}、勝率 ${pct(w.r.win,0)}，是模型最容易錯的狀況。建議把「每筆最多虧本金的 %」減半，或等大盤止跌再進場。</div>`:'')(regimeWarn()))+
-        (P.why&&P.why.length?`<h4>這檔在影響最大的幾項指標裡排在哪</h4><ul class="why2">${P.why.map(w=>`<li><span>${esc(w.name)}</span><i style="width:${Math.round(w.pct*100)}%"></i><b class="num">${Math.round(w.pct*100)}</b></li>`).join('')}</ul><p class="small">數字是在全部股票裡的百分位，越高代表這項數值越大。模型會綜合判斷，不是越大越好。</p>`:'')+
-        `<details class="more"><summary>傳統技術面條件（參考）</summary>${rules}</details></div>`;
-    }else{
-      h+=`<div class="card"><div class="small">短線判斷（${esc(P.date)} 收盤）</div><div class="big-v">${vd('short',P.dir,1)}</div>${rules}<p class="small">這檔上市未滿一年，或不在統計範圍，所以沒有綜合分數，改用技術面條件：三項裡兩項以上偏多就判斷偏多，偏空相反，其他是觀望。</p></div>`;
-    }
-    if(P.dir<0&&P.mscore!=null){
-      h+=`<div class="card"><h3>相對弱：先不要買</h3><ul style="padding-left:18px;margin:6px 0"><li>這檔排在後 20%，之後比較可能輸給其他股票。</li><li>手上有的話，可以到「持股」頁看停損線，或考慮換到分數高的股票。</li><li><b>不建議放空</b>：回測裡照分數放空平均是賠錢的。分數低只代表漲得比別人少，這段期間連後 20% 的股票平均也是漲的。</li></ul><p class="small">分數回到 20 以上變「普通」，80 以上變「相對強」。分數每天收盤後重算。</p></div>`;
-    }else if(P.dir!==0){
-      h+=`<div class="card"><h3>${P.dir>0?'如果今天買進':'如果今天放空'}</h3><dl class="kv" id="pout"></dl>`+
-        (P.dir<0?`<div class="verdict bad">放空要先有信用交易帳戶（融券），只能整張；除權息、股東會前會被強制回補。現股當沖的先賣後買要有當沖資格。</div>`:'')+
-        `<h4>這套規則過去的表現</h4>${btShortLine(P.dir)}</div>`;
-    }else{
-      const nd=P.mscore!=null?`<li>綜合分數要到 <b>80</b> 以上（排進前 20%）才變「相對強」，現在 ${P.mscore}。分數每天收盤後重算。</li>`:P.need.map(n=>`<li><b>轉成${n.to}</b>：還差「${n.missing.map(esc).join('」「')}」${n.have>=1?'':'，距離很遠'}</li>`).join('');
-      h+=`<div class="card"><h3>現在不進場，等條件出現</h3><ul style="padding-left:18px;margin:6px 0">${nd}</ul><p class="small">參考價位：月線 <span class="num">${nf(P.ma20)}</span>、季線 <span class="num">${nf(P.ma60)}</span>。站上或跌破這些價位，判斷就可能改變。</p>`+
-        (S.forming.length?`<p class="small">另外有「${esc(S.forming[0].type)}」，${esc(S.forming[0].note||'')}。</p>`:'')+`<h4>規則過去的表現（相對強時買進）</h4>${btShortLine(1)}</div>`;
-    }
-  }else{
-    const P=S.long,bt=D.bt_long;
-    h+=`<div class="card"><div class="small">長期判斷（${esc(D.generated)} 收盤）</div><div class="big-v">${vd('long',P.status)}</div>`+
-      `<ul class="conds">${P.comps.map(c=>`<li><span class="${c.v>0?'ok':'no'}" style="${c.v<0?'color:var(--warn)':''}">${c.v>0?'▲':c.v<0?'▼':'－'}</span><span><b>${esc(c.name)}</b><br><span class="small">${esc(c.txt)}</span></span></li>`).join('')}</ul></div>`+
-      (o.index?'':`<div class="card"><h3>分批計畫</h3><div id="pout"></div>`+
-      `<h4>什麼時候考慮賣</h4><ul style="padding-left:18px;margin:4px 0;font-size:13px">`+
-      (P.trim_price?`<li>股價漲到 <b class="num">${nf(P.trim_price)}</b> 附近（${esc(P.trim_key)}到近 5 年第 90 百分位，很貴了）：賣掉三分之一</li>`:'')+
-      (P.ma200?`<li>收盤跌破 200 日均線 <b class="num">${nf(P.ma200)}</b>，而且均線開始下彎：長期趨勢轉弱，重新檢查要不要續抱</li>`:'')+
-      (o.etf?'<li>ETF 不建議因為短期漲跌賣出，主要靠時間</li>':'<li>月營收連續 3 個月比去年同期衰退：檢查公司基本面</li>')+`</ul></div>`)+
-      `<div class="card"><h3>過去持有多久，結果如何</h3><p class="small">2014 年以來，任何一天買進 ${esc(o.name)}（含除權息還原）：</p><table><thead><tr><th>持有</th><th>虧損機率</th><th>最差 10%</th><th>中位數</th><th>最慘</th></tr></thead><tbody>`+
-      ['1','3','5'].map(y=>{const x=P.hold[y];return x.n?`<tr><td>${y} 年</td><td class="num">${pct(x.loss,0)}</td><td class="num ${cls(x.p10)}">${spct(x.p10,0)}</td><td class="num ${cls(x.med)}">${spct(x.med,0)}</td><td class="num ${cls(x.min)}">${spct(x.min,0)}</td></tr>`:''}).join('')+`</tbody></table>`+
-      `<div class="verdict bad">回測發現：「${LV[1][0]}／${LV[0][0]}／${LV[-1][0]}」三種狀態之後 1 年的報酬中位數差不多（${spct(bt['1'].med,0)}／${spct(bt['0'].med,0)}／${spct(bt['-1'].med,0)}）。也就是說，判斷「現在是不是好買點」幫助不大；<b>持有時間拉長，虧損機率才會明顯下降</b>。過去表現不代表未來，尤其單一個股可能長期走弱。</div></div>`;
+  const nf_=newsFor(st.sid),ow=ovWarn(),held=holds.items.find(x=>x.sid===st.sid);
+  let h=(ow?`<div class="verdict bad"><b>今天開盤可能大幅跳空</b>（${ow.vals.TXN!=null?'台指期夜盤 '+spct(ow.vals.TXN,1):LVT[ow.level]+'級國際行情'}）。下面的價格是用 ${esc(D.generated)} 收盤算的，下單前用開盤價重新確認。</div>`:'')+
+    (nf_.length?`<div class="verdict meh"><b>相關重磅消息</b>：${nf_.map(n=>esc(n.title)).join('；')}<span class="small">（細節在總覽）</span></div>`:'');
+  const card=(cls_,title,body)=>`<div class="card"><div class="verdict ${cls_}" style="margin:0"><div style="font-size:18px;font-weight:700">${title}</div>${body?`<div style="margin-top:6px">${body}</div>`:''}</div>`;
+  let why='',more='';
+  /* ---- 1. 你持有這檔：跟持股頁同一個結論 ---- */
+  if(held&&!o.index){
+    holdTotalMV=holds.items.reduce((s,x)=>s+(D.ov[x.sid]?D.ov[x.sid].price*x.q:0),0);
+    const body=holdCard(held,S),v=holdInfo[st.sid];
+    h+=card(v.cls,`你持有 ${lots(held.q)}：${esc(v.short)}`,`帳上 <b class="num ${cls(v.pl)}">${v.pl>=0?'+':''}${money(v.pl)} 元（${spct(v.plp,0)}）</b>・${esc(v.stop)}`)+
+      `<details class="more"><summary>為什麼、什麼時候會改變、其他做法</summary>${body}</details><p class="small" style="margin:8px 0 0">跟「持股」頁的結論一樣。</p></div>`;
   }
-  return h+`<p class="small">這是照固定規則算出來的結果，不是投資建議，買賣由你決定。</p>`;
+  /* ---- 2. 沒有持有 ---- */
+  else if(o.index){
+    h+=card('meh','加權指數本身不能買賣','要投資整個大盤，可以買 <a href="#" data-gochart="0050">0050</a> 或 <a href="#" data-gochart="006208">006208</a>。這裡的判斷可以當作大盤的溫度計。')+'</div>';
+    why=`<ul class="conds">${S.long.comps.map(c=>`<li><span class="${c.v>0?'ok':'no'}">${c.v>0?'▲':c.v<0?'▼':'－'}</span><span><b>${esc(c.name)}</b><br><span class="small">${esc(c.txt)}</span></span></li>`).join('')}</ul>`;
+  }
+  else if(m==='long'){
+    const P=S.long;
+    const t=P.status===1?'可以分批買':P.status===0?'可以定期定額':'先不買，等回檔';
+    const step=pct(P.step,0),first=(prefs.inv>0?prefs.inv:prefs.cap)/4;
+    const body=(o.lev?'<b>注意：這是槓桿 ETF</b>，震盪時會被耗損，跌的時候也是 2 倍，不適合長抱。<br>':'')+
+      (P.status===1?`現在先買第一批（約 ${money(first)} 元，${lots(Math.floor(first/P.price))}），之後每跌 ${step} 再買一批，共 4 批。`:
+       P.status===0?`每個月買一批（約 ${money(first)} 元，${lots(Math.floor(first/P.price))}），跌到 ${nf(P.levels[1])} 可以提前買。`:
+       `現在偏貴或趨勢轉弱。等跌到 <b class="num">${nf(P.levels[1])}</b> 再開始分 3 批買。`);
+    h+=card(P.status===-1?'meh':'good',t,body)+capLine(1)+`</div>`;
+    more=`<details class="more"><summary>分批的價位和金額</summary><label class="f" style="margin-top:8px">這檔打算投入（元，0 = 用總資金）<input id="pinv" type="number" min="0" step="10000" value="${prefs.inv}" inputmode="numeric"></label><div id="pout"></div>
+      <h4>什麼時候考慮賣</h4><ul style="padding-left:18px;margin:4px 0;font-size:13px">${P.trim_price?`<li>漲到 <b class="num">${nf(P.trim_price)}</b> 附近（${esc(P.trim_key)}到近 5 年第 90 百分位，很貴了）：賣掉三分之一</li>`:''}${P.ma200?`<li>收盤跌破年線 <b class="num">${nf(P.ma200)}</b>，而且年線開始下彎：重新檢查要不要續抱</li>`:''}${o.etf?'<li>ETF 不建議因為短期漲跌賣出，主要靠時間</li>':'<li>月營收連續 3 個月比去年衰退：檢查公司基本面</li>'}</ul></details>
+      <details class="more"><summary>過去持有多久，結果如何</summary><p class="small">2014 年以來，任何一天買進 ${esc(o.name)}（含除權息還原）：</p><table><thead><tr><th>持有</th><th>虧損機率</th><th>最差 10%</th><th>中位數</th></tr></thead><tbody>${['1','3','5'].map(y=>{const x=P.hold[y];return x.n?`<tr><td>${y} 年</td><td class="num">${pct(x.loss,0)}</td><td class="num ${cls(x.p10)}">${spct(x.p10,0)}</td><td class="num ${cls(x.med)}">${spct(x.med,0)}</td></tr>`:''}).join('')}</tbody></table><p class="small">「現在是不是好買點」過去幫助不大；持有時間拉長，虧損機率才會明顯下降。</p></details>`;
+    why=`<ul class="conds">${P.comps.map(c=>`<li><span class="${c.v>0?'ok':'no'}" style="${c.v<0?'color:var(--warn)':''}">${c.v>0?'▲':c.v<0?'▼':'－'}</span><span><b>${esc(c.name)}</b><br><span class="small">${esc(c.txt)}</span></span></li>`).join('')}</ul>`;
+  }
+  else{
+    const P=S.short,sc=P.mscore,rw=regimeWarn(),half=rw&&rw.bad;
+    const rules=`<ul class="conds">${P.comps.map(c=>`<li><span class="${c.v>0?'ok':'no'}" style="${c.v<0?'color:var(--dn)':''}">${c.v>0?'▲':c.v<0?'▼':'－'}</span><span><b>${esc(c.name)}</b><br><span class="small">${esc(c.txt)}</span></span></li>`).join('')}</ul>`;
+    if(P.dir>0){
+      let sh=shortShares(P);if(half)sh=Math.floor(sh/2);
+      const b=D.bt_short.long;
+      h+=card('good',`可以買：${lots(sh)}（約 ${money(sh*P.price)} 元）`,
+        `收盤跌破 <b class="num">${nf(P.stop)}</b> 就賣（${pct(P.stop_pct,0)}，最多虧約 ${money(sh*Math.abs(P.price-P.stop))} 元）${P.target?`，漲到 <b class="num">${nf(P.target)}</b> 賣`:''}；最晚 <b class="num">${esc(P.exit_by)}</b> 收盤賣出。`+
+        (half?`<br><b>大盤正處於「${esc(rw.r.name)}」</b>，是模型最容易錯的時候，所以部位已經減半。`:'')+
+        `<div class="small" style="margin-top:4px">過去這樣做：平均每筆 ${spct(b.out.avg,1)}、勝率 ${pct(b.out.win,0)}（${sc!=null?'綜合分數 '+sc:'技術面規則'}，2021 年後）。大約一半會賠錢，要靠停損控制。</div>`)+
+        (sh===0?'<p class="small" style="color:var(--warn)">這個資金和風險設定連 1 股都買不了。</p>':'')+capLine()+`</div>`;
+      more=`<details class="more"><summary>完整的買賣價位</summary><dl class="kv" id="pout"></dl></details><details class="more"><summary>過去這樣做的結果</summary>${btShortLine(1)}</details>`;
+    }else if(P.dir===0){
+      h+=card('meh',`先不要買`,sc!=null?`綜合分數 <b>${sc}</b>，要到 80 以上（排進前 20%）才建議買。分數每天收盤後重算。`:`技術面還不明確，等趨勢、動能、訊號有兩項偏多再看。`)+altStocks(st.sid)+`</div>`;
+    }else{
+      h+=card('bad',`不要買`,sc!=null?`綜合分數 <b>${sc}</b>，排在後 20%，接下來比較可能輸給其他股票。也不建議放空：回測裡放空平均是賠錢的。`:`技術面偏空：趨勢和動能都轉弱。`)+altStocks(st.sid)+`</div>`;
+    }
+    why=(sc!=null?`<div class="meter"><i style="left:calc(${sc}% - 1px)"></i></div><div class="small" style="display:flex;justify-content:space-between"><span>0 相對弱</span><span>20</span><span>普通</span><span>80</span><span>相對強 100</span></div>
+      <p class="small" style="margin-top:8px">綜合分數是 ${D.universe} 檔股票的排名（${sc} 分 = 排在 ${sc}% 的股票前面），<b>不是會漲的機率</b>。會不會漲主要看大盤。</p>`+
+      (P.why&&P.why.length?`<h4>影響最大的幾項指標，這檔排在哪</h4><ul class="why2">${P.why.map(w=>`<li><span>${esc(w.name)}</span><i style="width:${Math.round(w.pct*100)}%"></i><b class="num">${Math.round(w.pct*100)}</b></li>`).join('')}</ul><p class="small">數字是在全部股票裡的百分位，越高代表這項數值越大，不是越大越好。</p>`:'')+`<h4>傳統技術面條件（參考）</h4>`:'<p class="small">這檔沒有綜合分數（上市未滿一年或不在統計範圍），用技術面條件判斷：</p>')+rules+
+      `<p class="small">參考價位：月線 <span class="num">${nf(P.ma20)}</span>、季線 <span class="num">${nf(P.ma60)}</span>。</p>`;
+  }
+  h+=more;
+  if(why)h+=`<details class="more"><summary>為什麼這樣判斷</summary>${why}</details>`;
+  if(!o.index&&!held)h+=`<details class="more"><summary>切換短線／長期（現在：${m==='long'?'長期':'短線'}）</summary><div class="modes" role="group" aria-label="模式" style="margin-top:8px"><button data-mode="short" aria-pressed="${m==='short'}">短線 5–20 天</button><button data-mode="long" aria-pressed="${m==='long'}">長期 分批持有</button></div><p class="small">${o.mode===m?'這是這檔的預設模式':'預設是'+(o.mode==='long'?'長期':'短線')+'，你改成了'+(m==='long'?'長期':'短線')}。ETF 建議用長期。</p></details>`;
+  return h+`<p class="small mut">照固定規則和歷史統計算出來的，不是投資建議，買賣由你決定。</p>`;
 }
 function calcPlan(){
   const out=$('#pout');if(!out)return;
   const S=D.stocks[st.sid],m=modeFor(st.sid),cap=Math.max(0,+prefs.cap||0),inv=Math.max(0,+prefs.inv||0);
   if(m==='short'){
-    const P=S.short;if(!P.dir)return;
-    const per=Math.abs(P.price-P.stop),riskAmt=cap*(+prefs.risk||0)/100;
-    let sh=Math.floor(riskAmt/per);sh=Math.min(sh,Math.floor((inv>0?inv:cap)/P.price));
-    if(P.dir<0)sh=Math.floor(sh/1000)*1000;
+    const P=S.short;if(P.dir<=0)return;
+    const per=Math.abs(P.price-P.stop),riskAmt=cap*(+prefs.risk||0)/100,rw=regimeWarn();
+    let sh=shortShares(P);if(rw&&rw.bad)sh=Math.floor(sh/2);
     const amt=sh*P.price,loss=sh*per+amt*(P.dir>0?D.cost_round:D.cost_short),gain=P.target?sh*Math.abs(P.target-P.price)-amt*(P.dir>0?D.cost_round:D.cost_short):null;
     const capped=Math.floor(riskAmt/per)>sh;
     out.innerHTML=`<dt>進場價</dt><dd class="num">${nf(P.price)}（今日收盤）</dd>`+
       `<dt>停損價</dt><dd class="num"><b>${nf(P.stop)}</b>（${P.dir>0?'跌':'漲'} ${pct(P.stop_pct)}）</dd>`+
       (P.target?`<dt>停利價</dt><dd class="num"><b>${nf(P.target)}</b>（${P.dir>0?'漲':'跌'} ${pct(Math.abs(P.target/P.price-1))}）</dd>`:`<dt>停利</dt><dd><b>不設</b><br><span class="small">回測顯示「漲到某價就賣」反而少賺：大漲的股票常常繼續漲。讓它跑到最晚出場日再賣。</span></dd>`)+
       `<dt>最晚出場</dt><dd>約 <b class="num">${esc(P.exit_by)}</b><br><span class="small">第 ${P.t} 個交易日${P.target?'，沒碰到停損停利也出場':'收盤賣出，除非先跌破停損'}</span></dd>`+
-      `<dt>${P.dir>0?'可買':'可空'}</dt><dd><b class="num">${lots(sh)}</b><br><span class="small num">約 ${money(amt)} 元${capped?'（受投入金額限制）':''}</span></dd>`+
+      `<dt>${P.dir>0?'可買':'可空'}</dt><dd><b class="num">${lots(sh)}</b><br><span class="small num">約 ${money(amt)} 元${capped?'（受資金或大盤風險限制）':''}</span></dd>`+
       `<dt>碰到停損</dt><dd class="num dn">−${money(loss)} 元</dd>`+(gain!=null?`<dt>碰到停利</dt><dd class="num up">+${money(gain)} 元</dd>`:`<dt>過去平均</dt><dd class="small">這種進場方式平均每筆 <span class="num ${cls(D.bt_short[P.dir>0?'long':'short'].out.avg)}">${spct(D.bt_short[P.dir>0?'long':'short'].out.avg,1)}</span>，約 ${money(sh*P.price*D.bt_short[P.dir>0?'long':'short'].out.avg)} 元（只是平均，每筆差很多）</dd>`)+
       (sh===0?`<dt></dt><dd class="small" style="color:var(--warn)">${P.dir<0?'放空只能整張，這個本金和風險設定不夠空 1 張':'這個本金和風險設定連 1 股都買不了'}</dd>`:'');
   }else{
@@ -1127,7 +1144,8 @@ async function pageHold(){
     <label class="f">還沒投入的資金（元）<input id="hcash" type="number" min="0" step="10000" inputmode="numeric" value="${holds.cash||0}"></label>
     <label class="f">這筆錢多久內會用到<select id="hhz">${[['1y','1 年內'],['3y','1～3 年'],['long','3 年以上']].map(([v,t])=>`<option value="${v}" ${(holds.horizon||'3y')===v?'selected':''}>${t}</option>`).join('')}</select></label>
     <label class="f">核心（大盤 ETF）至少佔<select id="hcore">${[30,50,70].map(v=>`<option value="${v}" ${(holds.core||50)===v?'selected':''}>${v}%</option>`).join('')}</select></label></div>
-    <p class="small">核心指 0050、006208、00646 這類一次買一大籃股票的 ETF。下面的行動清單會用這三個設定算。</p></details>
+    <p class="small">核心指 0050、006208、00646 這類一次買一大籃股票的 ETF。下面的行動清單會用這三個設定算。</p>
+    <p class="small">個股交易計畫算「買多少」用的：總資金 ${money(prefs.cap)} 元、每筆最多虧 ${prefs.risk}%・<a href="#" data-setcap>修改</a></p></details>
   ${holds.items.length?`<div id="hplan"></div>
   <div class="hsum"><span class="num">市值 ${money(mv)} 元・帳上 <b class="${cls(mv-tot)}">${mv-tot>=0?'+':''}${money(mv-tot)} 元（${spct(tot?mv/tot-1:0)}）</b></span><br><span id="hsum"></span></div><div class="hlist" id="hcards"><p class="small">計算中…</p></div>
   <details class="card" style="margin-top:10px"><summary><b>族群分布</b>：最多的是「${esc(conc[0][0])}」${pct(conc[0][1]/mv,0)}${conc[0][1]/mv>0.5?'　<span class="hb bad">太集中</span>':''}</summary><div style="margin-top:8px">${conc.map(([g,v])=>`<div class="cbar"><span>${esc(g)}</span><i style="width:${(v/mv*100).toFixed(0)}%"></i><b class="num">${pct(v/mv,0)}</b></div>`).join('')}${conc[0][1]/mv>0.5?`<div class="verdict bad">超過一半的錢在「${esc(conc[0][0])}」。整個族群一起跌時，你的部位會同時受傷。</div>`:''}</div></details>`:'<div id="hplan"></div><p class="small">還沒有持股。上面輸入第一筆吧。</p>'}
@@ -1351,6 +1369,10 @@ $('#pane').addEventListener('click',async e=>{
   if(b.dataset.close){const k=+b.dataset.close,p=store.positions[k],cur=lastPx(p.sid);
     store.positions.splice(k,1);store.history.push({sid:p.sid,side:p.side,q:p.q,px1:p.px,px2:cur,pl:pnl(p,cur),d1:p.d1,d2:D.generated,why:'手動平倉'});renderPane();await persist()}
 });
+document.addEventListener('click',e=>{const g=e.target.closest('#pane [data-gochart],#p-home [data-gochart]');if(g){e.preventDefault();openStock(g.dataset.gochart)}});
+document.addEventListener('click',e=>{const s=e.target.closest('[data-setcap]');if(!s)return;e.preventDefault();
+  modal(`<h3>算部位用的資金設定</h3><label class="f">總資金（元）<input id="mcap" type="number" min="0" step="10000" inputmode="numeric" value="${prefs.cap}"></label><label class="f" style="margin-top:8px">每筆最多虧總資金的 %（建議 1～2）<input id="mrisk" type="number" min="0.5" max="20" step="0.5" value="${prefs.risk}"></label><p class="small">停損價和這兩個數字，決定每一筆買多少：碰到停損時，最多只虧總資金的這個 %。</p>`,[['完成','pri',()=>{if(st.view==='chart'||innerWidth>820)renderPane()}]]);});
+document.addEventListener('input',e=>{if(e.target.id==='mcap'||e.target.id==='mrisk'){prefs[e.target.id==='mcap'?'cap':'risk']=Math.max(0,+e.target.value||0);savePrefs()}});
 $('#pane').addEventListener('input',e=>{if(['pcap','prisk','pinv'].includes(e.target.id)){prefs[{pcap:'cap',prisk:'risk',pinv:'inv'}[e.target.id]]=+e.target.value||0;savePrefs();calcPlan()}
   if(e.target.id==='cg'||e.target.id==='cm')calcVal();if(['qty','sl','tp','lim'].includes(e.target.id))simSummary()});
 $('#pane').addEventListener('change',e=>{if(e.target.id==='cm')calcVal()});
