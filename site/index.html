@@ -1149,7 +1149,7 @@ async function pageHold(){
   renderPlan();
 }
 $('#p-hold').addEventListener('click',e=>{
-  const g=e.target.closest('[data-gochart]');if(g){e.preventDefault();st.tab='plan';$$('.tabs button').forEach(x=>x.setAttribute('aria-selected',x.dataset.tab==='plan'));setView('chart');scrollTo(0,0);selectStock(g.dataset.gochart);return}
+  const g=e.target.closest('[data-gochart]');if(g){e.preventDefault();openStock(g.dataset.gochart);return}
   const d=e.target.closest('[data-hdel]');if(d){holds.items=holds.items.filter(x=>x.sid!==d.dataset.hdel);saveHolds();pageHold();return}
   if(e.target.id==='hadd'){
     const raw=$('#hsid').value.trim(),sid=(raw.split(' ')[0]||'').toUpperCase(),hit=D.ov[sid]?sid:D.order.find(s=>D.ov[s].name===raw);
@@ -1302,14 +1302,31 @@ function pageHelp(){
 }
 
 /* ---------- 事件綁定 ---------- */
-function setView(v){st.view=v;document.body.className='v-'+v;
+/* 每個頁面離開時記住捲到哪裡，回來時回到同一個位置 */
+const SCR={};
+function setView(v){
+  if(st.view&&st.view!==v){const p=$('#p-'+st.view);SCR[st.view]={w:scrollY,p:p?p.scrollTop:0}}
+  const from=st.view;st.view=v;document.body.className='v-'+v;
   if(v==='chart'&&st.needLatest)requestAnimationFrame(()=>{st.needLatest=false;toLatest()});$$('.rail button').forEach(b=>b.setAttribute('aria-current',b.dataset.view===v));
+  let pr=null;
   if(v==='home')pageHome();
-  if(v==='hold')pageHold();
-  if(v==='stats')pageStats();if(v==='data')pageData();if(v==='help')pageHelp();}
+  if(v==='hold')pr=pageHold();
+  if(v==='stats')pageStats();if(v==='data')pageData();if(v==='help')pageHelp();
+  const s=SCR[v];
+  if(v!=='chart'&&from!==v){const go=()=>requestAnimationFrame(()=>{scrollTo(0,s?s.w:0);const p=$('#p-'+v);if(p)p.scrollTop=s?s.p:0});go();if(pr)Promise.resolve(pr).then(go)}
+}
+/* 從總覽或持股點進一檔股票：記一筆瀏覽紀錄，手機的「返回」手勢或按鍵會回到原本的頁面和位置 */
+function openStock(sid){
+  st.back=st.view==='chart'?(st.back||'home'):st.view;
+  st.tab='plan';$$('.tabs button').forEach(x=>x.setAttribute('aria-selected',x.dataset.tab==='plan'));
+  try{history.pushState({v:'chart'},'')}catch(e){}
+  setView('chart');scrollTo(0,0);
+  return selectStock(sid).then(()=>{if(innerWidth<=820)scrollTo(0,0)});
+}
+addEventListener('popstate',()=>{if(st.view==='chart'&&st.back)setView(st.back)});
 $('.rail').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setView(b.dataset.view)});
 $('#wl').addEventListener('click',e=>{const b=e.target.closest('button[data-sid]');if(b)selectStock(b.dataset.sid)});
-$('#p-home').addEventListener('click',e=>{const b=e.target.closest('button[data-go]');if(b){st.tab='plan';$$('.tabs button').forEach(x=>x.setAttribute('aria-selected',x.dataset.tab==='plan'));setView('chart');scrollTo(0,0);selectStock(b.dataset.go).then(()=>{if(innerWidth<=820)$('.side').scrollIntoView({block:'start'})});return}const m=e.target.closest('button[data-om]');if(m){homeMode=m.dataset.om;pageHome()}});
+$('#p-home').addEventListener('click',e=>{const b=e.target.closest('button[data-go]');if(b){openStock(b.dataset.go);return}const m=e.target.closest('button[data-om]');if(m){homeMode=m.dataset.om;pageHome()}});
 $('#q').addEventListener('input',()=>{if(st.view!=='chart')setView('chart');renderWatch()});
 $('#latest').addEventListener('click',toLatest);
 $('#chart').addEventListener('dblclick',toLatest);
