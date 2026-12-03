@@ -368,10 +368,10 @@ def fwd(p, i):
     return r
 
 
-def summarize(rows, bull):
+def summarize(rows, bull, hs=None):
     """rows: list of (date, fwd dict). 多方訊號：扣成本後賺錢才算成功；空方訊號：之後下跌才算成功"""
     out = {}
-    for hzn in HORIZONS:
+    for hzn in (hs or HORIZONS):
         xs = [(d, f[hzn]) for d, f in rows if f[hzn] is not None]
         n = len(xs)
         if n == 0:
@@ -475,6 +475,51 @@ def analyze(sid, calendar):
     return p, rep, piv, events, forming, candles
 
 
+HW = [4, 8, 13, 26]     # 週 K：持有 4、8、13、26 週（約 1、2、3、6 個月）
+HM = [3, 6, 12]         # 月 K：只標註、不做統計；事後結果看 3、6、12 個月
+
+
+def resample(p, rule):
+    d = pd.to_datetime(p["date"])
+    if rule == "W":
+        key = (d - pd.to_timedelta(d.dt.weekday, unit="D")).dt.strftime("%Y-%m-%d")
+    else:
+        key = d.dt.strftime("%Y-%m")
+    g = p.assign(_k=key.values).groupby("_k", sort=True)
+    return pd.DataFrame({"date": g["date"].first(), "open": g["open"].first(), "high": g["high"].max(), "low": g["low"].min(),
+                         "close": g["close"].last(), "volume": g["volume"].sum(), "raw_close": g["raw_close"].last(),
+                         "exclude": g["exclude"].any()}).reset_index(drop=True)
+
+
+def patterns_tf(p, rule):
+    """在週 K 或月 K 上跑同一套型態辨識（轉折點、M 頭／W 底、頭肩、背離、KD）"""
+    hs = HW if rule == "W" else HM
+    w = indicators(resample(p, rule))
+    piv = zigzag(w)
+    ev, fm = [], []
+    for top in (True, False):
+        a, b = find_double(w, piv, top); ev += a; fm += b
+        a, b = find_hs(w, piv, top); ev += a; fm += b
+    ev += find_divergence(w, piv) + find_kd(w)
+    minbar = 26 if rule == "W" else 12
+    excl = w["exclude"].values
+    c = w["close"].values
+    ev = [x for x in ev if not excl[x["i"]] and x["i"] >= minbar]
+    for x in ev:
+        x["date"] = w["date"].iloc[x["i"]]
+        x["fwd"] = {h: (float(c[x["i"] + h] / c[x["i"]] - 1) if x["i"] + h < len(c) else None) for h in hs}
+    base = [{h: c[i + h] / c[i] - 1 for h in hs if i + h < len(c)} for i in range(minbar, len(c)) if not excl[i]]
+    return w, ev, fm, base
+
+
+def pack_dated(w, x):
+    d = w["date"].values
+    return {"type": x["type"], "bull": x["bull"], "date": str(d[x["i"]]),
+            "pts": [[str(d[a]), round(float(b), 2)] for a, b in x["pts"]],
+            "neck": [[str(d[a]), round(float(b), 2)] for a, b in x.get("neck", [])],
+            "conds": x["conds"], "fwd": x.get("fwd"), "note": x.get("note")}
+
+
 LONG_DEFAULT = set(ETF) | set(INDEX) | {"2330", "2412"}
 IND_NAME = {"化學生技醫療": "生技醫療業", "其他電子類": "其他電子業"}
 MIN_BARS = 70
@@ -541,6 +586,7 @@ def main():
     info = load_info()
     allev, candle_rows = {}, {}
     base_rows = {h: [] for h in HORIZONS}
+    allev_w, base_w = {}, {h: [] for h in HW}
     stocks, uni_short, short_hist = {}, [], {}
     for s in have:
         p, rep = clean_and_check(s, cal)
@@ -566,8 +612,22 @@ def main():
                     if i + hzn < len(p):
                         base_rows[hzn].append(cvals[i + hzn] / cvals[i] - 1)
             uni_short.append((p["date"].values, p["open"].values, p["high"].values, p["low"].values, cvals, p["atr"].values, comp, excl))
+        tfw = None
+        if s not in INDEX:
+            w, ev_w, fm_w, bw = patterns_tf(p, "W")
+            tfw = (w, ev_w, fm_w)
+            if s not in ETF and len(p) >= 250:
+                for x in ev_w:
+                    allev_w.setdefault(x["type"], []).append((x["date"], x["fwd"]))
+                for r in bw:
+                    for h, v in r.items():
+                        base_w[h].append(v)
         if s in WATCH:
-            stocks[s] = (p, rep, piv, events, forming, candles, comp)
+            if tfw is None:
+                w, ev_w, fm_w, _ = patterns_tf(p, "W")
+                tfw = (w, ev_w, fm_w)
+            m, ev_m, fm_m, _ = patterns_tf(p, "M")
+            stocks[s] = (p, rep, piv, events, forming, candles, comp, tfw, (m, ev_m, fm_m))
         print(s, info.get(s, {}).get("stock_name"), len(p), "events", len(events), "issues", len(rep["issues"]))
 
     baseline = {h: {"n": len(v), "up": float(np.mean(np.array(v) > COST_ROUND)), "down": float(np.mean(np.array(v) < 0)), "avg": float(np.mean(v))}
@@ -594,7 +654,7 @@ def main():
                 "mode": "long" if s in LONG_DEFAULT else "short",
                 "report": {k: rep.get(k) for k in ("rows", "first", "ex_events", "anomalies", "missing_days", "zero_rows", "issues", "cross")}}
 
-    for s, (p, rep, piv, events, forming, candles, comp) in stocks.items():
+    for s, (p, rep, piv, events, forming, candles, comp, tfw, tfm) in stocks.items():
         etf = s in ETF or s in INDEX
         name = info.get(s, {}).get("stock_name", "加權指數" if s in INDEX else s)
         ind = group_of(s, info)
@@ -643,7 +703,9 @@ def main():
               "events": [shift(e) for e in vis], "forming": [shift(e) for e in visf],
               "candle": {"type": last_t, "zone": last_z, "date": p["date"].iloc[last_i]},
               "pivots": [[int(x["i"]) - off, round(float(x["p"]), 2), x["t"], int(x["conf"]) - off] for x in piv[-40:] if x["i"] >= off],
-              "short": sp, "long": lp})
+              "short": sp, "long": lp,
+              "tf": {"W": {"events": [pack_dated(tfw[0], x) for x in tfw[1]], "forming": [pack_dated(tfw[0], x) for x in tfw[2]]},
+                     "M": {"events": [pack_dated(tfm[0], x) for x in tfm[1]], "forming": [pack_dated(tfm[0], x) for x in tfm[2]]}}})
     for s, (p, rep) in short_hist.items():
         rep["cross"] = cross_check(s, p, info.get(s, {}).get("type"))
         it = base_item(s, p, rep)
@@ -672,11 +734,17 @@ def main():
             groups.append({"name": o["group"], "sids": []})
         groups[-1]["sids"].append(o["sid"])
     bt_long = PL.backtest_long(long_items)
+    stats_w = {}
+    for t, rows in allev_w.items():
+        bull = not any(k in t for k in ("M頭", "頭肩頂", "頂背離", "死亡交叉"))
+        stats_w[t] = {"bull": bull, "s": summarize(rows, bull, HW)}
+    baseline_w = {h: {"n": len(v), "up": float(np.mean(np.array(v) > COST_ROUND)), "down": float(np.mean(np.array(v) < 0)), "avg": float(np.mean(v))}
+                  for h, v in base_w.items()}
     dump(os.path.join(OUT, "index.json"),
          {"generated": cal[-1], "cost_round": COST_ROUND, "cost_short": PL.COST_SHORT, "horizons": HORIZONS, "min_n": MIN_N,
           "split": SPLIT_DATE, "universe": len(uni_short), "order": [o["sid"] for o in overview], "groups": groups,
           "pending": pending, "official_days": len(official()), "baseline": baseline,
-          "stats": stats, "candle_stats": cstats, "bt_short": bt_short, "bt_long": bt_long, "overview": overview})
+          "stats": stats, "candle_stats": cstats, "stats_w": stats_w, "baseline_w": baseline_w, "hw": HW, "hm": HM, "bt_short": bt_short, "bt_long": bt_long, "overview": overview})
     old = os.path.join(OUT, "data.json")
     if os.path.exists(old):
         os.remove(old)

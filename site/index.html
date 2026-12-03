@@ -35,7 +35,7 @@ button{cursor:pointer}
 .top .meta{margin-left:auto;text-align:right;font-size:12px;color:var(--mut);line-height:1.3}
 .top .meta b{color:var(--ink);font-weight:500}
 .rail{border-right:1px solid var(--line);display:flex;flex-direction:column;align-items:center;padding-top:8px;gap:2px}
-.rail button{width:56px;height:56px;border:0;background:none;border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:12px;color:var(--mut)}
+.rail button{width:56px;height:52px;border:0;background:none;border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:12px;color:var(--mut)}
 .rail button svg{width:22px;height:22px}
 .rail button[aria-current=true]{color:var(--blue);background:var(--blue2)}
 .watch{border-right:1px solid var(--line);overflow:auto}
@@ -117,8 +117,8 @@ label.f input,label.f select{height:40px;border:1px solid var(--line);border-rad
 #loading{position:fixed;inset:0;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;z-index:9;font-size:15px}
 #loading .bar{width:220px;height:6px;background:var(--soft);border-radius:3px;overflow:hidden}
 #loading .bar i{display:block;height:100%;width:0;background:var(--blue);transition:width .2s}
-body.v-home .center,body.v-home .side,body.v-home .watch,body.v-stats .center,body.v-stats .side,body.v-stats .watch,body.v-data .center,body.v-data .side,body.v-data .watch,body.v-help .center,body.v-help .side,body.v-help .watch{display:none}
-body.v-home #p-home,body.v-stats #p-stats,body.v-data #p-data,body.v-help #p-help{display:block}
+body.v-home .center,body.v-home .side,body.v-home .watch,body.v-hold .center,body.v-hold .side,body.v-hold .watch,body.v-stats .center,body.v-stats .side,body.v-stats .watch,body.v-data .center,body.v-data .side,body.v-data .watch,body.v-help .center,body.v-help .side,body.v-help .watch{display:none}
+body.v-home #p-home,body.v-hold #p-hold,body.v-stats #p-stats,body.v-data #p-data,body.v-help #p-help{display:block}
 .ov{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
 .ov button{width:100%;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,.8fr) auto;gap:2px 12px;align-items:center;border:0;border-bottom:1px solid var(--line);background:none;padding:10px 4px;text-align:left}
 .ov button:hover{background:var(--soft)}
@@ -132,6 +132,12 @@ body.v-home #p-home,body.v-stats #p-stats,body.v-data #p-data,body.v-help #p-hel
 .modes{display:flex;gap:6px;margin-bottom:10px}
 .modes button{flex:1;border:1px solid var(--line);background:#fff;border-radius:8px;padding:8px;font-weight:500;color:var(--mut);min-height:40px}
 .modes button[aria-pressed=true]{border-color:var(--blue);background:var(--blue2);color:var(--blue)}
+.hform{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr) auto;gap:8px;align-items:end}
+@media(max-width:700px){.hform{grid-template-columns:1fr 1fr}.hform label:first-child{grid-column:1/-1}.hform .big{grid-column:1/-1}}
+.holds{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:12px}
+.hold .sh{display:flex;justify-content:space-between;align-items:center}
+.opts{display:grid;gap:8px;margin-top:6px}.opts>div{background:var(--soft);border-radius:8px;padding:8px 10px}.opts p{margin:4px 0 0}
+.cbar{display:grid;grid-template-columns:8em minmax(0,1fr) 3em;gap:8px;align-items:center;font-size:12px;margin:4px 0}.cbar i{display:block;height:10px;border-radius:5px;background:var(--blue)}.cbar b{text-align:right}
 .sigs{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
 .sig{border:1px solid var(--line);border-radius:10px;padding:12px 14px}
 .sig .sh{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:16px}
@@ -184,6 +190,7 @@ details.more{margin:10px 0}details.more summary{cursor:pointer;color:var(--blue)
   </header>
   <nav class="rail" aria-label="功能">
     <button data-view="home" aria-current="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 5h16M4 12h16M4 19h10"/><circle cx="19" cy="19" r="2"/></svg>總覽</button>
+    <button data-view="hold" aria-current="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M3 13h18"/></svg>持股</button>
     <button data-view="chart" aria-current="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 4v16M12 7v11M18 3v14"/><rect x="4" y="8" width="4" height="7"/><rect x="10" y="10" width="4" height="5"/><rect x="16" y="6" width="4" height="7"/></svg>分析</button>
     <button data-view="stats"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 20h16M7 16V10M12 16V5M17 16v-8"/></svg>統計</button>
     <button data-view="data"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg>檢核</button>
@@ -207,6 +214,7 @@ details.more{margin:10px 0}details.more summary{cursor:pointer;color:var(--blue)
     <div class="pane" id="pane"></div>
   </section>
   <div class="page" id="p-home"></div>
+  <div class="page" id="p-hold"></div>
   <div class="page" id="p-stats"></div>
   <div class="page" id="p-data"></div>
   <div class="page" id="p-help"></div>
@@ -229,7 +237,22 @@ const money=x=>Math.round(x).toLocaleString('zh-TW');
 const kind=t=>/KD/.test(t)?'kd':/背離/.test(t)?'div':'pat';
 const isBullType=t=>D.stats[t]?D.stats[t].bull:!/M頭|頭肩頂|頂背離|死亡/.test(t);
 const baseT=t=>t.replace('（成形中）','');
-const success=e=>{const r=e.fwd&&e.fwd['20'];if(r==null)return null;return e.bull?r>D.cost_round:r<0};
+const TFC={D:{unit:'天',hs:()=>H,main:20,recent:20,name:'日 K',span:'交易日'},W:{unit:'週',hs:()=>D.hw,main:13,recent:8,name:'週 K',span:'週'},M:{unit:'個月',hs:()=>D.hm,main:6,recent:3,name:'月 K',span:'個月'}};
+const success=e=>{const r=e.fwd&&e.fwd[TFC[e.tf||'D'].main];if(r==null)return null;return e.bull?r>D.cost_round:r<0};
+function tfKey(d,tf){if(tf==='M')return d.slice(0,7);const x=new Date(d+'T00:00:00Z');x.setUTCDate(x.getUTCDate()-((x.getUTCDay()+6)%7));return x.toISOString().slice(0,10)}
+const evc={};
+function tfEvents(tf){
+  const S=D.stocks[st.sid],k=st.sid+tf;if(evc[k])return evc[k];
+  let r;
+  if(tf==='D')r={events:S.events.map(e=>({...e,tf:'D'})),forming:S.forming.map(e=>({...e,tf:'D'}))};
+  else{const bb=bars(st.sid,tf),ix={};bb.forEach((b,i)=>ix[tfKey(b.t,tf)]=i);
+    const conv=e=>{const i=ix[tfKey(e.date,tf)],pts=e.pts.map(([d,p])=>[ix[tfKey(d,tf)],p]),neck=(e.neck||[]).map(([d,p])=>[ix[tfKey(d,tf)],p]);
+      if(i==null||pts.some(p=>p[0]==null)||neck.some(p=>p[0]==null))return null;return{...e,i,pts,neck,tf,date:bb[i].t}};
+    const src=(S.tf||{})[tf]||{events:[],forming:[]};
+    r={events:src.events.map(conv).filter(Boolean),forming:src.forming.map(conv).filter(Boolean)};}
+  return evc[k]=r;
+}
+function defaultSel(){const T=tfEvents(st.tf),n=B.length;return T.forming[0]||[...T.events].reverse().find(e=>kind(e.type)!=='kd'&&e.i>=n-TFC[st.tf].recent)||null}
 
 /* ---------- 指標 ---------- */
 const sma=(a,n)=>a.map((_,i)=>i<n-1?null:a.slice(i-n+1,i+1).reduce((s,x)=>s+x,0)/n);
@@ -241,7 +264,7 @@ function rsi(c,n=14){let au=0,ad=0,o=[null];for(let i=1;i<c.length;i++){const ch
 function bars(sid,tf){
   const s=D.stocks[sid].series,n=s.d.length,out=[];
   if(tf==='D'){for(let i=0;i<n;i++)out.push({t:s.d[i],o:s.o[i],h:s.h[i],l:s.l[i],c:s.c[i],v:s.v[i],i});return out}
-  const key=d=>{if(tf==='M')return d.slice(0,7);const x=new Date(d+'T00:00:00Z');x.setUTCDate(x.getUTCDate()-((x.getUTCDay()+6)%7));return x.toISOString().slice(0,10)};
+  const key=d=>tfKey(d,tf);
   let cur=null;
   for(let i=0;i<n;i++){const k=key(s.d[i]);if(!cur||cur.k!==k){cur&&out.push(cur);cur={k,t:s.d[i],o:s.o[i],h:s.h[i],l:s.l[i],c:s.c[i],v:s.v[i],i}}else{cur.h=Math.max(cur.h,s.h[i]);cur.l=Math.min(cur.l,s.l[i]);cur.c=s.c[i];cur.v+=s.v[i];cur.i=i}}
   cur&&out.push(cur);return out;
@@ -291,8 +314,7 @@ function drawStock(keep){
   legend(null);
 }
 function visibleEvents(){
-  const S=D.stocks[st.sid];
-  return S.events.filter(e=>st.f[kind(e.type)]);
+  return tfEvents(st.tf).events.filter(e=>st.f[kind(e.type)]);
 }
 function ptLabels(e){
   const t=baseT(e.type);
@@ -300,18 +322,16 @@ function ptLabels(e){
   if(t==='頭肩頂'||t==='頭肩底')return['左肩','','頭','','右肩'];return e.pts.map(()=>'')
 }
 function drawOverlay(){
-  const S=D.stocks[st.sid];
   legS.setData([]);neckS.setData([]);vlS.setData([]);
-  if(st.tf!=='D'){cs.setMarkers([]);return}
-  const d=S.series.d;
-  const mk=visibleEvents().map(e=>({time:e.date,position:e.bull?'belowBar':'aboveBar',color:e.bull?UP:DN,shape:e.bull?'arrowUp':'arrowDown',text:st.sel===e?e.type:''}));
+  const T=x=>B[x]&&B[x].t;
+  const mk=visibleEvents().filter(e=>T(e.i)).map(e=>({time:T(e.i),position:e.bull?'belowBar':'aboveBar',color:e.bull?UP:DN,shape:e.bull?'arrowUp':'arrowDown',text:st.sel===e?e.type:''}));
   const e=st.sel;
-  if(e){
+  if(e&&e.tf===st.tf){
     const lab=ptLabels(e);
-    if(e.pts.length>1){legS.setData(e.pts.map(([i,p])=>({time:d[i],value:p})))}
-    if(e.neck&&e.neck.length)neckS.setData(dedupe(e.neck.map(([i,p])=>({time:d[i],value:p}))));
-    e.pts.forEach(([i,p],k)=>{const hi=Math.abs(p-S.series.h[i])<=Math.abs(p-S.series.l[i]);if(lab[k]!==''&&!(lab[k]==='頸線'))mk.push({time:d[i],position:hi?'aboveBar':'belowBar',color:UP,shape:'circle',text:lab[k]||''})});
-    if(!/成形中/.test(e.type))vlS.setData([{time:e.date,value:1}]);
+    if(e.pts.length>1)legS.setData(dedupe(e.pts.filter(([i])=>T(i)).map(([i,p])=>({time:T(i),value:p}))));
+    if(e.neck&&e.neck.length)neckS.setData(dedupe(e.neck.filter(([i])=>T(i)).map(([i,p])=>({time:T(i),value:p}))));
+    e.pts.forEach(([i,p],k)=>{if(!T(i))return;const hi=Math.abs(p-B[i].h)<=Math.abs(p-B[i].l);if(lab[k]!==''&&lab[k]!=='頸線')mk.push({time:T(i),position:hi?'aboveBar':'belowBar',color:UP,shape:'circle',text:lab[k]||''})});
+    if(!/成形中/.test(e.type)&&T(e.i))vlS.setData([{time:T(e.i),value:1}]);
   }
   const seen=new Set();
   cs.setMarkers(mk.filter(m=>{const k=m.time+m.shape+m.text;if(seen.has(k))return false;seen.add(k);return true}).sort((a,b)=>a.time<b.time?-1:a.time>b.time?1:0));
@@ -327,10 +347,10 @@ function legend(t){
 function spanBars(){return Math.max(50,Math.min(st.tf==='M'?120:180,Math.round($('#chart').clientWidth/6)))}
 function toLatest(){const n=B.length;cs.priceScale().applyOptions({autoScale:true});sub.priceScale('right').applyOptions({autoScale:true});main.timeScale().setVisibleLogicalRange({from:n-spanBars(),to:n+5})}
 function focusEvent(e){
-  if(st.tf!=='D'){st.tf='D';$$('#tf button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tf==='D'));drawStock(true)}
+  if(e.tf&&st.tf!==e.tf){st.tf=e.tf;$$('#tf button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tf===e.tf));st.sel=null;drawStock(true)}
   st.sel=e;drawOverlay();
   const idx=e.pts.length?e.pts[0][0]:e.i,n=B.length;
-  if(e.i>=n-20)main.timeScale().setVisibleLogicalRange({from:Math.min(n-spanBars(),idx-15),to:n+5});
+  if(e.i>=n-TFC[st.tf].recent)main.timeScale().setVisibleLogicalRange({from:Math.min(n-spanBars(),idx-15),to:n+5});
   else{const to=Math.max(e.i,...e.pts.map(p=>p[0]));main.timeScale().setVisibleLogicalRange({from:idx-30,to:Math.min(n+5,to+60)})}
   renderPane();
   if(innerWidth<=820)$('.center').scrollIntoView({block:'start'});else $('#pane').scrollTop=0;
@@ -362,45 +382,46 @@ async function selectStock(sid){
   let S;try{S=await loadStock(sid)}catch(e){delete cache[sid];$('#pane').innerHTML='<div class="card"><p>這檔資料載入失敗，請稍後再點一次。</p></div>';return}
   if(my!==loadSeq)return;   // 連續點太快：只畫最後點的那一檔
   st.sid=sid;pendingSid=null;
-  const nb=S.series.d.length;
-  st.sel=S.forming[0]||[...S.events].reverse().find(e=>kind(e.type)!=='kd'&&e.i>=nb-20)||null;
+  st.sel=null;
   const o=D.ov[sid];
   $('#sname').textContent=o.name;$('#scode').textContent=sid;$('#sprice').textContent=nf(o.price);$('#sprice').className='px num '+cls(o.chg);
   $('#schg').textContent=spct(o.chg,2);$('#schg').className='num '+cls(o.chg);$('#sind').textContent=o.industry;
-  drawStock();drawOverlay();renderPane();
+  drawStock();st.sel=defaultSel();drawOverlay();renderPane();
 }
 
 /* ---------- 右側：分析 ---------- */
-function judge(t,h){
-  const s=D.stats[t],x=s&&s.s[h];if(!x||!x.n)return null;
-  const base=s.bull?D.baseline[h].up:D.baseline[h].down,ed=x.win-base;
+function judge(t,h,tf='D'){
+  if(tf==='M')return null;
+  const SS=tf==='W'?D.stats_w:D.stats,BL=tf==='W'?D.baseline_w:D.baseline;
+  const s=SS&&SS[t],x=s&&s.s[h];if(!x||!x.n)return null;
+  const base=s.bull?BL[h].up:BL[h].down,ed=x.win-base;
   const v=!x.enough?['樣本太少，先別參考','n']:!x.stable?['前後結果不一致，不可靠','w']:ed>=0.03?['有參考價值','h']:ed<=-0.03?['反而比隨便買還差','w']:['跟隨便買差不多','n'];
-  return{s,x,base,ed,v};
+  return{s,x,base,ed,v,BL};
 }
-function plain(t,h){
-  const j=judge(t,h);if(!j)return'';const {s,x,base}=j;
-  return s.bull?`過去出現 <b>${x.n.toLocaleString()}</b> 次。出現後買進、放 ${h} 天，扣掉手續費和稅還有賺的機率是 <b>${pct(x.win,0)}</b>；隨便挑一天買是 <b>${pct(base,0)}</b>。`
-    :`過去出現 <b>${x.n.toLocaleString()}</b> 次。出現後 ${h} 天，股價真的下跌的機率是 <b>${pct(x.win,0)}</b>；隨便挑一天是 <b>${pct(base,0)}</b>。`;
+function plain(t,h,tf='D'){
+  const j=judge(t,h,tf);if(!j)return'';const {s,x,base}=j,u=TFC[tf].unit;
+  return s.bull?`過去出現 <b>${x.n.toLocaleString()}</b> 次。出現後買進、放 ${h} ${u}，扣掉手續費和稅還有賺的機率是 <b>${pct(x.win,0)}</b>；隨便挑一${u==='天'?'天':'週'}買是 <b>${pct(base,0)}</b>。`
+    :`過去出現 <b>${x.n.toLocaleString()}</b> 次。出現後 ${h} ${u}，股價真的下跌的機率是 <b>${pct(x.win,0)}</b>；隨便挑一${u==='天'?'天':'週'}是 <b>${pct(base,0)}</b>。`;
 }
 function cmpBars(a,b,la,lb){
   return`<div class="cmp"><div><span>${la}</span><i style="width:${(a*100).toFixed(1)}%" class="a"></i><b class="num">${pct(a,0)}</b></div><div><span>${lb}</span><i style="width:${(b*100).toFixed(1)}%" class="b"></i><b class="num">${pct(b,0)}</b></div></div>`;
 }
 const SIG_TIP={'W底':'股價跌兩次都在差不多的位置止跌，像英文字母 W，之後突破中間的高點','頭肩底':'三個低點、中間最低，像倒過來的人頭和肩膀，之後突破頸線','RSI 底背離':'股價創新低，但跌勢的力道（RSI 指標）沒有創新低，代表賣壓變弱','KD 低檔黃金交叉':'KD 指標在 20 以下由下往上交叉，常被當成短線止跌','M頭':'股價漲兩次都在差不多的位置過不去，像英文字母 M，之後跌破中間的低點','頭肩頂':'三個高點、中間最高，之後跌破頸線','RSI 頂背離':'股價創新高，但漲勢的力道（RSI 指標）沒有創新高，代表買盤變弱','KD 高檔死亡交叉':'KD 指標在 80 以上由上往下交叉，常被當成短線過熱'};
-function statRows(t){
-  const j=judge(t,20);if(!j)return'';const {s,x,base}=j;
-  let tb=`<table><thead><tr><th>放幾天</th><th>次數</th><th>${s.bull?'有賺':'有跌'}的機率</th><th>隨便買</th><th>差幾個百分點</th><th>平均漲跌</th></tr></thead><tbody>`+
-  H.map(h=>{const x=s.s[h],b=s.bull?D.baseline[h].up:D.baseline[h].down;if(!x||!x.n)return'';const ed=x.win-b;
-    return`<tr><td>${h} 天</td><td class="num">${x.n}</td><td class="num">${pct(x.win)}</td><td class="num mut">${pct(b)}</td><td class="num">${(ed>=0?'+':'')+(ed*100).toFixed(1)}</td><td class="num ${cls(x.avg)}">${spct(x.avg)}</td></tr>`}).join('')+'</tbody></table>';
-  return`<p style="font-size:13px">${plain(t,20)}</p>${cmpBars(x.win,base,'出現這個訊號','隨便挑一天')}<details class="more"><summary>看詳細數字（5／10／20／60 天）</summary>${tb}</details>`;
+function statRows(t,tf='D'){
+  if(tf==='M')return`<p class="small">月 K 的型態太少（12 年只有一百多根月 K），統計不可信，所以只標在圖上給你參考，不提供勝率。</p>`;
+  const C=TFC[tf],j=judge(t,C.main,tf);if(!j)return'<p class="small">這個訊號的樣本不夠，沒有統計。</p>';const {s,x,base,BL}=j;
+  let tb=`<table><thead><tr><th>放多久</th><th>次數</th><th>${s.bull?'有賺':'有跌'}的機率</th><th>隨便買</th><th>差幾個百分點</th><th>平均漲跌</th></tr></thead><tbody>`+
+  C.hs().map(h=>{const x=s.s[h],b=s.bull?BL[h].up:BL[h].down;if(!x||!x.n)return'';const ed=x.win-b;
+    return`<tr><td>${h} ${C.unit}</td><td class="num">${x.n}</td><td class="num">${pct(x.win)}</td><td class="num mut">${pct(b)}</td><td class="num">${(ed>=0?'+':'')+(ed*100).toFixed(1)}</td><td class="num ${cls(x.avg)}">${spct(x.avg)}</td></tr>`}).join('')+'</tbody></table>';
+  return`<p style="font-size:13px">${plain(t,C.main,tf)}</p>${cmpBars(x.win,base,'出現這個訊號','隨便挑一'+(tf==='W'?'週':'天'))}<details class="more"><summary>看詳細數字（${C.hs().join('／')} ${C.unit}）</summary>${tb}</details>`;
 }
-function verdict(t,h=20){
-  const s=D.stats[t];if(!s)return'';const x=s.s[h];if(!x||!x.n)return'';
-  const b=s.bull?D.baseline[h].up:D.baseline[h].down,ed=x.win-b;
+function verdict(t,tf='D'){
+  const C=TFC[tf],j=judge(t,C.main,tf);if(!j)return'';const {x,ed}=j;
   let c='meh',msg;
   if(!x.enough){c='bad';msg=`樣本只有 ${x.n} 次（門檻 ${D.min_n}），統計還不可信。`}
-  else if(!x.stable){c='bad';msg=`前後兩段時間結果不一致（2014–2020 年 ${pct(x.win_a)}，2021 年後 ${pct(x.win_b)}），這個訊號不穩定，不建議單獨依賴。`}
-  else if(ed>=0.03){c='good';msg=`${h} 天後的成功率比隨便哪天進場高 ${pp(ed)}，而且前後兩段時間都成立，有參考價值。`}
-  else msg=`${h} 天後的成功率只比隨便哪天進場${ed>=0?'高':'低'} ${Math.abs(ed*100).toFixed(1)} 個百分點，跟隨機差不多，不能單獨當作進出場依據。`;
+  else if(!x.stable){c='bad';msg=`2014–2020 年和 2021 年以後的結果差很多（${pct(x.win_a,0)} 和 ${pct(x.win_b,0)}），這個訊號不穩定，不要單獨依賴。`}
+  else if(ed>=0.03){c='good';msg=`比隨便買高 ${(ed*100).toFixed(1)} 個百分點，而且前後兩段時間都成立，有參考價值。`}
+  else msg=`只比隨便買${ed>=0?'高':'低'} ${Math.abs(ed*100).toFixed(1)} 個百分點，跟隨便買差不多，不能單獨當作買賣依據。`;
   return`<div class="verdict ${c}">${esc(msg)}</div>`;
 }
 function candleSVG(o,h,l,c){
@@ -408,34 +429,33 @@ function candleSVG(o,h,l,c){
   return`<svg width="30" height="60" viewBox="0 0 30 60" aria-hidden="true"><line x1="15" x2="15" y1="${y(h)}" y2="${y(l)}" stroke="${col}" stroke-width="2"/><rect x="7" width="16" y="${Math.min(y(o),y(c))}" height="${Math.max(2,Math.abs(y(o)-y(c)))}" fill="${col}"/></svg>`;
 }
 function paneAna(){
-  const S=D.stocks[st.sid],s=S.series,n=s.d.length-1,cd=S.candle;
-  let h='';
+  const S=D.stocks[st.sid],s=S.series,n=s.d.length-1,cd=S.candle,tf=st.tf,C=TFC[tf],T=tfEvents(tf);
+  let h=`<p class="small" style="margin:-4px 0 8px">目前看的是 <b>${C.name}</b>的型態，可以在圖表下方切換日 K／週 K／月 K。</p>`;
   if(S.thin)return`<div class="card"><h3>資料還太短</h3><p class="small">${esc(S.note)}</p></div>`;
-  // 今日 K 棒
-  const cst=D.candle_stats[cd.type]&&D.candle_stats[cd.type][cd.zone],x=cst&&cst['20'],b=D.baseline['20'].up;
-  h+=`<div class="card"><h3>最新一根 K 棒</h3><div style="display:flex;gap:12px;align-items:center">${candleSVG(s.o[n],s.h[n],s.l[n],s.c[n])}<div><b>${esc(cd.type)}</b>，位在近 60 天的<b>${esc(cd.zone)}</b><div class="small num">${esc(cd.date)}</div></div></div>`+
-    (x&&x.n?`<p class="small" style="margin-top:8px">全體 ${D.universe} 檔、${x.n} 次同樣位置的同樣 K 棒，20 天後扣成本賺錢的比例 <b class="num">${pct(x.win)}</b>，隨便哪天進場是 <span class="num">${pct(b)}</span>（${pp(x.win-b)}）。單根 K 棒的參考價值通常很低，要搭配型態看。</p>`:'')+`</div>`;
-  // 選取的訊號
-  const e=st.sel;
-  if(!e)h+=`<div class="card"><h3>近 20 個交易日沒有型態或背離訊號</h3><p class="small">下面的紀錄是過去的訊號，點了會跳到當時的位置，用來看系統過去判斷得準不準。</p></div>`;
+  if(tf==='D'&&cd){
+    const cst=D.candle_stats[cd.type]&&D.candle_stats[cd.type][cd.zone],x=cst&&cst['20'],b=D.baseline['20'].up;
+    h+=`<div class="card"><h3>最新一根 K 棒</h3><div style="display:flex;gap:12px;align-items:center">${candleSVG(s.o[n],s.h[n],s.l[n],s.c[n])}<div><b>${esc(cd.type)}</b>，位在近 60 天的<b>${esc(cd.zone)}</b><div class="small num">${esc(cd.date)}</div></div></div>`+
+      (x&&x.n?`<p class="small" style="margin-top:8px">過去 ${x.n.toLocaleString()} 次在同樣位置出現同樣的 K 棒，20 天後有賺的機率 <b class="num">${pct(x.win,0)}</b>，隨便挑一天買是 <span class="num">${pct(b,0)}</span>。單根 K 棒參考價值很低，要搭配型態看。</p>`:'')+`</div>`;
+  }
+  const e=st.sel&&st.sel.tf===tf?st.sel:null;
+  if(!e)h+=`<div class="card"><h3>近 ${C.recent} ${C.span}沒有型態或背離訊號</h3><p class="small">下面的紀錄是過去的訊號，點了會跳到當時的位置，用來看系統過去判斷得準不準。</p></div>`;
   if(e){
     const t=baseT(e.type),forming=/成形中/.test(e.type),ok=success(e);
-    h+=`<div class="card"><h3>${esc(e.type)} <span class="badge ${e.bull?'up':'dn'}">${e.bull?'偏多':'偏空'}</span></h3>`+
+    h+=`<div class="card"><h3>${esc(e.type)} <span class="badge ${e.bull?'up':'dn'}">${e.bull?'偏多':'偏空'}</span> <span class="small">${C.name}</span></h3>`+
       `<div class="small">${forming?'目前還沒確認':'判斷日 <span class="num">'+esc(e.date)+'</span>（圖上藍色直線，線右邊是當時不知道的未來）'}</div>`+
       `<ul class="conds">${e.conds.map((c,k)=>`<li><span class="${c.ok?'ok':'no'}">${c.ok?'✓':'✗'}</span><span>${'①②③④'[k]} ${esc(c.name)}</span></li>`).join('')}</ul>`+
       (e.note?`<p class="small"><b>${esc(e.note)}</b></p>`:'')+
-      (!forming&&e.fwd?`<h4>事後結果（從判斷日收盤算）</h4><table><thead><tr>${H.map(h=>`<th>${h} 天後</th>`).join('')}</tr></thead><tbody><tr>${H.map(h=>`<td class="num ${cls(e.fwd[h])}">${e.fwd[h]==null?'未到期':spct(e.fwd[h])}</td>`).join('')}</tr></tbody></table>`+
-        `<p class="small">20 天結果：${ok==null?'還沒到期':ok?'<b class="up">成功</b>':'<b class="dn">失敗</b>'}${e.fwd.mae!=null?`；之後 20 天內最大逆向 <span class="num">${spct(e.bull?e.fwd.mae:-e.fwd.mfe)}</span>`:''}</p>`:'')+
-      `<h4>這個訊號在台股的歷史表現（${D.universe} 檔，${D.stats[t]?D.stats[t].s['20'].n:0} 次）</h4>${statRows(t)}${verdict(t)}</div>`;
+      (!forming&&e.fwd?`<h4>事後結果（從判斷那根 K 棒的收盤算）</h4><table><thead><tr>${C.hs().map(h=>`<th>${h} ${C.unit}後</th>`).join('')}</tr></thead><tbody><tr>${C.hs().map(h=>`<td class="num ${cls(e.fwd[h])}">${e.fwd[h]==null?'未到期':spct(e.fwd[h])}</td>`).join('')}</tr></tbody></table>`+
+        `<p class="small">${C.main} ${C.unit}的結果：${ok==null?'還沒到期':ok?'<b class="up">照預期走</b>':'<b class="dn">沒有照預期走</b>'}</p>`:'')+
+      `<h4>這個訊號在台股過去的表現（${C.name}）</h4>${statRows(t,tf)}${verdict(t,tf)}</div>`;
   }
-  // 案例牆
   const ev=[...visibleEvents()].sort((x,y)=>y.i-x.i);
-  const tSel=e?baseT(e.type):null,same=tSel?S.events.filter(x=>x.type===tSel):[];
-  const w=same.filter(x=>success(x)===true).length,l=same.filter(x=>success(x)===false).length;
-  h+=`<div class="card"><h3>${esc(S.name)} 的訊號紀錄</h3>`+(tSel&&same.length?`<p class="small">本股「${esc(tSel)}」：成功 <b class="up">${w}</b> 次、失敗 <b class="dn">${l}</b> 次（20 天），成功和失敗都列出來。</p>`:'')+
-    (S.forming.length?`<ul class="cases">${S.forming.map((f,k)=>`<li><button data-form="${k}" aria-current="${st.sel===f}"><span class="dot" style="background:var(--warn)"></span><span>${esc(f.type)}</span><span class="small">觀察中</span><span></span></button></li>`).join('')}</ul>`:'')+
-    `<ul class="cases">${ev.slice(0,60).map(x=>{const k=S.events.indexOf(x),o=success(x);return`<li><button data-ev="${k}" aria-current="${st.sel===x}"><span class="dot" style="background:${x.bull?UP:DN}"></span><span>${esc(x.type)} <span class="small num">${esc(x.date)}</span></span><span class="num ${cls(x.fwd&&x.fwd['20'])}">${x.fwd&&x.fwd['20']!=null?spct(x.fwd['20']):'—'}</span><span class="badge ${o==null?'mut':o?'up':'dn'}">${o==null?'進行中':o?'成功':'失敗'}</span></button></li>`}).join('')}</ul>`+
-    (ev.length>60?`<p class="small">只顯示最近 60 筆，共 ${ev.length} 筆。</p>`:'')+(ev.length?'':'<p class="small">目前篩選條件下沒有訊號，可以打開下方的「KD 交叉」。</p>')+`</div>`;
+  const tSel=e?baseT(e.type):null,same=tSel?T.events.filter(x=>x.type===tSel):[];
+  const w=same.filter(x=>success(x)===true).length,l=same.filter(x=>success(x)===false).length,mk=String(C.main);
+  h+=`<div class="card"><h3>${esc(S.name)} 的${C.name}訊號紀錄</h3>`+(tSel&&same.length?`<p class="small">這檔的「${esc(tSel)}」：照預期走 <b class="up">${w}</b> 次、沒照預期 <b class="dn">${l}</b> 次（看 ${C.main} ${C.unit}後），好的壞的都列出來。</p>`:'')+
+    (T.forming.length?`<ul class="cases">${T.forming.map((f,k)=>`<li><button data-form="${k}" aria-current="${st.sel===f}"><span class="dot" style="background:var(--warn)"></span><span>${esc(f.type)}</span><span class="small">觀察中</span><span></span></button></li>`).join('')}</ul>`:'')+
+    `<ul class="cases">${ev.slice(0,60).map(x=>{const k=T.events.indexOf(x),o=success(x),r=x.fwd&&x.fwd[mk];return`<li><button data-ev="${k}" aria-current="${st.sel===x}"><span class="dot" style="background:${x.bull?UP:DN}"></span><span>${esc(x.type)} <span class="small num">${esc(x.date)}</span></span><span class="num ${cls(r)}">${r!=null?spct(r):'—'}</span><span class="badge ${o==null?'mut':o?'up':'dn'}">${o==null?'進行中':o?'照預期':'沒照預期'}</span></button></li>`}).join('')}</ul>`+
+    (ev.length>60?`<p class="small">只顯示最近 60 筆，共 ${ev.length} 筆。</p>`:'')+(ev.length?'':`<p class="small">這個週期在圖上的範圍內沒有訊號${st.f.kd?'':'，可以打開下方的「KD 交叉」'}。</p>`)+`</div>`;
   return h;
 }
 
@@ -474,43 +494,101 @@ function drawRiver(){
 }
 
 /* ---------- 右側：模擬交易 ---------- */
-let store={positions:[],history:[]},saveFn=null,storeNote='紀錄存在這台裝置的瀏覽器，手機和電腦各自分開';
-const FEE=0.001425,TAX=0.003,fee=a=>Math.max(20,Math.round(a*FEE));
+let store={orders:[],positions:[],history:[]},saveFn=null,storeNote='紀錄存在這台裝置的瀏覽器，手機和電腦各自分開';
+const FEE=0.001425,TAX=0.003,BORROW=0.0008,fee=a=>Math.max(20,Math.round(a*FEE));
+let simForm={side:'long',type:'close'};
 function lastPx(sid){return D.ov[sid].price}
-function suggestStop(){
-  const S=D.stocks[st.sid],px=lastPx(st.sid),r=S.series.rc,c=S.series.c,n=c.length;
-  const lows=S.pivots.filter(p=>p[2]==='L'&&p[1]*r[n-1]/c[n-1]<px);
-  const raw=lows.length?lows[lows.length-1][1]*r[n-1]/c[n-1]:px*0.92;
-  return Math.round(raw*100)/100;
+const nameOf=sid=>D.ov[sid]?D.ov[sid].name:sid;
+const qtyTxt=q=>lots(q);
+function entryCost(side,px,q){const a=px*q;return side==='long'?a+fee(a):a-fee(a)-Math.round(a*TAX)-Math.round(a*BORROW)}
+function exitValue(side,px,q){const a=px*q;return side==='long'?a-fee(a)-Math.round(a*TAX):a+fee(a)}
+function pnl(p,px){return p.side==='long'?exitValue('long',px,p.q)-p.cost:p.cost-exitValue('short',px,p.q)}
+function suggestStop(side){
+  const S=D.stocks[st.sid],px=lastPx(st.sid),r=S.series.rc,c=S.series.c,n=c.length,f=r[n-1]/c[n-1];
+  if(side==='short'){const hs=S.pivots.filter(p=>p[2]==='H'&&p[1]*f>px);return Math.round((hs.length?hs[hs.length-1][1]*f:px*1.08)*100)/100}
+  const lows=S.pivots.filter(p=>p[2]==='L'&&p[1]*f<px);return Math.round((lows.length?lows[lows.length-1][1]*f:px*0.92)*100)/100;
+}
+/* 每天收盤後自動檢查：限價單有沒有成交、持倉有沒有碰到停損停利（同一天兩個都碰到，保守算停損） */
+async function processSim(){
+  const sids=[...new Set([...store.orders,...store.positions].map(x=>x.sid))].filter(s=>D.ov[s]&&!D.ov[s].pending);
+  let changed=false;
+  for(const sid of sids){
+    let S;try{S=await loadStock(sid)}catch(e){continue}
+    const s=S.series;
+    for(const o of [...store.orders]){
+      if(o.sid!==sid)continue;
+      let k=0;
+      for(let i=0;i<s.d.length;i++){
+        if(s.d[i]<=o.date)continue;k++;
+        const op=s.rc[i]===s.c[i]?s.o[i]:s.o[i]*s.rc[i]/s.c[i],hi=s.h[i]*s.rc[i]/s.c[i],lo=s.l[i]*s.rc[i]/s.c[i];
+        const hit=o.side==='long'?lo<=o.limit:hi>=o.limit;
+        if(hit){const px=Math.round((o.side==='long'?Math.min(op,o.limit):Math.max(op,o.limit))*100)/100;
+          store.orders.splice(store.orders.indexOf(o),1);
+          store.positions.push({sid,side:o.side,q:o.q,px,cost:entryCost(o.side,px,o.q),sl:o.sl,tp:o.tp,d1:s.d[i],chk:s.d[i],via:'限價成交'});changed=true;break}
+        if(k>=20){store.orders.splice(store.orders.indexOf(o),1);store.history.push({sid,side:o.side,q:o.q,pl:0,d1:o.date,d2:s.d[i],why:'限價單 20 天沒成交，自動取消',cancel:true});changed=true;break}
+      }
+    }
+    for(const p of [...store.positions]){
+      if(p.sid!==sid)continue;
+      for(let i=0;i<s.d.length;i++){
+        if(s.d[i]<=(p.chk||p.d1))continue;
+        const f=s.rc[i]/s.c[i],op=s.o[i]*f,hi=s.h[i]*f,lo=s.l[i]*f;let x=null,why='';
+        if(p.side==='long'){if(op<=p.sl){x=op;why='開盤就跌破停損'}else if(lo<=p.sl){x=p.sl;why='碰到停損'}else if(op>=p.tp){x=op;why='開盤就超過停利'}else if(hi>=p.tp){x=p.tp;why='碰到停利'}}
+        else{if(op>=p.sl){x=op;why='開盤就漲過停損'}else if(hi>=p.sl){x=p.sl;why='碰到停損'}else if(op<=p.tp){x=op;why='開盤就低於停利'}else if(lo<=p.tp){x=p.tp;why='碰到停利'}}
+        p.chk=s.d[i];
+        if(x!=null){x=Math.round(x*100)/100;store.positions.splice(store.positions.indexOf(p),1);
+          store.history.push({sid,side:p.side,q:p.q,px1:p.px,px2:x,pl:pnl(p,x),d1:p.d1,d2:s.d[i],why});changed=true;break}
+        changed=true;
+      }
+    }
+  }
+  if(changed){await persist();if(st.view==='chart'&&st.tab==='sim')renderPane()}
+}
+function perf(){
+  const h=store.history.filter(x=>!x.cancel),n=h.length,w=h.filter(x=>x.pl>0).length,tot=h.reduce((a,x)=>a+x.pl,0);
+  const worst=n?Math.min(...h.map(x=>x.pl)):0,unr=store.positions.reduce((a,p)=>a+pnl(p,lastPx(p.sid)),0);
+  return{n,w,tot,worst,unr,avg:n?tot/n:0};
 }
 function paneSim(){
-  if(D.ov[st.sid].index)return`<div class="card"><h3>指數不能直接買賣</h3><p class="small">想模擬投資大盤，可以選 0050 或 006208。</p></div>`+'';
-  const S=D.stocks[st.sid],px=lastPx(st.sid),sl=suggestStop(),tp=Math.round((px+2*(px-sl))*100)/100;
-  const pos=store.positions.map((p,k)=>{const cur=lastPx(p.sid),amt=cur*p.lots*1000,pl=amt-fee(amt)-Math.round(amt*TAX)-p.cost,flag=cur<=p.sl?'<span class="badge dn">已跌破停損</span>':cur>=p.tp?'<span class="badge up">已達停利</span>':'';
-    return`<tr><td>${esc(D.ov[p.sid]?D.ov[p.sid].name:p.sid)}<div class="small num">${p.lots} 張 @ ${nf(p.px)}</div>${flag}</td><td class="num">${nf(cur)}</td><td class="num ${cls(pl)}">${pl>=0?'+':''}${Math.round(pl).toLocaleString()}<div class="small">${spct(pl/p.cost)}</div></td><td><button class="ghost" data-close="${k}">平倉</button></td></tr>`}).join('');
-  const his=store.history.slice(-20).reverse().map(p=>`<tr><td>${esc(D.ov[p.sid]?D.ov[p.sid].name:p.sid)}<div class="small num">${esc(p.d1)} → ${esc(p.d2)}</div></td><td class="num">${p.lots} 張</td><td class="num ${cls(p.pl)}">${p.pl>=0?'+':''}${Math.round(p.pl).toLocaleString()}</td></tr>`).join('');
-  return`<div class="card"><h3>模擬買進 ${esc(S.name)} <span class="badge mut">模擬，不是真的下單</span></h3>
-  <p class="small">以最新收盤價 <b class="num">${nf(px)}</b>（${esc(D.generated)}）成交，費用照手續費 0.1425%（最低 20 元）、證交稅 0.3% 估算。</p>
-  <label class="f">數量（張）<span class="stepper"><button data-step="-1" aria-label="減少">−</button><input id="lots" type="number" min="1" value="1" inputmode="numeric"><button data-step="1" aria-label="增加">+</button></span></label>
-  <div class="calc" style="margin-top:8px"><label class="f">停損價<input id="sl" type="number" step="0.01" value="${sl}"></label><label class="f">停利價<input id="tp" type="number" step="0.01" value="${tp}"></label></div>
-  <p class="small">建議停損取最近一個轉折低點；停利預設為風險的 2 倍。</p>
-  <p id="simsum" class="small"></p>
-  <button class="big" id="buy">買進（模擬）</button></div>
-  <div class="card"><h3>持倉 <span class="small">${store.positions.length} 筆</span></h3>${pos?`<table><thead><tr><th>股票</th><th>現價</th><th>未實現損益</th><th></th></tr></thead><tbody>${pos}</tbody></table>`:'<p class="small">還沒有模擬持倉。</p>'}</div>
-  <div class="card"><h3>已平倉</h3>${his?`<table><tbody>${his}</tbody></table>`:'<p class="small">還沒有紀錄。</p>'}<p class="small" id="snote">${esc(storeNote)}</p></div>`;
+  const o0=D.ov[st.sid];
+  const P=perf();
+  let h=`<div class="card"><h3>我的模擬績效</h3><dl class="kv"><dt>已結束的交易</dt><dd class="num">${P.n} 筆${P.n?`（賺 ${P.w}、賠 ${P.n-P.w}）`:''}</dd><dt>勝率</dt><dd class="num">${P.n?pct(P.w/P.n,0):'—'}</dd><dt>已實現損益</dt><dd class="num ${cls(P.tot)}">${P.tot>=0?'+':''}${money(P.tot)} 元</dd><dt>平均每筆</dt><dd class="num ${cls(P.avg)}">${P.n?(P.avg>=0?'+':'')+money(P.avg)+' 元':'—'}</dd><dt>單筆最多虧</dt><dd class="num ${cls(P.worst)}">${P.n?money(P.worst)+' 元':'—'}</dd><dt>持倉未實現</dt><dd class="num ${cls(P.unr)}">${P.unr>=0?'+':''}${money(P.unr)} 元</dd></dl><p class="small">每天收盤後，系統會用當天的最高價和最低價檢查：限價單有沒有成交、持倉有沒有碰到停損或停利，碰到就自動平倉。</p></div>`;
+  if(o0.index)h+=`<div class="card"><h3>指數不能直接買賣</h3><p class="small">想模擬投資大盤，可以選 0050 或 006208。</p></div>`;
+  else if(!D.stocks[st.sid].thin){
+    const px=lastPx(st.sid),side=simForm.side,sl=suggestStop(side),tp=Math.round((side==='long'?px+2*(px-sl):px-2*(sl-px))*100)/100;
+    h+=`<div class="card"><h3>模擬下單：${esc(o0.name)} <span class="badge mut">不是真的下單</span></h3>
+    <div class="modes"><button data-side="long" aria-pressed="${side==='long'}">買進（作多）</button><button data-side="short" aria-pressed="${side==='short'}">放空（融券）</button></div>
+    <div class="modes"><button data-otype="close" aria-pressed="${simForm.type==='close'}">用今天收盤價</button><button data-otype="limit" aria-pressed="${simForm.type==='limit'}">限價單</button></div>
+    ${simForm.type==='limit'?`<label class="f">${side==='long'?'跌到多少才買':'漲到多少才空'}<input id="lim" type="number" step="0.01" value="${Math.round((side==='long'?px*0.97:px*1.03)*100)/100}"></label><p class="small">之後 20 個交易日內，盤中碰到這個價格就成交；沒碰到會自動取消。</p>`:`<p class="small">以最新收盤價 <b class="num">${nf(px)}</b>（${esc(D.generated)}）成交。</p>`}
+    <label class="f">數量（股，1 張 = 1000 股${side==='short'?'；放空只能整張':''}）<span class="stepper"><button data-step="-1000" aria-label="減 1 張">−</button><input id="qty" type="number" min="1" step="${side==='short'?1000:1}" value="1000" inputmode="numeric"><button data-step="1000" aria-label="加 1 張">+</button></span></label>
+    <div class="calc" style="margin-top:8px"><label class="f">停損價<input id="sl" type="number" step="0.01" value="${sl}"></label><label class="f">停利價<input id="tp" type="number" step="0.01" value="${tp}"></label></div>
+    <p class="small">停損預設在最近一個轉折${side==='long'?'低':'高'}點，停利預設為停損距離的 2 倍。費用照手續費 0.1425%（最低 20 元）、證交稅 0.3%${side==='short'?'、借券費約 0.08%':''}估算。</p>
+    <p id="simsum" class="small"></p><button class="big" id="buy" style="${side==='short'?'background:var(--dn)':''}">${simForm.type==='limit'?'送出限價單':side==='long'?'買進':'放空'}（模擬）</button></div>`;
+  }
+  const ord=store.orders.map((o,k)=>`<tr><td style="text-align:left">${esc(nameOf(o.sid))}<div class="small">${o.side==='long'?'限價買':'限價空'} ${qtyTxt(o.q)} @ <span class="num">${nf(o.limit)}</span>，${esc(o.date)} 起 20 天</div></td><td><button class="ghost" data-cancel="${k}">取消</button></td></tr>`).join('');
+  const pos=store.positions.map((p,k)=>{const cur=lastPx(p.sid),pl=pnl(p,cur);
+    return`<tr><td style="text-align:left">${esc(nameOf(p.sid))} <span class="badge ${p.side==='long'?'up':'dn'}">${p.side==='long'?'多':'空'}</span><div class="small">${qtyTxt(p.q)} @ ${nf(p.px)}｜停損 ${nf(p.sl)}／停利 ${nf(p.tp)}</div></td><td class="num">${nf(cur)}</td><td class="num ${cls(pl)}">${pl>=0?'+':''}${money(pl)}<div class="small">${spct(pl/Math.abs(p.cost))}</div></td><td><button class="ghost" data-close="${k}">平倉</button></td></tr>`}).join('');
+  const his=store.history.slice(-30).reverse().map(p=>`<tr><td style="text-align:left">${esc(nameOf(p.sid))} <span class="badge ${p.side==='short'?'dn':'up'}">${p.side==='short'?'空':'多'}</span><div class="small">${esc(p.d1)} → ${esc(p.d2)}｜${esc(p.why||'手動平倉')}</div></td><td class="num ${cls(p.pl)}">${p.cancel?'—':(p.pl>=0?'+':'')+money(p.pl)}</td></tr>`).join('');
+  return h+(ord?`<div class="card"><h3>等待成交的限價單</h3><table><tbody>${ord}</tbody></table></div>`:'')+
+    `<div class="card"><h3>持倉 <span class="small">${store.positions.length} 筆</span></h3>${pos?`<table><thead><tr><th>股票</th><th>現價</th><th>未實現</th><th></th></tr></thead><tbody>${pos}</tbody></table>`:'<p class="small">還沒有模擬持倉。</p>'}</div>`+
+    `<div class="card"><h3>交易紀錄</h3>${his?`<table><tbody>${his}</tbody></table>`:'<p class="small">還沒有紀錄。</p>'}<p class="small" id="snote">${esc(storeNote)}</p></div>`;
 }
 function simSummary(){
-  const px=lastPx(st.sid),lots=Math.max(1,+$('#lots').value||1),amt=px*lots*1000,sl=+$('#sl').value,tp=+$('#tp').value;
-  const risk=(px-sl)*lots*1000,rew=(tp-px)*lots*1000;
-  $('#simsum').innerHTML=`金額 <b class="num">${Math.round(amt).toLocaleString()}</b> 元＋手續費 <span class="num">${fee(amt)}</span> 元。跌到停損約虧 <b class="num dn">${Math.round(risk).toLocaleString()}</b> 元，到停利約賺 <b class="num up">${Math.round(rew).toLocaleString()}</b> 元。`;
-  $('#buy').disabled=!(sl<px&&tp>px);
+  const sum=$('#simsum');if(!sum)return;
+  const side=simForm.side,px=simForm.type==='limit'?(+$('#lim').value||0):lastPx(st.sid);
+  let q=Math.max(1,Math.floor(+$('#qty').value||0));if(side==='short')q=Math.max(1000,Math.floor(q/1000)*1000);
+  const sl=+$('#sl').value,tp=+$('#tp').value,amt=px*q;
+  const risk=Math.abs(px-sl)*q,rew=Math.abs(tp-px)*q;
+  sum.innerHTML=`約 <b class="num">${money(amt)}</b> 元。碰到停損約虧 <b class="num dn">${money(risk)}</b> 元，碰到停利約賺 <b class="num up">${money(rew)}</b> 元（未扣費用）。`;
+  const ok=side==='long'?(sl<px&&tp>px):(sl>px&&tp<px);
+  $('#buy').disabled=!(ok&&px>0);
 }
 async function persist(){
   try{localStorage.setItem('tw-sim',JSON.stringify(store))}catch(e){}
-  if(saveFn){try{await saveFn(store)}catch(e){storeNote='雲端儲存失敗，已暫存在這台瀏覽器';const n=$('#snote');n&&(n.textContent=storeNote)}}
 }
 function initStore(){
-  try{const s=JSON.parse(localStorage.getItem('tw-sim')||'null');if(s&&s.positions)store=s}catch(e){}
+  try{const s=JSON.parse(localStorage.getItem('tw-sim')||'null');
+    if(s&&s.positions){store={orders:s.orders||[],positions:s.positions.map(p=>p.side?p:{sid:p.sid,side:'long',q:(p.lots||1)*1000,px:p.px,cost:p.cost,sl:p.sl,tp:p.tp,d1:p.d1}),history:(s.history||[]).map(x=>x.q?x:{...x,side:'long',q:(x.lots||1)*1000})}}}catch(e){}
 }
 
 /* ---------- 交易計畫 ---------- */
@@ -628,32 +706,109 @@ function renderPane(){
   if(st.tab==='sim')simSummary();
 }
 
+/* ---------- 頁面：持股健檢 ---------- */
+let holds={items:[],cash:0};
+function loadHolds(){try{const h=JSON.parse(localStorage.getItem('tw-hold')||'null');if(h&&h.items)holds=h}catch(e){}}
+function saveHolds(){try{localStorage.setItem('tw-hold',JSON.stringify(holds))}catch(e){}}
+function sma1(a,n){if(a.length<n)return null;let s=0;for(let i=a.length-n;i<a.length;i++)s+=a[i];return s/n}
+function atr14(S){const s=S.series,n=s.c.length;let t=0;for(let i=n-14;i<n;i++)t+=Math.max(s.h[i]-s.l[i],Math.abs(s.h[i]-s.c[i-1]),Math.abs(s.l[i]-s.c[i-1]));return t/14}
+/* 過去 3 年，任何一天之後 days 天內「最高收盤」比當天高 need 以上的比例 */
+function recoverProb(S,need,days){const c=S.series.c,n=c.length;let k=0,m=0;for(let i=0;i+days<n;i++){m++;let mx=-1;for(let j=i+1;j<=i+days;j++)if(c[j]>mx)mx=c[j];if(mx/c[i]-1>=need)k++}return m?k/m:null}
+function holdCard(it,S){
+  const o=D.ov[it.sid],px=o.price,q=it.q,cost=it.cost*q,mv=px*q,net=mv-fee(mv)-Math.round(mv*TAX),pl=net-cost-fee(cost),plp=pl/cost;
+  const c=S.series.c,ma20=sma1(c,20),ma60=sma1(c,60),ma200=sma1(c,200),atr=atr14(S),sp=S.short,lp=S.long;
+  const sit=plp<=-0.03?'loss':plp>=0.03?'gain':'flat';
+  const tech=[ma20&&['月線（20 日）',ma20],ma60&&['季線（60 日）',ma60],ma200&&['年線（200 日）',ma200]].filter(Boolean).map(([n,v])=>`<li>${px>=v?'▲ 站在':'▼ 跌破'}${n} <span class="num">${nf(v)}</span></li>`).join('');
+  const sdir=sp?sp.dir:0,lst=lp?lp.status:0;
+  const lows=S.pivots.filter(p=>p[2]==='L'&&p[1]<px).map(p=>p[1]);
+  const support=Math.round(Math.max(lows.length?lows[lows.length-1]:0,px-3*atr,px*0.85)*100)/100;
+  let h=`<div class="card hold"><div class="sh"><h3>${esc(o.name)} <span class="mut">${it.sid}</span></h3><button class="ghost" data-hdel="${it.sid}">移除</button></div>
+    <dl class="kv"><dt>持有</dt><dd class="num">${lots(q)}，成本 ${nf(it.cost)}</dd><dt>現價</dt><dd class="num">${nf(px)}（${esc(D.generated)}）</dd><dt>帳上損益（扣賣出費用）</dt><dd class="num ${cls(pl)}"><b>${pl>=0?'+':''}${money(pl)} 元（${spct(plp)}）</b></dd></dl>
+    <p><span class="vd ${sit==='loss'?'s':sit==='gain'?'l':'n'}">${sit==='loss'?'目前套牢':sit==='gain'?'目前有賺':'接近成本'}</span>　短線 ${vd('short',sdir)}　長期 ${vd('long',lst)}</p>
+    <ul class="small" style="padding-left:18px;margin:6px 0">${tech}</ul>`;
+  if(sit==='loss'){
+    const need=it.cost/px-1,p60=recoverProb(S,need,60),p250=recoverProb(S,need,Math.min(250,c.length-30));
+    const extraLoss=(px-support)*q;
+    const weak=sdir<0&&lst<0,okLong=lst>=0;
+    h+=`<h4>套牢怎麼辦</h4><p>要回到成本，股價得再漲 <b class="num">${pct(need)}</b>。這檔過去 3 年，任何一天之後 60 個交易日內漲到這個幅度的機率是 <b class="num">${p60==null?'—':pct(p60,0)}</b>${p250!=null?`，一年內是 <b class="num">${pct(p250,0)}</b>`:''}。</p>
+    <div class="opts">
+      <div><b>A. 停損出場</b><p class="small">現在賣掉，實際虧 <span class="num dn">${money(-pl)}</span> 元，把錢移到更好的機會。${weak?'<b>短線和長期都偏弱，照規則這是優先考慮的做法。</b>':''}</p></div>
+      <div><b>B. 續抱，但設停損線</b><p class="small">收盤跌破 <b class="num">${nf(support)}</b> 就賣（最近的轉折低點，最多再跌 15%）。從現在算，最多再虧約 <span class="num dn">${money(extraLoss)}</span> 元。${okLong?'<b>長期條件還可以，這是比較合理的做法。</b>':''}</p></div>
+      <div><b>C. 攤平（加碼降低均價）</b><p class="small">${sdir<0||lst<0?'<b>現在趨勢偏弱，不建議攤平</b>：越攤越平的風險很高。':(holds.cash>0?`用可用資金 ${money(holds.cash)} 元的一半，可以再買 ${lots(Math.floor(holds.cash/2/px))}，均價會降到 <b class="num">${nf((it.cost*q+Math.floor(holds.cash/2/px)*px)/(q+Math.floor(holds.cash/2/px)))}</b>。攤平後同樣要守停損線 ${nf(support)}。`:'你沒有填可用資金。<b>沒有多餘的錢時，不要借錢或用融資攤平</b>，用 B 的停損線控制風險就好。')}</p></div>
+    </div>`;
+  }else if(sit==='gain'){
+    const hi20=Math.max(...c.slice(-20)),trail=Math.round(Math.max(it.cost*1.01,hi20-2*atr)*100)/100,keep=(trail-it.cost)*q;
+    const tgt=sp&&sp.dir>0?sp.target:(lp&&lp.trim_price&&lp.trim_price>px?lp.trim_price:null);
+    h+=`<h4>有賺怎麼保護</h4><div class="opts">
+      <div><b>移動停利</b><p class="small">收盤跌破 <b class="num">${nf(trail)}</b> 就賣（近 20 天最高點往下 2 倍平均波動，最少保本）。照這條線，至少保住約 <span class="num up">${money(keep)}</span> 元獲利。股價創新高，這條線也跟著往上調。</p></div>
+      <div><b>分批停利</b><p class="small">${tgt?`漲到 <b class="num">${nf(tgt)}</b> 先賣三分之一（${sp&&sp.dir>0?'短線計畫的停利價':'估值到近 5 年第 90 百分位'}），剩下的用移動停利。`:'目前沒有明確的目標價，用移動停利就好。'}${sdir<0?'<b>短線已經轉弱，可以考慮先賣一部分落袋。</b>':''}</p></div>
+    </div>`;
+  }else{
+    h+=`<h4>接近成本</h4><p class="small">先設好停損線：收盤跌破 <b class="num">${nf(support)}</b> 就賣，最多虧約 <span class="num dn">${money((it.cost-support)*q)}</span> 元。${sdir>0?'短線偏多，可以續抱。':sdir<0?'短線偏空，要特別注意停損線。':''}</p>`;
+  }
+  return h+`<p class="small" style="margin-top:8px"><a href="#" data-gochart="${it.sid}">看 ${esc(o.name)} 的 K 線和交易計畫 →</a></p></div>`;
+}
+async function pageHold(){
+  const el=$('#p-hold');
+  const opts=D.order.filter(s=>!D.ov[s].index&&!D.ov[s].pending).map(s=>`<option value="${s} ${esc(D.ov[s].name)}">`).join('');
+  let tot=0,mv=0;const grp={};
+  holds.items.forEach(it=>{const o=D.ov[it.sid];if(!o)return;tot+=it.cost*it.q;const v=o.price*it.q;mv+=v;grp[o.group]=(grp[o.group]||0)+v});
+  const conc=Object.entries(grp).sort((a,b)=>b[1]-a[1]);
+  el.innerHTML=`<h2>持股健檢</h2><p class="lead">輸入你真正持有的股票和成本，系統依目前的價格和趨勢，幫你整理套牢、有賺、接近成本三種情況各自可以怎麼做。資料只存在這台裝置的瀏覽器。</p>
+  <div class="card" style="max-width:760px"><h3>新增持股</h3><div class="hform"><label class="f">股票<input id="hsid" list="hlist" placeholder="輸入代號或名稱，例如 2330"><datalist id="hlist">${opts}</datalist></label><label class="f">股數（1 張 = 1000 股）<input id="hq" type="number" min="1" inputmode="numeric" placeholder="1000"></label><label class="f">平均成本（每股）<input id="hc" type="number" step="0.01" placeholder="例如 950"></label><button class="big" id="hadd" style="background:var(--blue);margin:auto 0 0">加入</button></div>
+  <label class="f" style="margin-top:10px;max-width:260px">可用來加碼的資金（元，沒有就填 0）<input id="hcash" type="number" min="0" step="10000" value="${holds.cash||0}"></label><p class="small" id="hmsg"></p></div>
+  ${holds.items.length?`<div class="sumgrid"><div class="card"><h3>總覽</h3><dl class="kv"><dt>總成本</dt><dd class="num">${money(tot)} 元</dd><dt>市值</dt><dd class="num">${money(mv)} 元</dd><dt>帳上損益</dt><dd class="num ${cls(mv-tot)}">${mv-tot>=0?'+':''}${money(mv-tot)} 元（${spct(tot?mv/tot-1:0)}）</dd></dl></div>
+  <div class="card"><h3>集中在哪些族群</h3>${conc.map(([g,v])=>`<div class="cbar"><span>${esc(g)}</span><i style="width:${(v/mv*100).toFixed(0)}%"></i><b class="num">${pct(v/mv,0)}</b></div>`).join('')}${conc.length&&conc[0][1]/mv>0.5?`<div class="verdict bad">超過一半的錢在「${esc(conc[0][0])}」。像黃仁勳事件那樣整個族群一起跌時，你的部位會同時受傷。</div>`:''}</div></div>
+  <div class="holds" id="hcards"><p class="small">計算中…</p></div>`:'<p class="small">還沒有持股。上面輸入第一筆吧。</p>'}
+  <div class="notice">這是照固定規則整理的選項和歷史數據，不是投資建議，怎麼做由你決定。</div>`;
+  if(!holds.items.length)return;
+  const cards=[];
+  for(const it of holds.items){if(!D.ov[it.sid])continue;try{const S=await loadStock(it.sid);cards.push(S.thin?`<div class="card"><h3>${esc(D.ov[it.sid].name)}</h3><p class="small">${esc(S.note)}</p></div>`:holdCard(it,S))}catch(e){cards.push(`<div class="card"><p>${esc(it.sid)} 資料載入失敗</p></div>`)}}
+  const hc=$('#hcards');if(hc)hc.innerHTML=cards.join('');
+}
+$('#p-hold').addEventListener('click',e=>{
+  const g=e.target.closest('[data-gochart]');if(g){e.preventDefault();st.tab='plan';$$('.tabs button').forEach(x=>x.setAttribute('aria-selected',x.dataset.tab==='plan'));setView('chart');scrollTo(0,0);selectStock(g.dataset.gochart);return}
+  const d=e.target.closest('[data-hdel]');if(d){holds.items=holds.items.filter(x=>x.sid!==d.dataset.hdel);saveHolds();pageHold();return}
+  if(e.target.id==='hadd'){
+    const raw=$('#hsid').value.trim(),sid=(raw.split(' ')[0]||'').toUpperCase(),hit=D.ov[sid]?sid:D.order.find(s=>D.ov[s].name===raw);
+    const q=Math.floor(+$('#hq').value||0),c=+$('#hc').value||0;
+    if(!hit||D.ov[hit].index){$('#hmsg').textContent='找不到這檔股票。目前只能選自選股裡的股票；要加別的股票，跟 Claude 說一聲就能加進自選股。';return}
+    if(D.ov[hit].pending){$('#hmsg').textContent='這檔的歷史資料還在補，等補齊後再加。';return}
+    if(q<=0||c<=0){$('#hmsg').textContent='請填股數和平均成本。';return}
+    holds.items=holds.items.filter(x=>x.sid!==hit);holds.items.push({sid:hit,q,cost:c});saveHolds();pageHold();
+  }
+});
+$('#p-hold').addEventListener('change',e=>{if(e.target.id==='hcash'){holds.cash=Math.max(0,+e.target.value||0);saveHolds();pageHold()}});
+
 /* ---------- 頁面：型態統計 ---------- */
-let sh=20;
+let sh=20,stf='D';
 function pageStats(){
-  const types=Object.keys(D.stats);
-  const J=types.map(t=>({t,...judge(t,sh)})).filter(x=>x.s);
+  const C=TFC[stf],types=Object.keys(stf==='W'?D.stats_w:D.stats),one='隨便挑一'+(stf==='W'?'週':'天');
+  const J=types.map(t=>({t,...judge(t,sh,stf)})).filter(x=>x.s);
+  const lo=Math.min(...J.map(x=>x.x.win)),hi=Math.max(...J.map(x=>x.x.win));
   const good=J.filter(x=>x.v[1]==='h'),bull=J.filter(x=>x.s.bull),bear=J.filter(x=>!x.s.bull);
   const best=[...J].filter(x=>x.x.enough&&x.x.stable).sort((a,b)=>b.ed-a.ed)[0];
-  const card=x=>`<div class="sig"><div class="sh"><b>${esc(x.t)}</b><span class="vd ${x.v[1]}">${x.v[0]}</span></div><p class="small">${esc(SIG_TIP[x.t]||'')}</p><p>${plain(x.t,sh)}</p>${cmpBars(x.x.win,x.base,'出現這個訊號','隨便挑一天')}</div>`;
-  const ct=Object.keys(D.candle_stats),zs=['低檔','中段','高檔'],bu=D.baseline[sh].up;
+  const card=x=>`<div class="sig"><div class="sh"><b>${esc(x.t)}</b><span class="vd ${x.v[1]}">${x.v[0]}</span></div><p class="small">${esc(SIG_TIP[x.t]||'')}</p><p>${plain(x.t,sh,stf)}</p>${cmpBars(x.x.win,x.base,'出現這個訊號',one)}</div>`;
+  const ct=stf==='D'?Object.keys(D.candle_stats):[],zs=['低檔','中段','高檔'],bu=stf==='D'?D.baseline[sh].up:0;
   const cells=ct.flatMap(t=>zs.map(z=>{const x=D.candle_stats[t][z]&&D.candle_stats[t][z][sh];return x&&x.n>=D.min_n?{t,z,x,ed:x.win-bu}:null})).filter(Boolean).sort((a,b)=>b.ed-a.ed);
-  const cg=cells.filter(c=>c.ed>=0.03);
+  const cg=cells.filter(c=>c.ed>=0.03);if(stf!=='D')cells.length=0;
   const heat=ct.sort().map(t=>`<tr><td>${esc(t)}</td>${zs.map(z=>{const x=D.candle_stats[t][z]&&D.candle_stats[t][z][sh];if(!x||!x.n)return'<td class="cell mut">—</td>';const ed=x.win-bu,a=Math.min(1,Math.abs(ed)/0.08);
     return`<td class="cell" style="background:${ed>=0?`rgba(229,56,59,${(a*.35).toFixed(2)})`:`rgba(14,159,110,${(a*.35).toFixed(2)})`}"><b class="num">${pct(x.win,0)}</b><br><span class="mut num">${x.n} 次</span></td>`}).join('')}</tr>`).join('');
   $('#p-stats').innerHTML=`<h2>${good.length?`${good.length} 個訊號有參考價值，其他都跟隨便買差不多`:'重點：沒有一個訊號能單獨決定買賣'}</h2>
-  <p class="lead">我們用 ${D.universe} 檔台股、2014 年到現在的資料，檢查每個常見的 K 線訊號出現之後，股票真的照書上說的方向走的機率有多高，再跟「隨便挑一天買」比較。</p>
+  <p class="lead">我們用 ${D.universe} 檔台股、2014 年到現在的資料，檢查每個常見的 K 線訊號出現之後，股票真的照書上說的方向走的機率有多高，再跟「${one}買」比較。</p>
+  <div class="seg" id="stf" style="margin-bottom:12px"><button data-tf="D" aria-pressed="${stf==='D'}">日 K 型態</button><button data-tf="W" aria-pressed="${stf==='W'}">週 K 型態</button></div>
   <div class="sumgrid">
-    <div class="card"><h3>一句話</h3><p>這些訊號出現後，賺錢的機率大多在 <b>45%～54%</b> 之間，<b>跟隨便挑一天買差不到幾個百分點</b>。所以看到訊號不要急著進場，要搭配交易計畫的停損和部位大小。</p></div>
-    <div class="card"><h3>相對比較好的</h3><p>${best?`<b>${esc(best.t)}</b>：比隨便買高 <b>${(best.ed*100).toFixed(1)}</b> 個百分點。${best.v[1]==='h'?'有參考價值。':'但差距還是不大，只能當輔助。'}`:'目前沒有。'}</p></div>
-    <div class="card"><h3>怎麼看這頁</h3><p class="small">50% 左右就像丟銅板。一個訊號要比「隨便挑一天」<b>高 3 個百分點以上</b>，而且 <b>2014–2020 年和 2021 年以後都成立</b>，才算有參考價值。</p></div>
+    <div class="card"><h3>一句話</h3><p>這些訊號出現後，照預期方向走的機率在 <b>${pct(lo,0)}～${pct(hi,0)}</b> 之間，<b>跟${one}買差不到幾個百分點</b>。所以看到訊號不要急著進場，要搭配交易計畫的停損和部位大小。</p></div>
+    <div class="card"><h3>相對比較好的</h3><p>${best?`<b>${esc(best.t)}</b>：比${one}買高 <b>${(best.ed*100).toFixed(1)}</b> 個百分點。${best.v[1]==='h'?'有參考價值。':'但差距還是不大，只能當輔助。'}`:'目前沒有。'}</p></div>
+    <div class="card"><h3>怎麼看這頁</h3><p class="small">50% 左右就像丟銅板。一個訊號要比「${one}」<b>高 3 個百分點以上</b>，而且 <b>2014–2020 年和 2021 年以後都成立</b>，才算有參考價值。</p></div>
   </div>
-  <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px"><span class="small">出現訊號後放幾天：</span><div class="seg" id="sh">${H.map(h=>`<button data-h="${h}" aria-pressed="${h===sh}">${h} 天</button>`).join('')}</div></div>
+  <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px"><span class="small">出現訊號後放多久：</span><div class="seg" id="sh">${C.hs().map(h=>`<button data-h="${h}" aria-pressed="${h===sh}">${h} ${C.unit}</button>`).join('')}</div></div>
   <section><h3>看漲訊號（照理說之後會漲）</h3><div class="sigs">${bull.map(card).join('')}</div></section>
   <section><h3>看跌訊號（照理說之後會跌）</h3><div class="sigs">${bear.map(card).join('')}</div></section>
-  <section><h3>單根 K 棒：也只能當參考</h3>
+  ${stf==='W'?'<p class="small">週 K 型態比日 K 少很多，樣本小的訊號會標「樣本太少」。月 K 型態更少，只標在圖上，不做統計。</p>':''}
+  ${stf==='D'?`<section><h3>單根 K 棒：也只能當參考</h3>
   <p>你給的 16 種 K 棒，分別在低檔、中段、高檔出現，共 ${cells.length} 種情況。${cg.length?`只有 <b>${cg.length}</b> 種比隨便買好 3 個百分點以上，最好的是「${esc(cg[0].z)}出現${esc(cg[0].t)}」（${pct(cg[0].x.win,0)}，隨便買 ${pct(bu,0)}）。`:'<b>沒有一種比隨便買好 3 個百分點以上。</b>'}一般來說，出現在<b>低檔</b>的 K 棒之後稍微容易漲，但差距都很小。</p>
-  <details class="more"><summary>看全部 K 棒的表格</summary><p class="small">格子裡是放 ${sh} 天後扣成本有賺的機率；隨便挑一天是 <b class="num">${pct(bu)}</b>。越紅代表比隨便買越容易漲，越綠越容易跌。低檔是股價在近 60 天區間的下面 20%，高檔是上面 20%。</p><div class="scroll"><table class="heat"><thead><tr><th>K 棒</th>${zs.map(z=>`<th style="text-align:center">${z}</th>`).join('')}</tr></thead><tbody>${heat}</tbody></table></div></details></section>
+  <details class="more"><summary>看全部 K 棒的表格</summary><p class="small">格子裡是放 ${sh} 天後扣成本有賺的機率；隨便挑一天是 <b class="num">${pct(bu)}</b>。越紅代表比隨便買越容易漲，越綠越容易跌。低檔是股價在近 60 天區間的下面 20%，高檔是上面 20%。</p><div class="scroll"><table class="heat"><thead><tr><th>K 棒</th>${zs.map(z=>`<th style="text-align:center">${z}</th>`).join('')}</tr></thead><tbody>${heat}</tbody></table></div></details></section>`:''}
   <details class="more"><summary>給想深入的人：所有訊號的詳細數字</summary><div class="scroll"><table><thead><tr><th>訊號</th><th>次數</th><th>成功率</th><th>隨便挑一天</th><th>差幾個百分點</th><th>平均漲跌</th><th>2014–20／2021 後</th></tr></thead><tbody>${J.map(x=>`<tr><td>${esc(x.t)}</td><td class="num">${x.x.n}</td><td class="num">${pct(x.x.win)}</td><td class="num mut">${pct(x.base)}</td><td class="num">${(x.ed>=0?'+':'')+(x.ed*100).toFixed(1)}</td><td class="num ${cls(x.x.avg)}">${spct(x.x.avg)}</td><td class="num">${pct(x.x.win_a,0)}／${pct(x.x.win_b,0)}</td></tr>`).join('')}</tbody></table></div><p class="small">成功的定義：看漲訊號是扣掉買賣成本（約 ${pct(D.cost_round,2)}）後有賺，看跌訊號是之後股價下跌。樣本少於 ${D.min_n} 次算「樣本太少」；前後兩段時間成功率差超過 10 個百分點算「不一致」。</p></details>`;
 }
 
@@ -678,7 +833,7 @@ function pageHelp(){
   <section><h3>統計怎麼算</h3><ul><li>成功的定義：多方訊號是持有期滿扣掉買賣成本（手續費 0.1425%×2、證交稅 0.3%）後賺錢；空方訊號是之後股價下跌。</li><li>每個訊號都跟「隨便哪天進場」比，差距才是訊號真正的價值。</li><li>樣本少於 30 次不採用；2014–2020 年和 2021 年以後兩段時間的成功率差超過 10 個百分點，就標成不穩定。</li></ul></section>
   <section><h3>交易計畫的兩種模式</h3><ul><li><b>短線（5–20 天）</b>：看三件事。趨勢是收盤在季線（60 日均線）上方，而且季線上彎；動能是收盤在月線上方，而且近 20 天上漲；訊號是近 5 天出現多方型態、背離或 KD 交叉。兩項以上偏多就判斷偏多，偏空反過來，其他是觀望。停損用 ATR（平均每天的波動幅度）的倍數，最寬 15%；停利是停損距離的倍數；另外有最多持有天數。這三個參數用 2014–2020 年的資料挑選，再用 2021 年以後的資料驗證，而且和「隨便哪天照同樣方式進場」比較。</li><li><b>可以買多少</b>：碰到停損時虧的錢 = 本金 × 你設定的 %。停損距離越大，買得越少，所以停損可以放寬，虧損還是控制得住。</li><li><b>長期（分批持有）</b>：看長期趨勢（200 日均線）和估值（本益比或淨值比在近 5 年的百分位；ETF 改看離一年高點的回檔幅度）。把錢分 4 批，依波動決定每跌多少加一批。</li></ul></section>
   <section><h3>估值情境</h3><p>本益比（景氣循環股和金融股用股價淨值比）取近 5 年的歷史區間，乘上近四季 EPS（或每股淨值）和營收成長假設，得到目標價，再加上現金殖利率。這是一個「如果」的算式，不是預測。</p></section>
-  <section><h3>第一版的限制</h3><ul><li>每個交易日晚上 6 點左右自動更新，目前資料到 ${esc(D.generated)} 收盤。</li><li>型態標註和統計目前只做日 K，週 K、月 K 只提供看圖。</li><li>自選股 ${D.order.length} 檔，統計母體 ${D.universe} 檔上市股（不含 ETF），還沒有上櫃股。</li><li>沒有盤中資料，算不出當沖的出場時間。</li><li>模擬交易只能用最新收盤價買進作多。</li></ul></section>
+  <section><h3>第一版的限制</h3><ul><li>每個交易日晚上 6 點左右自動更新，目前資料到 ${esc(D.generated)} 收盤。</li><li>日 K、週 K 都有型態標註和統計；月 K 的型態太少，只標在圖上，不做統計。</li><li>自選股 ${D.order.length} 檔，統計母體 ${D.universe} 檔上市股（不含 ETF），還沒有上櫃股。</li><li>沒有盤中資料，算不出當沖的出場時間。</li><li>模擬交易用每天的收盤資料檢查停損停利和限價單，盤中的實際成交順序無法得知：同一天同時碰到停損和停利時，一律保守算停損。</li><li>持股健檢和模擬交易的紀錄只存在這台裝置的瀏覽器。</li></ul></section>
   <div class="notice">這是個人研究工具，所有數字都是歷史統計，不保證未來表現，也不是投資建議。買賣決定由你自己做。</div>`;
 }
 
@@ -686,6 +841,7 @@ function pageHelp(){
 function setView(v){st.view=v;document.body.className='v-'+v;
   if(v==='chart'&&st.needLatest)requestAnimationFrame(()=>{st.needLatest=false;toLatest()});$$('.rail button').forEach(b=>b.setAttribute('aria-current',b.dataset.view===v));
   if(v==='home')pageHome();
+  if(v==='hold')pageHold();
   if(v==='stats')pageStats();if(v==='data')pageData();if(v==='help')pageHelp();}
 $('.rail').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setView(b.dataset.view)});
 $('#wl').addEventListener('click',e=>{const b=e.target.closest('button[data-sid]');if(b)selectStock(b.dataset.sid)});
@@ -693,25 +849,31 @@ $('#p-home').addEventListener('click',e=>{const b=e.target.closest('button[data-
 $('#q').addEventListener('input',()=>{if(st.view!=='chart')setView('chart');renderWatch()});
 $('#latest').addEventListener('click',toLatest);
 $('#chart').addEventListener('dblclick',toLatest);
-$('#tf').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;st.tf=b.dataset.tf;$$('#tf button').forEach(x=>x.setAttribute('aria-pressed',x===b));drawStock()});
+$('#tf').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;st.tf=b.dataset.tf;$$('#tf button').forEach(x=>x.setAttribute('aria-pressed',x===b));st.sel=null;drawStock();st.sel=defaultSel();drawOverlay();renderPane()});
 $('#ind').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;st.ind=b.dataset.ind;$$('#ind button').forEach(x=>x.setAttribute('aria-pressed',x===b));drawStock(true)});
 $$('.chip[data-f]').forEach(b=>b.addEventListener('click',()=>{const k=b.dataset.f;st.f[k]=!st.f[k];b.setAttribute('aria-pressed',st.f[k]);drawOverlay();renderPane()}));
 $('.tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;st.tab=b.dataset.tab;$$('.tabs button').forEach(x=>x.setAttribute('aria-selected',x===b));renderPane()});
 $('#pane').addEventListener('click',async e=>{
   const S=D.stocks[st.sid];const b=e.target.closest('button');if(!b)return;
   if(b.dataset.mode){prefs.mode[st.sid]=b.dataset.mode;if(b.dataset.mode===D.ov[st.sid].mode)delete prefs.mode[st.sid];savePrefs();renderPane();return}
-  if(b.dataset.ev)focusEvent(S.events[+b.dataset.ev]);
-  if(b.dataset.form)focusEvent(S.forming[+b.dataset.form]);
-  if(b.dataset.step){const i=$('#lots');i.value=Math.max(1,(+i.value||1)+(+b.dataset.step));simSummary()}
-  if(b.id==='buy'){const px=lastPx(st.sid),lots=Math.max(1,+$('#lots').value||1),amt=px*lots*1000;
-    store.positions.push({sid:st.sid,lots,px,cost:amt+fee(amt),sl:+$('#sl').value,tp:+$('#tp').value,d1:D.generated});renderPane();await persist()}
-  if(b.dataset.close){const k=+b.dataset.close,p=store.positions[k],cur=lastPx(p.sid),amt=cur*p.lots*1000,pl=amt-fee(amt)-Math.round(amt*TAX)-p.cost;
-    store.positions.splice(k,1);store.history.push({sid:p.sid,lots:p.lots,pl,d1:p.d1,d2:D.generated});renderPane();await persist()}
+  if(b.dataset.ev)focusEvent(tfEvents(st.tf).events[+b.dataset.ev]);
+  if(b.dataset.form)focusEvent(tfEvents(st.tf).forming[+b.dataset.form]);
+  if(b.dataset.side){simForm.side=b.dataset.side;renderPane();return}
+  if(b.dataset.otype){simForm.type=b.dataset.otype;renderPane();return}
+  if(b.dataset.step){const i=$('#qty');i.value=Math.max(simForm.side==='short'?1000:1,(+i.value||0)+(+b.dataset.step));simSummary()}
+  if(b.id==='buy'){const side=simForm.side;let q=Math.max(1,Math.floor(+$('#qty').value||0));if(side==='short')q=Math.max(1000,Math.floor(q/1000)*1000);
+    const sl=+$('#sl').value,tp=+$('#tp').value;
+    if(simForm.type==='limit')store.orders.push({sid:st.sid,side,q,limit:+$('#lim').value,sl,tp,date:D.generated});
+    else{const px=lastPx(st.sid);store.positions.push({sid:st.sid,side,q,px,cost:entryCost(side,px,q),sl,tp,d1:D.generated,chk:D.generated})}
+    renderPane();await persist()}
+  if(b.dataset.cancel){store.orders.splice(+b.dataset.cancel,1);renderPane();await persist()}
+  if(b.dataset.close){const k=+b.dataset.close,p=store.positions[k],cur=lastPx(p.sid);
+    store.positions.splice(k,1);store.history.push({sid:p.sid,side:p.side,q:p.q,px1:p.px,px2:cur,pl:pnl(p,cur),d1:p.d1,d2:D.generated,why:'手動平倉'});renderPane();await persist()}
 });
 $('#pane').addEventListener('input',e=>{if(['pcap','prisk','pinv'].includes(e.target.id)){prefs[{pcap:'cap',prisk:'risk',pinv:'inv'}[e.target.id]]=+e.target.value||0;savePrefs();calcPlan()}
-  if(e.target.id==='cg'||e.target.id==='cm')calcVal();if(['lots','sl','tp'].includes(e.target.id))simSummary()});
+  if(e.target.id==='cg'||e.target.id==='cm')calcVal();if(['qty','sl','tp','lim'].includes(e.target.id))simSummary()});
 $('#pane').addEventListener('change',e=>{if(e.target.id==='cm')calcVal()});
-document.addEventListener('click',e=>{const b=e.target.closest('#sh button');if(b){sh=+b.dataset.h;pageStats()}});
+document.addEventListener('click',e=>{const b=e.target.closest('#sh button');if(b){sh=+b.dataset.h;pageStats()}const t=e.target.closest('#stf button');if(t){stf=t.dataset.tf;sh=TFC[stf].main;pageStats()}});
 
 /* ---------- 載入 ---------- */
 (async()=>{
@@ -719,7 +881,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('#sh button');if(
   catch(err){$('#loading').innerHTML='<div>資料載入失敗，請重新整理頁面。</div>';return}
   D.stocks={};D.ov={};D.overview.forEach(o=>D.ov[o.sid]=o);
   $('#gen').textContent=D.generated;$('#uni').textContent=D.universe;
-  initStore();loadPrefs();initCharts();renderWatch();pageHome();$('#loading').remove();
+  initStore();loadHolds();loadPrefs();initCharts();renderWatch();pageHome();$('#loading').remove();
+  processSim();
   selectStock(st.sid);
 })();
 }
