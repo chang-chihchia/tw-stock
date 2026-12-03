@@ -612,7 +612,9 @@ async function persist(){saveData()}
    沒登入 → 存在這台裝置（舊的 tw-sim / tw-hold / tw-plan）
    用 Google 登入 → 存在 Firestore 的 users/{uid}，這台裝置另外留一份快取（tw-u-{uid}）
    ========================================================================== */
-const FB_CONFIG=window.TW_FB_TEST||null;   // Firebase 網頁設定（專案建立後填入）；TW_FB_TEST 只給本機測試用
+const FB_CONFIG=window.TW_FB_TEST||{        // Firebase 網頁設定（不是密碼；資料由 Firestore 規則保護：每個人只能讀寫 users/自己的 uid）
+  apiKey:"AIzaSyCr4s22zFYbCtdDuKm4I5TvWnVykv8P5Fg",authDomain:"tw-stock-ed7b9.firebaseapp.com",projectId:"tw-stock-ed7b9",
+  storageBucket:"tw-stock-ed7b9.firebasestorage.app",messagingSenderId:"235416145311",appId:"1:235416145311:web:982d3cad2571a2691941aa"};
 const FB_VER='13.4.0';
 const ACC={uid:null,email:'',name:'',status:'local',msg:'',last:0,ready:false};
 let dataT=0,fb=null,upTimer=null,unsub=null;
