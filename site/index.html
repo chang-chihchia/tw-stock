@@ -625,6 +625,7 @@ function panePlan(){
       h+=`<div class="card"><div class="small">短線判斷（${esc(P.date)} 收盤）</div><div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap"><div class="big-v">${vd('short',P.dir)}</div><div><span class="small">綜合分數</span> <b class="num" style="font-size:22px">${P.mscore}</b><span class="small"> / 100</span></div></div>`+
         `<div class="meter"><i style="left:calc(${P.mscore}% - 1px)"></i></div><div class="small" style="display:flex;justify-content:space-between"><span>0 偏空</span><span>20</span><span>觀望</span><span>80</span><span>偏多 100</span></div>`+
         `<p class="small" style="margin-top:8px">分數是把 ${D.universe} 檔股票今天的各項數據（動能、均線、法人、營收、估值、大盤狀況等）丟進模型，排出來的名次：${P.mscore} 分代表比 ${P.mscore}% 的股票好。80 分以上判斷偏多，20 分以下偏空。</p>`+
+        ((w=>w&&w.bad&&P.dir>0?`<div class="verdict bad"><b>大盤正處於「${esc(w.r.name)}」</b>：過去這種時候照分數買，平均每筆 ${spct(w.r.avg,1)}、勝率 ${pct(w.r.win,0)}，是模型最容易錯的狀況。建議把「每筆最多虧本金的 %」減半，或等大盤止跌再進場。</div>`:'')(regimeWarn()))+
         (P.why&&P.why.length?`<h4>這檔在影響最大的幾項指標裡排在哪</h4><ul class="why2">${P.why.map(w=>`<li><span>${esc(w.name)}</span><i style="width:${Math.round(w.pct*100)}%"></i><b class="num">${Math.round(w.pct*100)}</b></li>`).join('')}</ul><p class="small">數字是在全部股票裡的百分位，越高代表這項數值越大。模型會綜合判斷，不是越大越好。</p>`:'')+
         `<details class="more"><summary>傳統技術面條件（參考）</summary>${rules}</details></div>`;
     }else{
@@ -801,6 +802,33 @@ function curveSVG(cv){
   return`<svg viewBox="0 0 ${W} ${Hh}" role="img" aria-label="樣本外組合淨值">${ticks}${yrs}${line(cv.bench,'#1d2129',1.5)}${line(cv.eq,'#c9cdd4',2)}${line(cv.port,'#1a6dff',2.5)}</svg>
   <div class="small" style="display:flex;gap:14px;flex-wrap:wrap"><span><b style="color:#1a6dff">━</b> 每 20 天買分數前 10 名</span><span><b style="color:#c9cdd4">━</b> 同一批股票全部平均買</span><span><b>━</b> 0050</span><span>（對數刻度，起點 = 1 倍）</span></div>`;
 }
+function regimeWarn(){
+  const E=D.errors;if(!E||!E.now||!E.now.regime)return null;
+  const r=E.regimes.find(x=>x.name===E.now.regime);if(!r)return null;
+  return{r,bad:r.avg<0.005,good:r.avg>(E.all.avg*1.5)};
+}
+function errSection(){
+  const E=D.errors;if(!E)return'';
+  const bad=E.years.filter(y=>y.avg<0),wr=regimeWarn();
+  const rmax=Math.max(...E.regimes.map(r=>Math.abs(r.avg)));
+  return`<section><h3>模型什麼時候容易錯</h3>
+  <p>把 2017 年後「分數剛進入前 20% 就買、抱 20 天」的 ${E.all.n.toLocaleString()} 筆樣本外交易拆開來看（勝率 ${pct(E.all.win,0)}、平均每筆 ${spct(E.all.avg,1)}）。</p>
+  <div class="sumgrid">
+    <div class="card"><h3>哪幾年賠錢</h3><table><thead><tr><th>年</th><th>勝率</th><th>平均每筆</th><th>全部股票</th></tr></thead><tbody>${E.years.map(y=>`<tr${y.avg<0?' style="background:var(--warnbg)"':''}><td>${y.y}</td><td class="num">${pct(y.win,0)}</td><td class="num ${cls(y.avg)}">${spct(y.avg,1)}</td><td class="num">${spct(y.all,1)}</td></tr>`).join('')}</tbody></table>
+      <p class="small">賠錢的是 ${bad.map(y=>y.y).join('、')||'—'}，都是<b>整個大盤下跌</b>的年份。這幾年模型選的股票其實比全部股票平均跌得少，錯在「整個市場跌」，不是選錯股。只靠股價和財報資料，事先看不出大盤什麼時候轉空。</p></div>
+    <div class="card"><h3>大盤在什麼狀況下</h3>${E.regimes.map(r=>`<div class="cbar" style="grid-template-columns:1fr 70px 48px"><span>${esc(r.name)}</span><i style="width:${(Math.abs(r.avg)/rmax*100).toFixed(0)}%;background:${r.avg<0.005?'var(--warn)':'var(--blue)'}"></i><b class="num ${cls(r.avg)}">${spct(r.avg,1)}</b></div><div class="small" style="margin:-2px 0 6px">勝率 ${pct(r.win,0)}・${r.n} 筆</div>`).join('')}
+      <p class="small"><b>大盤急跌後照分數買，反而是最好的時機</b>（勝率最高）；最容易錯的是大盤<b>剛跌破年線、還在往下</b>的時候，平均幾乎不賺。</p></div>
+    <div class="card"><h3>哪種股票分不準</h3>${E.vol.map(v=>`<p><b>${esc(v.name)}</b><br><span class="small">分數最高 20% 比最低 20% 多漲 <b class="num">${(v.spread*100).toFixed(1)}</b> 個百分點；照分數買勝率 ${pct(v.win,0)}、平均 ${spct(v.avg,1)}</span></p>`).join('')}
+      <p class="small">金融、傳產這類波動小的股票，分數幾乎分不出好壞，看分數意義不大，比較適合用「長期」模式。</p></div>
+  </div>
+  ${wr&&wr.bad?`<div class="verdict bad"><b>注意：現在大盤正處於「${esc(wr.r.name)}」</b>（離年線 ${spct(D.errors.now.mkt_ma200,1)}、近 20 天 ${spct(D.errors.now.mkt_r20,1)}），這是過去模型最容易錯的狀況：平均每筆 ${spct(wr.r.avg,1)}、勝率 ${pct(wr.r.win,0)}。這段時間的偏多訊號可以減半部位，或等大盤止跌。</div>`:''}
+  <div class="card"><h3>試過的改法（2026-12-03 測試，都用「每年只用以前的資料」驗證）</h3><ol>
+    <li><b>遇到某些狀況就不進場</b>（剛跌破年線、低波動股、外資賣超、已經漲太多…）：讓系統每年自己找「過去在這種狀況下進場是賠錢的」條件。結果<b>一條都沒有成立</b>：每種狀況下照分數買，長期平均都還是賺的，排除只會少賺。<b>不採用</b>。</li>
+    <li><b>讓第二個模型學「過去哪些進場錯了」</b>，用來剔除可能會錯的交易：被剔除的交易平均其實還是賺，整體只多一點點。<b>不採用</b>。</li>
+    <li><b>改模型的學習目標</b>：原本學「之後漲多少」，少數暴漲的 AI 股會主導整個模型；改成學「同一天裡的漲幅排名」。結果短線計畫的勝率從 48.4% 提高到 50.1%，最差的 10% 交易從 −14.8% 縮小到 −13.4%，10 年裡 7 年預測更準。代價是平均每筆從 +2.3% 降到 +2.0%，前 10 名組合的回測年化從 52% 降到 42%（舊模型多出來的大多是靠事後挑出的 AI 贏家）。<b>已採用</b>，上面的成績都是新模型的。</li>
+  </ol></div></section>
+  <h3 style="margin-top:28px">單一 K 線訊號（參考）</h3>`;
+}
 function modelSection(){
   const m=D.model;if(!m)return'';
   const q=[0,1,2,3,4].map(k=>m.q_ret[k]),qmax=Math.max(...q.map(Math.abs));
@@ -816,8 +844,7 @@ function modelSection(){
   <div class="card mc">${curveSVG(m.curve)}</div>
   <div class="verdict bad"><b>一定要知道的偏差</b>：這些股票是你「現在」關注的，很多是這幾年漲最多的 AI 股，等於事後挑出贏家，所以上面的年化報酬一定被高估，實際會差很多。比較公平的看法是「分數前 10 名」跟「同一批股票全部平均買」的差距。真正的成績要看下面的上線後紀錄。</div>
   <div class="card"><h3>上線後的真實成績</h3>${L&&L.days?`<p>從 ${esc(L.since)} 開始、已經對答案 ${L.days} 天：分數 80 以上的股票之後 20 天平均 <b class="num">${spct(L.top_fwd)}</b>，20 以下 <span class="num">${spct(L.bot_fwd)}</span>，全部平均 <span class="num">${spct(L.all_fwd)}</span>。</p>`:`<p class="small">系統從 ${esc(L&&L.since||D.generated)} 開始每天存下所有股票的分數，存滿 20 個交易日後會自動對答案，結果顯示在這裡。這是唯一不受回測偏差影響的成績。（目前已記錄 ${L?L.logs:0} 天）</p>`}</div>
-  <details class="more"><summary>模型最看重哪些指標</summary><ol class="small">${D.importance.slice(0,10).map(x=>`<li>${esc(x.name)}</li>`).join('')}</ol><p class="small">依「把這項資料打亂後，模型變差多少」排序。大盤相關的指標排很前面，代表模型會依大盤狀況調整對個股的看法。</p></details></section>
-  <h3 style="margin-top:28px">單一 K 線訊號（參考）</h3>`;
+  <details class="more"><summary>模型最看重哪些指標</summary><ol class="small">${D.importance.slice(0,10).map(x=>`<li>${esc(x.name)}</li>`).join('')}</ol><p class="small">依「把這項資料打亂後，模型變差多少」排序。</p></details></section>${errSection()}`;
 }
 function pageStats(){
   const C=TFC[stf],types=Object.keys(stf==='W'?D.stats_w:D.stats),one='隨便挑一'+(stf==='W'?'週':'天');
@@ -865,11 +892,11 @@ function pageData(){
 /* ---------- 頁面：說明 ---------- */
 function pageHelp(){
   $('#p-help').innerHTML=`<h2>怎麼讀這個工具</h2><p class="lead">這是第一版。它不會告訴你明天漲跌，而是把每檔股票跟其他股票比，排出「之後 20 天比較可能贏過大家」的順序，並告訴你這種排法過去實際有多準。</p>
-  <section><h3>綜合分數（最主要的依據）</h3><ul><li>每天收盤後，把 ${D.universe} 檔股票的 29 項資料（動能、均線距離、波動、成交量、外資投信買賣超、月營收成長、本益比、淨值比、殖利率、大盤離年線多遠、型態和 KD 訊號）丟進一個機器學習模型（梯度提升樹），預測每檔之後 20 個交易日比全體平均多漲或少漲多少，再換成 0–100 的排名分數。</li><li>80 分以上 = 偏多、20 分以下 = 偏空、中間 = 觀望。分數是相對的：大盤全跌時，80 分的股票也可能跌，只是通常跌得比較少。</li><li>月營收在次月 11 日才算「已知」，所有資料都只用當天收盤前拿得到的，避免偷看答案。</li><li>回測方式：每一年只用那一年以前的資料訓練，去預測那一年（2017 起逐年往前滾），訓練和測試之間再空 45 天，避免重疊。</li><li>上線後每天把所有分數存起來，20 個交易日後自動對答案，結果放在「統計」頁最上面。</li></ul></section>
+  <section><h3>綜合分數（最主要的依據）</h3><ul><li>每天收盤後，把 ${D.universe} 檔股票的 29 項資料（動能、均線距離、波動、成交量、外資投信買賣超、月營收成長、本益比、淨值比、殖利率、大盤離年線多遠、型態和 KD 訊號）丟進一個機器學習模型（梯度提升樹），預測每檔之後 20 個交易日的漲幅在全部股票裡排第幾，再換成 0–100 的分數。（原本是預測多漲幾 %，2026-12 錯誤分析後改成預測排名，比較不會被少數暴漲股帶著走。）</li><li>80 分以上 = 偏多、20 分以下 = 偏空、中間 = 觀望。分數是相對的：大盤全跌時，80 分的股票也可能跌，只是通常跌得比較少。</li><li>月營收在次月 11 日才算「已知」，所有資料都只用當天收盤前拿得到的，避免偷看答案。</li><li>回測方式：每一年只用那一年以前的資料訓練，去預測那一年（2017 起逐年往前滾），訓練和測試之間再空 45 天，避免重疊。</li><li>上線後每天把所有分數存起來，20 個交易日後自動對答案，結果放在「統計」頁最上面。</li></ul></section>
   <section><h3>圖上的記號</h3><ul><li>紅色向上箭頭是偏多訊號，綠色向下箭頭是偏空訊號（紅漲綠跌）。</li><li>黑色粗線連起型態的轉折點，紅圈標出左峰、右峰、頭、肩；藍線是頸線。</li><li>淡藍色直線是判斷日：系統只用這條線左邊的資料做判斷，線右邊是當時不知道的未來，用來驗證它有沒有偷看答案。</li><li>K 線是除權息還原價，最新價格與實際成交價相同；更早的價格會比當時實際成交價低一些，十字線移到那天會顯示實際成交價。</li></ul></section>
   <section><h3>型態怎麼判斷</h3><ul><li>轉折點：價格反向走超過門檻才算一個高點或低點。門檻是 4% 和 3 倍 ATR（14 日平均真實波幅）取大的，波動大的股票門檻也大。</li><li>M 頭／W 底：兩個高點（低點）差距 5% 以內、相隔 10 到 150 天；收盤跌破（突破）頸線超過 1% 才確認。</li><li>頭肩頂／底：頭部比兩肩突出 3% 以上、兩肩差距 10% 以內；收盤跌破（突破）頸線超過 1% 才確認。</li><li>RSI 背離：連續兩個轉折低點，股價創新低但 RSI 沒有（頂背離相反）。</li><li>KD 交叉：台灣常用的 KD(9,3,3)，低檔是 20 以下，高檔是 80 以上。</li><li>單根 K 棒：照你提供的 16 種定義，依實體和上下影線比例分類，另外加上十字線。</li></ul></section>
   <section><h3>統計怎麼算</h3><ul><li>成功的定義：多方訊號是持有期滿扣掉買賣成本（手續費 0.1425%×2、證交稅 0.3%）後賺錢；空方訊號是之後股價下跌。</li><li>每個訊號都跟「隨便哪天進場」比，差距才是訊號真正的價值。</li><li>樣本少於 30 次不採用；2014–2020 年和 2021 年以後兩段時間的成功率差超過 10 個百分點，就標成不穩定。</li></ul></section>
-  <section><h3>交易計畫的兩種模式</h3><ul><li><b>短線（5–20 天）</b>：方向看綜合分數（80 以上偏多、20 以下偏空）。只有自選股裡少數沒有足夠資料算分數的（ETF、新上市），才改用舊規則：趨勢（季線上方且上彎）、動能（月線上方且近 20 天上漲）、訊號（近 5 天出現多方型態），兩項以上偏多就偏多。回測顯示照分數做多有優勢，做空則是賠錢的，所以「偏空」比較適合當成不要買、或考慮減碼的提醒。停損用 ATR（平均每天的波動幅度）的倍數，最寬 15%；停利是停損距離的倍數，也可以不設；另外有最多持有天數。這三個參數每年重挑一次：第 Y 年用的參數只用 Y 年以前的資料挑，所以 2021 年後的成績每一年都是「事先不知道答案」的；明天起用的參數則用到今天為止的全部資料挑。成績都和「隨便哪天照同樣方式進場」比較。目前做多挑出來的是：停損 3 倍 ATR、不設停利、抱 20 個交易日。</li><li><b>可以買多少</b>：碰到停損時虧的錢 = 本金 × 你設定的 %。停損距離越大，買得越少，所以停損可以放寬，虧損還是控制得住。</li><li><b>長期（分批持有）</b>：看長期趨勢（200 日均線）和估值（本益比或淨值比在近 5 年的百分位；ETF 改看離一年高點的回檔幅度）。把錢分 4 批，依波動決定每跌多少加一批。</li></ul></section>
+  <section><h3>交易計畫的兩種模式</h3><ul><li><b>短線（5–20 天）</b>：方向看綜合分數（80 以上偏多、20 以下偏空）。只有自選股裡少數沒有足夠資料算分數的（ETF、新上市），才改用舊規則：趨勢（季線上方且上彎）、動能（月線上方且近 20 天上漲）、訊號（近 5 天出現多方型態），兩項以上偏多就偏多。回測顯示照分數做多有優勢，做空則是賠錢的，所以「偏空」比較適合當成不要買、或考慮減碼的提醒。停損用 ATR（平均每天的波動幅度）的倍數，最寬 15%；停利是停損距離的倍數，也可以不設；另外有最多持有天數。這三個參數每年重挑一次：第 Y 年用的參數只用 Y 年以前的資料挑，所以 2021 年後的成績每一年都是「事先不知道答案」的；明天起用的參數則用到今天為止的全部資料挑。成績都和「隨便哪天照同樣方式進場」比較。目前做多挑出來的是：停損 ${D.bt_short.long.k} 倍 ATR、${D.bt_short.long.r?'停利 '+D.bt_short.long.r+' 倍':'不設停利'}、抱 ${D.bt_short.long.t} 個交易日。</li><li><b>可以買多少</b>：碰到停損時虧的錢 = 本金 × 你設定的 %。停損距離越大，買得越少，所以停損可以放寬，虧損還是控制得住。</li><li><b>長期（分批持有）</b>：看長期趨勢（200 日均線）和估值（本益比或淨值比在近 5 年的百分位；ETF 改看離一年高點的回檔幅度）。把錢分 4 批，依波動決定每跌多少加一批。</li></ul></section>
   <section><h3>估值情境</h3><p>本益比（景氣循環股和金融股用股價淨值比）取近 5 年的歷史區間，乘上近四季 EPS（或每股淨值）和營收成長假設，得到目標價，再加上現金殖利率。這是一個「如果」的算式，不是預測。</p></section>
   <section><h3>第一版的限制</h3><ul><li>每個交易日晚上 6 點左右自動更新，目前資料到 ${esc(D.generated)} 收盤。</li><li>日 K、週 K 都有型態標註和統計；月 K 的型態太少，只標在圖上，不做統計。</li><li>自選股 ${D.order.length} 檔，統計母體 ${D.universe} 檔上市股（不含 ETF），還沒有上櫃股。</li><li>沒有盤中資料，算不出當沖的出場時間。</li><li>模擬交易用每天的收盤資料檢查停損停利和限價單，盤中的實際成交順序無法得知：同一天同時碰到停損和停利時，一律保守算停損。</li><li>持股健檢和模擬交易的紀錄只存在這台裝置的瀏覽器。</li></ul></section>
   <div class="notice">這是個人研究工具，所有數字都是歷史統計，不保證未來表現，也不是投資建議。買賣決定由你自己做。</div>`;

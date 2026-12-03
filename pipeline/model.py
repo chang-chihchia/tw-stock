@@ -96,6 +96,13 @@ def features(p, mkt, per, inst, rev, sig):
     return d
 
 
+def _target(df):
+    """訓練目標：同一天裡，之後 20 天漲幅的排名（-0.5～0.5）。
+    比直接學「超額報酬」穩：少數暴漲股（例如這幾年的 AI 股）不會主導整個模型。
+    2026-12 錯誤分析後改用；walk-forward 驗證：進場勝率 9/10 年較高、最差 10% 虧損較小。"""
+    return df.groupby("date")["fwd"].rank(pct=True) - 0.5
+
+
 def _model():
     return HistGradientBoostingRegressor(max_iter=250, learning_rate=0.04, max_leaf_nodes=31, min_samples_leaf=300,
                                          l2_regularization=1.0, random_state=0)
@@ -106,6 +113,7 @@ def walk_forward(df, first_year=2017):
     df = df[~df["excl"]].copy()
     df["year"] = df["date"].str[:4].astype(int)
     df["ex"] = df["fwd"] - df.groupby("date")["fwd"].transform("mean")   # 超額報酬：跟同一天全部股票平均比
+    df["tg"] = _target(df)
     preds = []
     last = df["year"].max()
     for y in range(first_year, last + 1):
@@ -115,7 +123,7 @@ def walk_forward(df, first_year=2017):
         te = df[df["year"] == y]
         if len(tr) < 20000 or te.empty:
             continue
-        m = _model().fit(tr[FCOLS], tr["ex"].clip(-0.5, 0.5))
+        m = _model().fit(tr[FCOLS], tr["tg"])
         te = te.assign(pred=m.predict(te[FCOLS]))
         preds.append(te)
         print("  walk-forward", y, "train", len(tr), "test", len(te))
@@ -174,14 +182,15 @@ def final_scores(df):
     """用到目前為止全部有答案的資料訓練，替最新一天打分數（0–100，越高越好）"""
     df = df[~df["excl"]].copy()
     df["ex"] = df["fwd"] - df.groupby("date")["fwd"].transform("mean")
+    df["tg"] = _target(df)
     tr = df[df["ex"].notna()]
-    m = _model().fit(tr[FCOLS], tr["ex"].clip(-0.5, 0.5))
+    m = _model().fit(tr[FCOLS], tr["tg"])
     last = df["date"].max()
     te = df[df["date"] == last].copy()
     te["pred"] = m.predict(te[FCOLS])
     te["score"] = (te["pred"].rank(pct=True) * 100).round().astype(int)
     samp = tr.sample(min(30000, len(tr)), random_state=0)
-    imp = permutation_importance(m, samp[FCOLS], samp["ex"].clip(-0.5, 0.5), n_repeats=3, random_state=0)
+    imp = permutation_importance(m, samp[FCOLS], samp["tg"], n_repeats=3, random_state=0)
     importance = sorted(((FCOLS[i], float(imp.importances_mean[i])) for i in range(len(FCOLS))), key=lambda x: -x[1])
     # 每個特徵在今天全部股票裡的百分位（用來解釋分數）
     pct = te[FCOLS].rank(pct=True)
@@ -228,3 +237,69 @@ def summary(oos, bench, top=10, step=20):
                         for y, g in cv.assign(y=cv["date"].str[:4]).groupby("y")},
             "curve": {"d": cv["date"].tolist(), "port": [round(x, 4) for x in cv["port"]], "eq": [round(x, 4) for x in cv["eq"]],
                       "bench": [round(float(x), 4) for x in bcur]}}
+
+
+def regime_of(m200, m20):
+    """跟 error_analysis 的大盤分組一致；回傳今天屬於哪一組"""
+    if m20 < -0.05:
+        return "大盤近 20 天急跌超過 5%"
+    if m200 < -0.08:
+        return "大盤在年線下超過 8%"
+    if m200 < 0 and m20 < 0:
+        return "大盤剛跌破年線（0～-8%）而且還在跌"
+    if m200 < 0:
+        return None
+    return "大盤在年線上 0～10%" if m200 <= 0.10 else "大盤在年線上超過 10%"
+
+
+def error_analysis(oos, today=None):
+    """模型什麼時候容易錯：用樣本外的「分數剛進入前 20% 就買、抱 20 天」來看，依年份、大盤狀況、個股波動分組。"""
+    o = oos.dropna(subset=["fwd"]).sort_values(["sid", "date"]).copy()
+    o["rk"] = o.groupby("date")["pred"].rank(pct=True)
+    prev = o.groupby("sid")["rk"].shift(1)
+    e = o[(o["rk"] >= 0.8) & (prev < 0.8)].copy()
+    e["ret"] = e["fwd"] - COST_ROUND
+    o["atrq"] = o.groupby("date")["atrp"].rank(pct=True)
+    e["atrq"] = o.loc[e.index, "atrq"]
+
+    def st(t, allr=None):
+        if len(t) < 100:
+            return None
+        d = {"n": int(len(t)), "win": float((t["ret"] > 0).mean()), "avg": float(t["ret"].mean())}
+        if allr is not None:
+            d["all"] = float(allr)
+        return d
+    years = []
+    for y, t in e.groupby(e["date"].str[:4]):
+        a = o[o["date"].str[:4] == y]
+        d = st(t, a["fwd"].mean() - COST_ROUND)
+        if d:
+            top = a[a["rk"] >= 0.8]["fwd"].mean()
+            d.update({"y": y, "beat": bool(top > a["fwd"].mean())})
+            years.append(d)
+    m200, m20 = e["mkt_ma200"], e["mkt_r20"]
+    regimes = [
+        ("大盤近 20 天急跌超過 5%", m20 < -0.05),
+        ("大盤在年線下超過 8%", m200 < -0.08),
+        ("大盤剛跌破年線（0～-8%）而且還在跌", m200.between(-0.08, 0) & (m20 < 0)),
+        ("大盤在年線上 0～10%", m200.between(0, 0.10)),
+        ("大盤在年線上超過 10%", m200 > 0.10),
+    ]
+    reg = []
+    for name, msk in regimes:
+        d = st(e[msk])
+        if d:
+            d["name"] = name
+            reg.append(d)
+    vol = []
+    for name, lo, hi in (("波動最小的 1/3（金融、傳產居多）", 0, 1 / 3), ("中間", 1 / 3, 2 / 3), ("波動最大的 1/3（電子、題材股居多）", 2 / 3, 1.01)):
+        a = o[(o["atrq"] > lo) & (o["atrq"] <= hi)]
+        sp = a[a["rk"] >= 0.8]["fwd"].mean() - a[a["rk"] <= 0.2]["fwd"].mean()
+        d = st(e[(e["atrq"] > lo) & (e["atrq"] <= hi)])
+        if d:
+            d.update({"name": name, "spread": float(sp)})
+            vol.append(d)
+    now = None
+    if today is not None and not np.isnan(today[0]):
+        now = {"mkt_ma200": float(today[0]), "mkt_r20": float(today[1]), "regime": regime_of(today[0], today[1])}
+    return {"all": st(e), "years": years, "regimes": reg, "vol": vol, "now": now}

@@ -689,6 +689,12 @@ def main():
     mdir = {sid: dict(zip(g["date"], g["mdir"])) for sid, g in oos.groupby("sid")}
     b0050, _ = clean_and_check("0050", cal)
     model_sum = M.summary(oos, pd.Series(b0050["close"].values, index=b0050["date"].values))
+    try:
+        lt = fdf[fdf["date"] == fdf["date"].max()][["mkt_ma200", "mkt_r20"]].dropna()
+        errors = M.error_analysis(oos, tuple(lt.iloc[0]) if len(lt) else None)
+    except Exception as ex:
+        print("error analysis failed", ex)
+        errors = None
     last_day, scores, importance = M.final_scores(fdf)
     score_of = {r.sid: r for r in scores.itertuples()}
     print("backtest short…", len(uni_short))
@@ -803,7 +809,7 @@ def main():
           "split": SPLIT_DATE, "universe": len(uni_short), "order": [o["sid"] for o in overview], "groups": groups,
           "pending": pending, "official_days": len(official()), "baseline": baseline,
           "model": model_sum, "importance": [{"k": k, "name": M.FEATS[k], "v": v} for k, v in importance], "live": live,
-          "stats": stats, "candle_stats": cstats, "stats_w": stats_w, "baseline_w": baseline_w, "hw": HW, "hm": HM, "bt_short": bt_short, "bt_long": bt_long, "overview": overview})
+          "stats": stats, "candle_stats": cstats, "stats_w": stats_w, "baseline_w": baseline_w, "hw": HW, "hm": HM, "bt_short": bt_short, "errors": errors, "bt_long": bt_long, "overview": overview})
     old = os.path.join(OUT, "data.json")
     if os.path.exists(old):
         os.remove(old)
