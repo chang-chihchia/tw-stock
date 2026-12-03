@@ -138,6 +138,9 @@ body.v-home #p-home,body.v-hold #p-hold,body.v-stats #p-stats,body.v-data #p-dat
 .hold .sh{display:flex;justify-content:space-between;align-items:center}
 .opts{display:grid;gap:8px;margin-top:6px}.opts>div{background:var(--soft);border-radius:8px;padding:8px 10px}.opts p{margin:4px 0 0}
 .cbar{display:grid;grid-template-columns:8em minmax(0,1fr) 3em;gap:8px;align-items:center;font-size:12px;margin:4px 0}.cbar i{display:block;height:10px;border-radius:5px;background:var(--blue)}.cbar b{text-align:right}
+.why2{list-style:none;margin:4px 0;padding:0}.why2 li{display:grid;grid-template-columns:10em minmax(0,1fr) 2.5em;gap:8px;align-items:center;font-size:12px;margin:3px 0}.why2 i{display:block;height:8px;border-radius:4px;background:var(--blue)}.why2 b{text-align:right}
+.ms{display:inline-block;font-size:11px;padding:1px 6px;border-radius:4px;background:var(--blue2);color:#0b3d91;margin-left:4px}
+.mc svg{width:100%;height:auto;display:block}
 .sigs{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
 .sig{border:1px solid var(--line);border-radius:10px;padding:12px 14px}
 .sig .sh{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:16px}
@@ -602,8 +605,8 @@ const vd=(m,v)=>{const x=(m==='long'?LV:SV)[v];return`<span class="vd ${x[1]}">$
 const lots=sh=>sh<=0?'0 股':`${Math.floor(sh/1000)?Math.floor(sh/1000)+' 張':''}${sh%1000?(Math.floor(sh/1000)?' ':'')+(sh%1000)+' 股':''}`;
 function btShortLine(dir){
   const b=D.bt_short[dir>0?'long':'short'],o=b.out,r=b.rand_out;
-  return`<p class="small">這套規則（停損 ${b.k} 倍 ATR、上限 15%；停利 ${b.r} 倍停損距離；最多 ${b.t} 個交易日）在 2021 年後的 ${D.universe} 檔股票出現 <b>${o.n}</b> 次：勝率 <b class="num">${pct(o.win)}</b>，平均每筆 <b class="num ${cls(o.avg)}">${spct(o.avg,2)}</b>，最差的 10% 是 <span class="num">${spct(o.p10)}</span> 以下；出場原因：停損 ${pct(o.stop,0)}、停利 ${pct(o.target,0)}、時間到 ${pct(o.time,0)}。隨便哪天照同樣停損停利${dir>0?'買進':'放空'}：平均每筆 <span class="num ${cls(r.avg)}">${spct(r.avg,2)}</span>。</p>`+
-    `<div class="verdict ${b.good?'good':'bad'}">${b.good?'這套規則在沒參與調參的資料上，表現比隨便進場好。':`這套規則只比隨便進場好 ${((o.avg-r.avg)*100).toFixed(2)} 個百分點，<b>沒有明顯優勢</b>。${dir<0?'而且放空平均是虧錢的（台股這段期間長期向上）。':''}這張卡片的價值在於幫你把停損、出場日和部位大小先定好，不是保證賺錢。`}</div>`;
+  return`<p class="small">依綜合分數進場（分數剛進入前 20% 買進${dir<0?'、後 20% 放空':''}），停損 ${b.k} 倍 ATR、上限 15%；停利 ${b.r} 倍停損距離；最多 ${b.t} 個交易日。2021 年後的 ${D.universe} 檔股票共 <b>${o.n}</b> 次：勝率 <b class="num">${pct(o.win)}</b>，平均每筆 <b class="num ${cls(o.avg)}">${spct(o.avg,2)}</b>，最差的 10% 是 <span class="num">${spct(o.p10)}</span> 以下；出場原因：停損 ${pct(o.stop,0)}、停利 ${pct(o.target,0)}、時間到 ${pct(o.time,0)}。隨便哪天照同樣停損停利${dir>0?'買進':'放空'}：平均每筆 <span class="num ${cls(r.avg)}">${spct(r.avg,2)}</span>。</p>`+
+    `<div class="verdict ${b.good?'good':'bad'}">${b.good?'在沒參與訓練和調參的資料上，表現比隨便進場好。但這批股票是現在挑的（很多是這幾年的贏家），實際效果會比回測差。':`這套規則只比隨便進場好 ${((o.avg-r.avg)*100).toFixed(2)} 個百分點，<b>沒有明顯優勢</b>。${dir<0?'而且放空平均是虧錢的（台股這段期間長期向上）。':''}這張卡片的價值在於幫你把停損、出場日和部位大小先定好，不是保證賺錢。`}</div>`;
 }
 function panePlan(){
   const S=D.stocks[st.sid],o=D.ov[st.sid],m=modeFor(st.sid);
@@ -617,15 +620,22 @@ function panePlan(){
   if(o.lev)h+=`<div class="verdict bad">正 2 是槓桿 ETF，每天重新平衡成 2 倍。盤整或來回震盪時會被耗損，長期報酬不等於大盤的 2 倍，跌的時候也是 2 倍，不適合當成一般 ETF 長抱。</div>`;
   if(m==='short'){
     const P=S.short;
-    h+=`<div class="card"><div class="small">短線判斷（${esc(P.date)} 收盤）</div><div class="big-v">${vd('short',P.dir)}</div>`+
-      `<ul class="conds">${P.comps.map(c=>`<li><span class="${c.v>0?'ok':'no'}" style="${c.v<0?'color:var(--dn)':''}">${c.v>0?'▲':c.v<0?'▼':'－'}</span><span><b>${esc(c.name)}</b><br><span class="small">${esc(c.txt)}</span></span></li>`).join('')}</ul>`+
-      `<p class="small">三項裡有兩項以上偏多就判斷偏多，兩項以上偏空就判斷偏空，其他是觀望。</p></div>`;
+    const rules=`<ul class="conds">${P.comps.map(c=>`<li><span class="${c.v>0?'ok':'no'}" style="${c.v<0?'color:var(--dn)':''}">${c.v>0?'▲':c.v<0?'▼':'－'}</span><span><b>${esc(c.name)}</b><br><span class="small">${esc(c.txt)}</span></span></li>`).join('')}</ul>`;
+    if(P.mscore!=null){
+      h+=`<div class="card"><div class="small">短線判斷（${esc(P.date)} 收盤）</div><div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap"><div class="big-v">${vd('short',P.dir)}</div><div><span class="small">綜合分數</span> <b class="num" style="font-size:22px">${P.mscore}</b><span class="small"> / 100</span></div></div>`+
+        `<div class="meter"><i style="left:calc(${P.mscore}% - 1px)"></i></div><div class="small" style="display:flex;justify-content:space-between"><span>0 偏空</span><span>20</span><span>觀望</span><span>80</span><span>偏多 100</span></div>`+
+        `<p class="small" style="margin-top:8px">分數是把 ${D.universe} 檔股票今天的各項數據（動能、均線、法人、營收、估值、大盤狀況等）丟進模型，排出來的名次：${P.mscore} 分代表比 ${P.mscore}% 的股票好。80 分以上判斷偏多，20 分以下偏空。</p>`+
+        (P.why&&P.why.length?`<h4>這檔在影響最大的幾項指標裡排在哪</h4><ul class="why2">${P.why.map(w=>`<li><span>${esc(w.name)}</span><i style="width:${Math.round(w.pct*100)}%"></i><b class="num">${Math.round(w.pct*100)}</b></li>`).join('')}</ul><p class="small">數字是在全部股票裡的百分位，越高代表這項數值越大。模型會綜合判斷，不是越大越好。</p>`:'')+
+        `<details class="more"><summary>傳統技術面條件（參考）</summary>${rules}</details></div>`;
+    }else{
+      h+=`<div class="card"><div class="small">短線判斷（${esc(P.date)} 收盤）</div><div class="big-v">${vd('short',P.dir)}</div>${rules}<p class="small">這檔上市未滿一年，或不在統計範圍，所以沒有綜合分數，改用技術面條件：三項裡兩項以上偏多就判斷偏多，偏空相反，其他是觀望。</p></div>`;
+    }
     if(P.dir!==0){
       h+=`<div class="card"><h3>${P.dir>0?'如果今天買進':'如果今天放空'}</h3><dl class="kv" id="pout"></dl>`+
         (P.dir<0?`<div class="verdict bad">放空要先有信用交易帳戶（融券），只能整張；除權息、股東會前會被強制回補。現股當沖的先賣後買要有當沖資格。</div>`:'')+
         `<h4>這套規則過去的表現</h4>${btShortLine(P.dir)}</div>`;
     }else{
-      const nd=P.need.map(n=>`<li><b>轉成${n.to}</b>：還差「${n.missing.map(esc).join('」「')}」${n.have>=1?'':'，距離很遠'}</li>`).join('');
+      const nd=P.mscore!=null?`<li>綜合分數要到 <b>80</b> 以上才轉偏多（現在 ${P.mscore}），<b>20</b> 以下轉偏空。分數每天收盤後重算。</li>`:P.need.map(n=>`<li><b>轉成${n.to}</b>：還差「${n.missing.map(esc).join('」「')}」${n.have>=1?'':'，距離很遠'}</li>`).join('');
       h+=`<div class="card"><h3>現在不進場，等條件出現</h3><ul style="padding-left:18px;margin:6px 0">${nd}</ul><p class="small">參考價位：月線 <span class="num">${nf(P.ma20)}</span>、季線 <span class="num">${nf(P.ma60)}</span>。站上或跌破這些價位，判斷就可能改變。</p>`+
         (S.forming.length?`<p class="small">另外有「${esc(S.forming[0].type)}」，${esc(S.forming[0].note||'')}。</p>`:'')+`<h4>規則過去的表現（偏多時買進）</h4>${btShortLine(1)}</div>`;
     }
@@ -677,7 +687,7 @@ function pageHome(){
   const ovs=D.order.map(s=>D.ov[s]);
   const row=o=>{if(o.pending)return`<li><button data-go="${o.sid}" style="opacity:.55"><span><b>${esc(o.name)}</b> <span class="mut">${o.sid}</span></span><span></span><span class="vd n">補齊中</span><span class="why">新加入的股票，歷史資料正在下載，通常幾個小時內補齊</span></button></li>`;
     if(o.thin)return`<li><button data-go="${o.sid}"><span><b>${esc(o.name)}</b> <span class="mut">${o.sid}</span></span><span class="px2"><span class="num ${cls(o.chg)}">${nf(o.price)}</span></span><span class="vd n">資料太短</span><span class="why">${esc(o.note)}</span></button></li>`;
-    const m=mOf(o);return`<li><button data-go="${o.sid}"><span><b>${esc(o.name)}</b> <span class="mut">${o.sid}</span> <span class="small">${m==='long'?'長期':'短線'}${o.market&&o.market!=='上市'?'・'+esc(o.market):''}</span></span><span class="px2"><span class="num ${cls(o.chg)}">${nf(o.price)}</span><br><span class="num small ${cls(o.chg)}">${spct(o.chg,2)}</span></span><span>${vd(m,val(o))}</span><span class="why">${esc(m==='long'?o.lreason:o.sreason)}${o.tag?'。圖上：'+esc(o.tag):''}</span></button></li>`};
+    const m=mOf(o);return`<li><button data-go="${o.sid}"><span><b>${esc(o.name)}</b> <span class="mut">${o.sid}</span> <span class="small">${m==='long'?'長期':'短線'}${o.market&&o.market!=='上市'?'・'+esc(o.market):''}</span>${o.mscore!=null&&m==='short'?`<span class="ms">分數 ${o.mscore}</span>`:''}</span><span class="px2"><span class="num ${cls(o.chg)}">${nf(o.price)}</span><br><span class="num small ${cls(o.chg)}">${spct(o.chg,2)}</span></span><span>${vd(m,val(o))}</span><span class="why">${esc(m==='long'?o.lreason:o.sreason)}${o.tag?'。圖上：'+esc(o.tag):''}</span></button></li>`};
   const mOf=o=>homeMode==='default'?modeFor(o.sid):homeMode;
   const val=o=>mOf(o)==='long'?o.lstat:o.sdir;
   const cnt=(m,v)=>ovs.filter(o=>!o.pending&&!o.thin&&mOf(o)===m&&val(o)===v).length;
@@ -688,7 +698,7 @@ function pageHome(){
   <div class="sumgrid">
     <div class="card"><h3>短線</h3><p>${vd('short',1)} <b class="num">${cnt('short',1)}</b>　${vd('short',0)} <b class="num">${cnt('short',0)}</b>　${vd('short',-1)} <b class="num">${cnt('short',-1)}</b></p></div>
     <div class="card"><h3>長期</h3><p>${vd('long',1)} <b class="num">${cnt('long',1)}</b>　${vd('long',0)} <b class="num">${cnt('long',0)}</b>　${vd('long',-1)} <b class="num">${cnt('long',-1)}</b></p></div>
-    <div class="card"><h3>這些判斷可信嗎</h3><p class="small">短線規則在 2021 年後的回測，平均每筆 <b class="num">${spct(bl.out.avg,2)}</b>，隨便哪天進場是 <span class="num">${spct(bl.rand_out.avg,2)}</span>，<b>沒有明顯優勢</b>；放空平均每筆 <span class="num dn">${spct(D.bt_short.short.out.avg,2)}</span>。長期持有時間越長，虧損機率越低。詳細在每檔的交易計畫裡。</p></div>
+    <div class="card"><h3>這些判斷可信嗎</h3><p class="small">短線判斷用<b>綜合分數</b>。逐年回測（每年只用以前的資料）：分數最高的 20% 股票之後 20 天平均漲 <b class="num">${spct(D.model.q_ret[4],1)}</b>，最低的 20% 是 <span class="num">${spct(D.model.q_ret[0],1)}</span>，10 年裡 ${Object.values(D.model.ic_year).filter(x=>x>0).length} 年有效。小幅但穩定，不是保證。放空平均是虧的。詳細在「統計」頁。</p></div>
   </div>
   ${D.groups.map(g=>`<h3 style="margin:22px 0 6px">${esc(g.name)} <span class="small">${g.sids.length} 檔</span></h3><ul class="ov">${g.sids.map(s=>row(D.ov[s])).join('')}</ul>`).join('')}
   ${D.pending.length?`<p class="small" style="margin-top:12px">${D.pending.length} 檔新股票的歷史資料還在補，補齊後會自動出現判斷。</p>`:''}
@@ -782,6 +792,33 @@ $('#p-hold').addEventListener('change',e=>{if(e.target.id==='hcash'){holds.cash=
 
 /* ---------- 頁面：型態統計 ---------- */
 let sh=20,stf='D';
+function curveSVG(cv){
+  const W=640,Hh=230,pad=34,n=cv.d.length,all=[...cv.port,...cv.eq,...cv.bench].filter(x=>x>0),lo=Math.log(Math.min(...all)),hi=Math.log(Math.max(...all));
+  const X=i=>pad+(W-pad-8)*i/(n-1),Y=v=>Hh-22-(Hh-40)*(Math.log(v)-lo)/(hi-lo||1);
+  const line=(a,c,w)=>`<polyline fill="none" stroke="${c}" stroke-width="${w}" points="${a.map((v,i)=>X(i).toFixed(1)+','+Y(v).toFixed(1)).join(' ')}"/>`;
+  const ticks=[1,2,5,10,20,50,100].filter(t=>Math.log(t)>=lo-0.01&&Math.log(t)<=hi+0.01).map(t=>`<line x1="${pad}" x2="${W-8}" y1="${Y(t)}" y2="${Y(t)}" stroke="#eef0f3"/><text x="${pad-6}" y="${Y(t)+4}" font-size="11" text-anchor="end" fill="#86909c">${t}x</text>`).join('');
+  const yrs=[...new Set(cv.d.map(d=>d.slice(0,4)))].map(y=>{const i=cv.d.findIndex(d=>d.startsWith(y));return`<text x="${X(i)}" y="${Hh-4}" font-size="11" fill="#86909c">${y}</text>`}).join('');
+  return`<svg viewBox="0 0 ${W} ${Hh}" role="img" aria-label="樣本外組合淨值">${ticks}${yrs}${line(cv.bench,'#1d2129',1.5)}${line(cv.eq,'#c9cdd4',2)}${line(cv.port,'#1a6dff',2.5)}</svg>
+  <div class="small" style="display:flex;gap:14px;flex-wrap:wrap"><span><b style="color:#1a6dff">━</b> 每 20 天買分數前 10 名</span><span><b style="color:#c9cdd4">━</b> 同一批股票全部平均買</span><span><b>━</b> 0050</span><span>（對數刻度，起點 = 1 倍）</span></div>`;
+}
+function modelSection(){
+  const m=D.model;if(!m)return'';
+  const q=[0,1,2,3,4].map(k=>m.q_ret[k]),qmax=Math.max(...q.map(Math.abs));
+  const yrs=Object.entries(m.ic_year),good=yrs.filter(([,v])=>v>0).length,imax=Math.max(...yrs.map(([,v])=>Math.abs(v)));
+  const L=D.live;
+  return`<section><h3>綜合分數：目前最主要的依據</h3>
+  <p>把動能、均線、成交量、法人買賣超、月營收、估值、大盤狀況和型態訊號一起丟進模型，每天替每檔股票排名（0–100 分）。回測時<b>每一年都只用那一年以前的資料訓練</b>，再去預測那一年，所以下面的成績都是模型「沒看過答案」的。</p>
+  <div class="sumgrid">
+    <div class="card"><h3>分數高的真的比較會漲嗎</h3><p class="small">依分數把股票分成 5 組，之後 20 個交易日的平均漲幅：</p>${q.map((v,k)=>`<div class="cbar"><span>${['分數最低 20%','第 2 組','中間','第 4 組','分數最高 20%'][k]}</span><i style="width:${(Math.abs(v)/qmax*100).toFixed(0)}%;background:${k===4?'var(--blue)':'#c9cdd4'}"></i><b class="num">${spct(v,1)}</b></div>`).join('')}<p class="small">會。最高組比最低組多漲 <b>${((q[4]-q[0])*100).toFixed(1)}</b> 個百分點。</p></div>
+    <div class="card"><h3>每一年都有效嗎</h3>${yrs.map(([y,v])=>`<div class="cbar"><span>${y}</span><i style="width:${(Math.abs(v)/imax*100).toFixed(0)}%;background:${v>0?'var(--blue)':'var(--warn)'}"></i><b class="num">${v>0?'有效':'無效'}</b></div>`).join('')}<p class="small"><b>${yrs.length} 年裡 ${good} 年有效</b>（分數高的股票之後平均表現比分數低的好）。效果不大但很穩定。</p></div>
+    <div class="card"><h3>照分數買的組合</h3><table><thead><tr><th></th><th>年化報酬</th><th>最大回檔</th></tr></thead><tbody><tr><td>分數前 10 名</td><td class="num"><b>${spct(m.port_cagr,0)}</b></td><td class="num">${pct(m.port_mdd,0)}</td></tr><tr><td>全部平均買</td><td class="num">${spct(m.eq_cagr,0)}</td><td class="num">${pct(m.eq_mdd,0)}</td></tr><tr><td>0050</td><td class="num">${spct(m.bench_cagr,0)}</td><td class="num">${pct(m.bench_mdd,0)}</td></tr></tbody></table><p class="small">${esc(m.start)} 到 ${esc(m.end)}，每 20 個交易日換一次股，已扣手續費和稅。有 ${pct(m.beat,0)} 的期間贏過全部平均買。</p></div>
+  </div>
+  <div class="card mc">${curveSVG(m.curve)}</div>
+  <div class="verdict bad"><b>一定要知道的偏差</b>：這些股票是你「現在」關注的，很多是這幾年漲最多的 AI 股，等於事後挑出贏家，所以上面的年化報酬一定被高估，實際會差很多。比較公平的看法是「分數前 10 名」跟「同一批股票全部平均買」的差距。真正的成績要看下面的上線後紀錄。</div>
+  <div class="card"><h3>上線後的真實成績</h3>${L&&L.days?`<p>從 ${esc(L.since)} 開始、已經對答案 ${L.days} 天：分數 80 以上的股票之後 20 天平均 <b class="num">${spct(L.top_fwd)}</b>，20 以下 <span class="num">${spct(L.bot_fwd)}</span>，全部平均 <span class="num">${spct(L.all_fwd)}</span>。</p>`:`<p class="small">系統從 ${esc(L&&L.since||D.generated)} 開始每天存下所有股票的分數，存滿 20 個交易日後會自動對答案，結果顯示在這裡。這是唯一不受回測偏差影響的成績。（目前已記錄 ${L?L.logs:0} 天）</p>`}</div>
+  <details class="more"><summary>模型最看重哪些指標</summary><ol class="small">${D.importance.slice(0,10).map(x=>`<li>${esc(x.name)}</li>`).join('')}</ol><p class="small">依「把這項資料打亂後，模型變差多少」排序。大盤相關的指標排很前面，代表模型會依大盤狀況調整對個股的看法。</p></details></section>
+  <h3 style="margin-top:28px">單一 K 線訊號（參考）</h3>`;
+}
 function pageStats(){
   const C=TFC[stf],types=Object.keys(stf==='W'?D.stats_w:D.stats),one='隨便挑一'+(stf==='W'?'週':'天');
   const J=types.map(t=>({t,...judge(t,sh,stf)})).filter(x=>x.s);
@@ -794,11 +831,11 @@ function pageStats(){
   const cg=cells.filter(c=>c.ed>=0.03);if(stf!=='D')cells.length=0;
   const heat=ct.sort().map(t=>`<tr><td>${esc(t)}</td>${zs.map(z=>{const x=D.candle_stats[t][z]&&D.candle_stats[t][z][sh];if(!x||!x.n)return'<td class="cell mut">—</td>';const ed=x.win-bu,a=Math.min(1,Math.abs(ed)/0.08);
     return`<td class="cell" style="background:${ed>=0?`rgba(229,56,59,${(a*.35).toFixed(2)})`:`rgba(14,159,110,${(a*.35).toFixed(2)})`}"><b class="num">${pct(x.win,0)}</b><br><span class="mut num">${x.n} 次</span></td>`}).join('')}</tr>`).join('');
-  $('#p-stats').innerHTML=`<h2>${good.length?`${good.length} 個訊號有參考價值，其他都跟隨便買差不多`:'重點：沒有一個訊號能單獨決定買賣'}</h2>
+  $('#p-stats').innerHTML=`<h2>重點：綜合分數小幅但穩定有效；單一 K 線訊號只能當參考</h2>${modelSection()}
   <p class="lead">我們用 ${D.universe} 檔台股、2014 年到現在的資料，檢查每個常見的 K 線訊號出現之後，股票真的照書上說的方向走的機率有多高，再跟「${one}買」比較。</p>
   <div class="seg" id="stf" style="margin-bottom:12px"><button data-tf="D" aria-pressed="${stf==='D'}">日 K 型態</button><button data-tf="W" aria-pressed="${stf==='W'}">週 K 型態</button></div>
   <div class="sumgrid">
-    <div class="card"><h3>一句話</h3><p>這些訊號出現後，照預期方向走的機率在 <b>${pct(lo,0)}～${pct(hi,0)}</b> 之間，<b>跟${one}買差不到幾個百分點</b>。所以看到訊號不要急著進場，要搭配交易計畫的停損和部位大小。</p></div>
+    <div class="card"><h3>一句話</h3><p>單一 K 線訊號出現後，照預期方向走的機率在 <b>${pct(lo,0)}～${pct(hi,0)}</b> 之間，<b>跟${one}買差不到幾個百分點</b>。所以看到訊號不要急著進場，要搭配交易計畫的停損和部位大小。</p></div>
     <div class="card"><h3>相對比較好的</h3><p>${best?`<b>${esc(best.t)}</b>：比${one}買高 <b>${(best.ed*100).toFixed(1)}</b> 個百分點。${best.v[1]==='h'?'有參考價值。':'但差距還是不大，只能當輔助。'}`:'目前沒有。'}</p></div>
     <div class="card"><h3>怎麼看這頁</h3><p class="small">50% 左右就像丟銅板。一個訊號要比「${one}」<b>高 3 個百分點以上</b>，而且 <b>2014–2020 年和 2021 年以後都成立</b>，才算有參考價值。</p></div>
   </div>
@@ -827,11 +864,12 @@ function pageData(){
 
 /* ---------- 頁面：說明 ---------- */
 function pageHelp(){
-  $('#p-help').innerHTML=`<h2>怎麼讀這個工具</h2><p class="lead">這是第一版。它不會告訴你明天漲跌，而是告訴你：現在出現的訊號，過去在台股發生後，實際的勝率和報酬是多少。</p>
+  $('#p-help').innerHTML=`<h2>怎麼讀這個工具</h2><p class="lead">這是第一版。它不會告訴你明天漲跌，而是把每檔股票跟其他股票比，排出「之後 20 天比較可能贏過大家」的順序，並告訴你這種排法過去實際有多準。</p>
+  <section><h3>綜合分數（最主要的依據）</h3><ul><li>每天收盤後，把 ${D.universe} 檔股票的 29 項資料（動能、均線距離、波動、成交量、外資投信買賣超、月營收成長、本益比、淨值比、殖利率、大盤離年線多遠、型態和 KD 訊號）丟進一個機器學習模型（梯度提升樹），預測每檔之後 20 個交易日比全體平均多漲或少漲多少，再換成 0–100 的排名分數。</li><li>80 分以上 = 偏多、20 分以下 = 偏空、中間 = 觀望。分數是相對的：大盤全跌時，80 分的股票也可能跌，只是通常跌得比較少。</li><li>月營收在次月 11 日才算「已知」，所有資料都只用當天收盤前拿得到的，避免偷看答案。</li><li>回測方式：每一年只用那一年以前的資料訓練，去預測那一年（2017 起逐年往前滾），訓練和測試之間再空 45 天，避免重疊。</li><li>上線後每天把所有分數存起來，20 個交易日後自動對答案，結果放在「統計」頁最上面。</li></ul></section>
   <section><h3>圖上的記號</h3><ul><li>紅色向上箭頭是偏多訊號，綠色向下箭頭是偏空訊號（紅漲綠跌）。</li><li>黑色粗線連起型態的轉折點，紅圈標出左峰、右峰、頭、肩；藍線是頸線。</li><li>淡藍色直線是判斷日：系統只用這條線左邊的資料做判斷，線右邊是當時不知道的未來，用來驗證它有沒有偷看答案。</li><li>K 線是除權息還原價，最新價格與實際成交價相同；更早的價格會比當時實際成交價低一些，十字線移到那天會顯示實際成交價。</li></ul></section>
   <section><h3>型態怎麼判斷</h3><ul><li>轉折點：價格反向走超過門檻才算一個高點或低點。門檻是 4% 和 3 倍 ATR（14 日平均真實波幅）取大的，波動大的股票門檻也大。</li><li>M 頭／W 底：兩個高點（低點）差距 5% 以內、相隔 10 到 150 天；收盤跌破（突破）頸線超過 1% 才確認。</li><li>頭肩頂／底：頭部比兩肩突出 3% 以上、兩肩差距 10% 以內；收盤跌破（突破）頸線超過 1% 才確認。</li><li>RSI 背離：連續兩個轉折低點，股價創新低但 RSI 沒有（頂背離相反）。</li><li>KD 交叉：台灣常用的 KD(9,3,3)，低檔是 20 以下，高檔是 80 以上。</li><li>單根 K 棒：照你提供的 16 種定義，依實體和上下影線比例分類，另外加上十字線。</li></ul></section>
   <section><h3>統計怎麼算</h3><ul><li>成功的定義：多方訊號是持有期滿扣掉買賣成本（手續費 0.1425%×2、證交稅 0.3%）後賺錢；空方訊號是之後股價下跌。</li><li>每個訊號都跟「隨便哪天進場」比，差距才是訊號真正的價值。</li><li>樣本少於 30 次不採用；2014–2020 年和 2021 年以後兩段時間的成功率差超過 10 個百分點，就標成不穩定。</li></ul></section>
-  <section><h3>交易計畫的兩種模式</h3><ul><li><b>短線（5–20 天）</b>：看三件事。趨勢是收盤在季線（60 日均線）上方，而且季線上彎；動能是收盤在月線上方，而且近 20 天上漲；訊號是近 5 天出現多方型態、背離或 KD 交叉。兩項以上偏多就判斷偏多，偏空反過來，其他是觀望。停損用 ATR（平均每天的波動幅度）的倍數，最寬 15%；停利是停損距離的倍數；另外有最多持有天數。這三個參數用 2014–2020 年的資料挑選，再用 2021 年以後的資料驗證，而且和「隨便哪天照同樣方式進場」比較。</li><li><b>可以買多少</b>：碰到停損時虧的錢 = 本金 × 你設定的 %。停損距離越大，買得越少，所以停損可以放寬，虧損還是控制得住。</li><li><b>長期（分批持有）</b>：看長期趨勢（200 日均線）和估值（本益比或淨值比在近 5 年的百分位；ETF 改看離一年高點的回檔幅度）。把錢分 4 批，依波動決定每跌多少加一批。</li></ul></section>
+  <section><h3>交易計畫的兩種模式</h3><ul><li><b>短線（5–20 天）</b>：方向看綜合分數（80 以上偏多、20 以下偏空）。只有自選股裡少數沒有足夠資料算分數的（ETF、新上市），才改用舊規則：趨勢（季線上方且上彎）、動能（月線上方且近 20 天上漲）、訊號（近 5 天出現多方型態），兩項以上偏多就偏多。回測顯示照分數做多有優勢，做空則是賠錢的，所以「偏空」比較適合當成不要買、或考慮減碼的提醒。停損用 ATR（平均每天的波動幅度）的倍數，最寬 15%；停利是停損距離的倍數；另外有最多持有天數。這三個參數用 2014–2020 年的資料挑選，再用 2021 年以後的資料驗證，而且和「隨便哪天照同樣方式進場」比較。</li><li><b>可以買多少</b>：碰到停損時虧的錢 = 本金 × 你設定的 %。停損距離越大，買得越少，所以停損可以放寬，虧損還是控制得住。</li><li><b>長期（分批持有）</b>：看長期趨勢（200 日均線）和估值（本益比或淨值比在近 5 年的百分位；ETF 改看離一年高點的回檔幅度）。把錢分 4 批，依波動決定每跌多少加一批。</li></ul></section>
   <section><h3>估值情境</h3><p>本益比（景氣循環股和金融股用股價淨值比）取近 5 年的歷史區間，乘上近四季 EPS（或每股淨值）和營收成長假設，得到目標價，再加上現金殖利率。這是一個「如果」的算式，不是預測。</p></section>
   <section><h3>第一版的限制</h3><ul><li>每個交易日晚上 6 點左右自動更新，目前資料到 ${esc(D.generated)} 收盤。</li><li>日 K、週 K 都有型態標註和統計；月 K 的型態太少，只標在圖上，不做統計。</li><li>自選股 ${D.order.length} 檔，統計母體 ${D.universe} 檔上市股（不含 ETF），還沒有上櫃股。</li><li>沒有盤中資料，算不出當沖的出場時間。</li><li>模擬交易用每天的收盤資料檢查停損停利和限價單，盤中的實際成交順序無法得知：同一天同時碰到停損和停利時，一律保守算停損。</li><li>持股健檢和模擬交易的紀錄只存在這台裝置的瀏覽器。</li></ul></section>
   <div class="notice">這是個人研究工具，所有數字都是歷史統計，不保證未來表現，也不是投資建議。買賣決定由你自己做。</div>`;

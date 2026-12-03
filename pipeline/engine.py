@@ -4,6 +4,7 @@ import numpy as np
 import pandas as pd
 from fetch import WATCH, EXTRA, ETF, INDEX, LEVERAGED
 import plan as PL
+import model as M
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RAW = os.path.join(ROOT, "raw")
@@ -622,6 +623,8 @@ def main():
     base_rows = {h: [] for h in HORIZONS}
     allev_w, base_w = {}, {h: [] for h in HW}
     stocks, uni_short, short_hist = {}, [], {}
+    feats, closes = [], {}
+    mk = pd.DataFrame(load("price_TAIEX.json"))[["date", "close"]].rename(columns={"close": "mc"})
     for s in have:
         p, rep = clean_and_check(s, cal)
         if len(p) < MIN_BARS:
@@ -645,7 +648,11 @@ def main():
                 for hzn in HORIZONS:
                     if i + hzn < len(p):
                         base_rows[hzn].append(cvals[i + hzn] / cvals[i] - 1)
-            uni_short.append((p["date"].values, p["open"].values, p["high"].values, p["low"].values, cvals, p["atr"].values, comp, excl))
+            uni_short.append((p["date"].values, p["open"].values, p["high"].values, p["low"].values, cvals, p["atr"].values, comp, excl, s))
+            f = M.features(p, mk, load_per(s), load_inst(s), load_opt(f"rev_{s}.json", []), comp["sig"])
+            f["sid"] = s
+            feats.append(f)
+            closes[s] = pd.Series(cvals, index=p["date"].values)
         tfw = None
         if s not in INDEX:
             w, ev_w, fm_w, bw = patterns_tf(p, "W")
@@ -673,8 +680,21 @@ def main():
     cstats = {}
     for (t, z), rows in candle_rows.items():
         cstats.setdefault(t, {})[z] = summarize([(d, {**f}) for d, f in rows], True)
+    # ---- 綜合分數：walk-forward 回測 + 今天的分數 ----
+    print("model…", len(feats))
+    fdf = pd.concat(feats, ignore_index=True)
+    oos = M.walk_forward(fdf)
+    rk = oos.groupby("date")["pred"].rank(pct=True)
+    oos["mdir"] = np.where(rk >= 0.8, 1, np.where(rk <= 0.2, -1, 0))
+    mdir = {sid: dict(zip(g["date"], g["mdir"])) for sid, g in oos.groupby("sid")}
+    b0050, _ = clean_and_check("0050", cal)
+    model_sum = M.summary(oos, pd.Series(b0050["close"].values, index=b0050["date"].values))
+    last_day, scores, importance = M.final_scores(fdf)
+    score_of = {r.sid: r for r in scores.itertuples()}
     print("backtest short…", len(uni_short))
-    bt_short = PL.backtest_short(uni_short)
+    bt_short = PL.backtest_short([(d, o, h, l, c, a, {"dir": np.array([mdir.get(s, {}).get(x, 0) for x in d])}, ex)
+                                  for d, o, h, l, c, a, comp, ex, s in uni_short])
+    live = prediction_log(last_day, scores, closes, cal)
 
     os.makedirs(os.path.join(OUT, "stocks"), exist_ok=True)
     overview, long_items = [], []
@@ -708,7 +728,11 @@ def main():
         lcomp = PL.long_components(p, vser, etf or val is None)
         if s not in INDEX:
             long_items.append((p["close"].values, lcomp["status"]))
-        sp = PL.short_plan(p, comp, bt_short)
+        sc = score_of.get(s)
+        sp = PL.short_plan(p, comp, bt_short, None if sc is None or p["date"].iloc[-1] != last_day else int(sc.score))
+        if sc is not None:
+            sp["why"] = [{"k": k, "name": M.FEATS[k], "pct": round(float(getattr(sc, "p_" + k)), 2)}
+                         for k, _ in importance[:8] if not np.isnan(getattr(sc, "p_" + k))]
         lp = PL.long_plan(p, lcomp, val, etf or val is None)
         last_i, last_t, last_z = candles[-1]
         keep = 750   # 圖只放近 3 年；分析用完整歷史
@@ -726,7 +750,7 @@ def main():
         tag = forming[0]["type"] if forming else (recent[-1]["type"] if recent else None)
         tag_bull = forming[0]["bull"] if forming else (recent[-1]["bull"] if recent else None)
         it = base_item(s, p, rep)
-        it.update({"tag": tag, "tag_bull": tag_bull, "sdir": sp["dir"], "sscore": sp["score"], "lstat": lp["status"],
+        it.update({"tag": tag, "tag_bull": tag_bull, "sdir": sp["dir"], "sscore": sp["score"], "lstat": lp["status"], "mscore": sp.get("mscore"),
                    "sreason": "；".join(x["txt"] for x in sp["comps"] if x["v"] != 0) or "趨勢、動能、訊號都不明確",
                    "lreason": "；".join(x["txt"] for x in lp["comps"])})
         overview.append(it)
@@ -778,11 +802,43 @@ def main():
          {"generated": cal[-1], "cost_round": COST_ROUND, "cost_short": PL.COST_SHORT, "horizons": HORIZONS, "min_n": MIN_N,
           "split": SPLIT_DATE, "universe": len(uni_short), "order": [o["sid"] for o in overview], "groups": groups,
           "pending": pending, "official_days": len(official()), "baseline": baseline,
+          "model": model_sum, "importance": [{"k": k, "name": M.FEATS[k], "v": v} for k, v in importance], "live": live,
           "stats": stats, "candle_stats": cstats, "stats_w": stats_w, "baseline_w": baseline_w, "hw": HW, "hm": HM, "bt_short": bt_short, "bt_long": bt_long, "overview": overview})
     old = os.path.join(OUT, "data.json")
     if os.path.exists(old):
         os.remove(old)
     print("written", os.path.getsize(os.path.join(OUT, "index.json")), "pending", len(pending))
+
+
+def prediction_log(day, scores, closes, cal):
+    """判斷紀錄：每天存下全部股票的分數；滿 20 個交易日後自動對答案（上線後的真實成績）"""
+    d = os.path.join(RAW, "log")
+    os.makedirs(d, exist_ok=True)
+    with open(os.path.join(d, f"{day}.json"), "w", encoding="utf-8") as f:
+        json.dump({r.sid: int(r.score) for r in scores.itertuples()}, f, separators=(",", ":"))
+    pos = {x: i for i, x in enumerate(cal)}
+    rows = []
+    for fn in sorted(os.listdir(d)):
+        t = fn[:-5]
+        if t not in pos or pos[t] + M.H >= len(cal):
+            continue
+        t2 = cal[pos[t] + M.H]
+        with open(os.path.join(d, fn), encoding="utf-8") as fh:
+            sc = json.load(fh)
+        for sid, v in sc.items():
+            c = closes.get(sid)
+            if c is not None and t in c.index and t2 in c.index:
+                rows.append((t, sid, v, float(c[t2] / c[t] - 1)))
+    logs = len(os.listdir(d))
+    if not rows:
+        return {"days": 0, "logs": logs, "since": min(x[:-5] for x in os.listdir(d))}
+    r = pd.DataFrame(rows, columns=["date", "sid", "score", "fwd"])
+    r["ex"] = r["fwd"] - r.groupby("date")["fwd"].transform("mean")
+    top, bot = r[r["score"] >= 80], r[r["score"] <= 20]
+    return {"days": int(r["date"].nunique()), "logs": logs, "since": r["date"].min(),
+            "top_fwd": float(top["fwd"].mean()) if len(top) else None, "bot_fwd": float(bot["fwd"].mean()) if len(bot) else None,
+            "all_fwd": float(r["fwd"].mean()), "top_win": float((top["ex"] > 0).mean()) if len(top) else None,
+            "ic": float(r.groupby("date").apply(lambda g: g["score"].corr(g["fwd"], method="spearman"), include_groups=False).mean())}
 
 
 def kind_of(t):

@@ -157,6 +157,12 @@ def main():
     status["pending"] = [s for s in symbols() if s not in status["done"]]
     save("fetch_status.json", status)
     print(f"finmind calls {calls}, done {len(status['done'])}, pending {len(status['pending'])}")
+    # 先跑一次分析，讓今天的「判斷紀錄」寫進 raw/log，跟著歷史資料一起存回 data 分支
+    try:
+        import engine
+        engine.main()
+    except Exception as e:
+        print("分析失敗（不影響資料保存）：", e, file=sys.stderr)
 
 
 if __name__ == "__main__":

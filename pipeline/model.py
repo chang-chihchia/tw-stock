@@ -186,3 +186,45 @@ def final_scores(df):
     # 每個特徵在今天全部股票裡的百分位（用來解釋分數）
     pct = te[FCOLS].rank(pct=True)
     return last, te[["sid", "pred", "score"]].assign(**{f"p_{k}": pct[k] for k in FCOLS}), importance
+
+
+def summary(oos, bench, top=10, step=20):
+    """網站用的樣本外成績：每 20 個交易日換一次股，買分數最高的 10 檔，跟同一批股票全部平均買、0050 比"""
+    o = oos.dropna(subset=["fwd"]).copy()
+    o["ex"] = o["fwd"] - o.groupby("date")["fwd"].transform("mean")
+    ic = o.groupby("date").apply(lambda g: g["pred"].rank().corr(g["fwd"].rank()) if len(g) > 20 else np.nan, include_groups=False).dropna()
+    o["q"] = o.groupby("date")["pred"].transform(lambda x: pd.qcut(x.rank(method="first"), 5, labels=False) if len(x) >= 20 else np.nan)
+    qret = {int(k): float(v) for k, v in o.groupby("q")["fwd"].mean().items()}
+    qwin = {int(k): float(v) for k, v in o.groupby("q")["ex"].apply(lambda x: (x > 0).mean()).items()}
+    dates = sorted(o["date"].unique())[::step]
+    by = {d: g for d, g in o.groupby("date")}
+    port = eq = 1.0
+    prev, rows = set(), []
+    for d in dates:
+        g = by[d]
+        if len(g) < 30:
+            continue
+        pick = set(g.nlargest(top, "pred")["sid"])
+        r = g[g["sid"].isin(pick)]["fwd"].mean()
+        turn = len(pick - prev) / top if prev else 1.0
+        prev = pick
+        r -= turn * COST_ROUND
+        ra = g["fwd"].mean()
+        port *= 1 + r
+        eq *= 1 + ra
+        rows.append((d, port, eq, r, ra))
+    cv = pd.DataFrame(rows, columns=["date", "port", "eq", "r", "ra"])
+    yrs = (pd.Timestamp(cv["date"].iloc[-1]) - pd.Timestamp(cv["date"].iloc[0])).days / 365.25
+    bc = bench.reindex(cv["date"]).ffill().bfill()
+    bcur = (bc / bc.iloc[0]).values
+    mdd = lambda x: float((np.asarray(x) / np.maximum.accumulate(np.asarray(x)) - 1).min())
+    return {"ic": float(ic.mean()), "ic_pos": float((ic > 0).mean()),
+            "ic_year": {k: float(v) for k, v in ic.groupby(ic.index.str[:4]).mean().items()},
+            "q_ret": qret, "q_win": qwin, "periods": len(cv), "start": cv["date"].iloc[0], "end": cv["date"].iloc[-1],
+            "port_cagr": float(cv["port"].iloc[-1] ** (1 / yrs) - 1), "eq_cagr": float(cv["eq"].iloc[-1] ** (1 / yrs) - 1),
+            "bench_cagr": float(bcur[-1] ** (1 / yrs) - 1), "port_mdd": mdd(cv["port"]), "eq_mdd": mdd(cv["eq"]), "bench_mdd": mdd(bcur),
+            "beat": float((cv["r"] > cv["ra"]).mean()),
+            "by_year": {y: {"port": float(np.prod(1 + g["r"]) - 1), "eq": float(np.prod(1 + g["ra"]) - 1)}
+                        for y, g in cv.assign(y=cv["date"].str[:4]).groupby("y")},
+            "curve": {"d": cv["date"].tolist(), "port": [round(x, 4) for x in cv["port"]], "eq": [round(x, 4) for x in cv["eq"]],
+                      "bench": [round(float(x), 4) for x in bcur]}}

@@ -123,12 +123,13 @@ def add_trading_days(date_str, n):
     return d.isoformat()
 
 
-def short_plan(p, comp, bt):
+def short_plan(p, comp, bt, mscore=None):
+    """mscore：綜合分數（0–100）。有分數時，方向改用分數決定：80 以上偏多、20 以下偏空，其他觀望"""
     i = len(p) - 1
     c = float(p["close"].iloc[i])
     atr = float(p["atr"].iloc[i])
     ma20, ma60 = float(p["ma20"].iloc[i]), float(p["ma60"].iloc[i])
-    d = int(comp["dir"][i])
+    d = int(comp["dir"][i]) if mscore is None else (1 if mscore >= 80 else -1 if mscore <= 20 else 0)
     s = comp["last_sig"][i]
     comps = [
         {"name": "趨勢（季線 60 日均線）", "v": int(comp["trend"][i]),
@@ -138,7 +139,7 @@ def short_plan(p, comp, bt):
         {"name": "近 5 日訊號", "v": int(comp["sig"][i]),
          "txt": (f"{s['type']}（{p['date'].iloc[s['i']]}）" if s is not None and comp["sig"][i] != 0 else "沒有新的型態、背離或 KD 交叉")},
     ]
-    plan = {"dir": d, "score": int(comp["score"][i]), "comps": comps, "price": c, "atr": atr, "date": p["date"].iloc[i]}
+    plan = {"dir": d, "score": int(comp["score"][i]), "comps": comps, "price": c, "atr": atr, "date": p["date"].iloc[i], "mscore": mscore}
     if d != 0:
         b = bt["long" if d > 0 else "short"]
         dist = min(max(b["k"] * atr, 0.03 * c), MAX_STOP * c)
