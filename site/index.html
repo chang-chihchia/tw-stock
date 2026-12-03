@@ -218,6 +218,14 @@ details.card>summary::after{content:' ▸';color:var(--mut)}details.card[open]>s
   .hrow .hn{grid-area:n}.hrow .hv{grid-area:v;text-align:right}.hrow .hp{grid-area:p}.hrow .hs{grid-area:s}.hrow>summary::after{grid-area:a}
   .hrow .hn .small{display:inline;margin-left:4px}
 }
+/* 盤前快報、重磅消息 */
+.ovgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px 14px;margin:8px 0}
+.ovgrid div{display:flex;justify-content:space-between;gap:8px;font-size:13px;border-bottom:1px dashed var(--line);padding:3px 0}
+.nitem{border-top:1px solid var(--line);padding:8px 0}.nitem:first-of-type{border-top:0}
+.nitem>summary{cursor:pointer;list-style:none;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}.nitem>summary::-webkit-details-marker{display:none}
+.nitem p{margin:6px 0;font-size:14px}.chip{display:inline-block;background:var(--soft);border-radius:10px;padding:1px 8px;font-size:12px;margin:2px 4px 2px 0}
+.hb.up2{background:var(--upbg);color:#b42318}.hb.dn2{background:var(--dnbg);color:#065f46}
+@media(max-width:700px){.ovgrid{grid-template-columns:repeat(2,1fr)}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -808,6 +816,40 @@ function firstRun(){
   modal(`<h3>使用前請先看</h3><ul><li>這是用公開資料做的<b>個人研究工具</b>，不是投資建議，也不是理財顧問。</li><li>「相對強」是跟其他股票比的排名，<b>不是會漲的機率</b>。回測裡照分數買，大約一半的交易會賠錢。</li><li>所有數字都是歷史統計，過去有效不代表未來有效；買賣和盈虧由你自己決定、自己承擔。</li><li>「模擬交易」不會真的下單，可以放心練習。</li></ul>`,[['我了解了','pri',()=>LS.set('tw-intro',1)]]);
 }
 
+/* ---------- 盤前快報、重磅消息 ---------- */
+let NEWS=null;
+async function loadNews(){try{const r=await fetch('news.json?t='+Date.now(),{cache:'no-store'});if(r.ok){NEWS=await r.json();const b=$('#brief');if(b)b.innerHTML=briefHTML();if(st.view==='chart'||innerWidth>820){if(st.sid&&D.stocks[st.sid])renderPane()}}}catch(e){NEWS={items:[],error:1};const b=$('#brief');if(b)b.innerHTML=briefHTML()}}
+const LVT={normal:'平常',watch:'注意',big:'重大',major:'重磅'};
+function ovWarn(){const O=D.overnight;return O&&(O.level==='big'||O.level==='major')&&O.for_date>D.generated?O:null}
+function ovCard(){
+  const O=D.overnight;if(!O)return'';
+  const V=O.vals,keys=['GSPC','IXIC','SOX','VIX','TSM','TXN'],S=O.stats[O.key],B=O.stats.normal;
+  const dt=O.dir<0?'跌':'漲',bc=O.level==='normal'?'good':O.level==='watch'?'meh':O.dir<0?'dn2':'up2';
+  const head=O.level==='normal'?'昨晚國際市場沒有大波動':O.level==='watch'?`昨晚有一個市場大${dt}：${O.signals.join('、')}`:`昨晚 ${O.signals.length} 個市場同時大${dt}：${O.signals.join('、')}`;
+  let adv='';
+  if(O.key==='major_dn'||O.key==='big_dn')adv='不要在開盤恐慌賣出：過去這種日子開盤後通常還會再往下，但 20 天後多半回來；也不必急著一開盤就買。已經掛的限價單，價格要重新看。'+(S&&B&&S.f20!=null&&S.f20<B.f20-0.01?' 而且這一級過去接下來 20 天比平常差，加碼可以慢一點。':'');
+  else if(O.key==='major_up'||O.key==='big_up')adv='大漲隔天不要追高：開盤就會漲一段，交易計畫的價格要用開盤價重新算。';
+  else if(O.key==='watch_dn')adv='只有一個市場大跌，影響通常不大，照原本的計畫就好。';
+  const st_=S?`過去 ${O.since} 年起 ${S.n} 次同樣情況：台股平均開${S.gap<0?'低':'高'} ${pct(Math.abs(S.gap),1)}、收盤 ${spct(S.day,1)}，${pct(S.up_after_open,0)} 的日子收盤比開盤高。開盤買進、20 天後平均 ${spct(S.f20,1)}（賺錢機率 ${pct(S.f20_win,0)}）${O.key!=='normal'&&B?`；平常日子是 ${spct(B.f20,1)}`:''}。`:'';
+  return`<div class="card"><h3>盤前快報・${esc(O.for_date.slice(5).replace('-','/'))} 開盤前 <span class="hb ${bc}">${LVT[O.level]}${O.level==='normal'?'':dt}</span></h3>
+    <p style="margin:4px 0"><b>${esc(head)}</b></p>${adv?`<p style="margin:4px 0">${adv}</p>`:''}
+    <div class="ovgrid">${keys.map(k=>`<div><span>${esc(O.names[k])}</span><b class="num ${V[k]==null?'':cls(V[k])}">${V[k]==null?'—':spct(V[k],1)}</b></div>`).join('')}</div>
+    <details class="more"><summary>過去同樣情況台股怎麼走</summary><p class="small">${st_}</p><p class="small">判斷方式：標普 500 ±2%、費半 ±3%、台積電 ADR ±4%、台指期夜盤 ±2%、恐慌指數 +25%／−15%，同時成立 3 個以上是「重磅」、2 個「重大」、1 個「注意」。只有一個市場動，不算改變全世界。</p></details>
+    <p class="small mut">美股：${esc(O.us_date)} 收盤${O.us_late?'（前一晚的美股還沒更新）':''}・夜盤：${O.night_date?esc(O.night_date.slice(5))+' 清晨收盤':'還沒收盤或沒有資料'}・更新 ${esc(O.updated)}</p></div>`;
+}
+function newsItems(days){if(!NEWS||!NEWS.items)return[];const lim=new Date(Date.now()-days*864e5).toISOString().slice(0,10);return NEWS.items.filter(n=>n.date>=lim).sort((a,b)=>b.date.localeCompare(a.date))}
+function newsFor(sid){const o=D.ov[sid];if(!o)return[];return newsItems(3).filter(n=>(n.themes||[]).includes(o.group)||(n.themes||[]).includes('全市場'))}
+function newsCard(){
+  if(!NEWS)return`<div class="card"><h3>重磅消息</h3><p class="small">載入中…</p></div>`;
+  const it=newsItems(7).slice(0,5),lc={'重磅':'bad','重大':'meh','注意':'good'};
+  return`<div class="card"><h3>重磅消息 <span class="small mut">最近 7 天・會改變全球股市走向的</span></h3>${it.length?it.map(n=>`<details class="nitem"><summary><span class="hb ${lc[n.level]||'meh'}">${esc(n.level||'重大')}</span><b>${esc(n.title)}</b><span class="small mut">${esc(n.date)}</span></summary>
+      <p>${esc(n.what||'')}</p>${n.why?`<p><b>為什麼重要：</b>${esc(n.why)}</p>`:''}${n.markets?`<p class="small"><b>市場反應：</b>${esc(n.markets)}</p>`:''}
+      ${(n.themes||[]).length?`<p class="small"><b>可能影響：</b>${n.themes.map(t=>`<span class="chip">${esc(t)}</span>`).join('')}</p>`:''}
+      ${(n.sources||[]).length?`<p class="small">來源：${n.sources.map(s=>`<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.name)}</a>`).join('、')}</p>`:''}</details>`).join(''):`<p class="small">${NEWS.error?'消息檔讀不到，稍後再試。':'最近 7 天沒有能改變全球股市走向的消息。'}</p>`}
+    <p class="small mut">${NEWS.updated?'更新 '+esc(NEWS.updated)+'・':''}每個交易日 7:30、18:30 由 Claude 讀國際財經新聞後判斷，只列真的會影響全球股市的。</p></div>`;
+}
+function briefHTML(){return`<div class="sumgrid" style="margin-bottom:12px">${ovCard()}${newsCard()}</div>`}
+
 /* ---------- 交易計畫 ---------- */
 const defPrefs=()=>({cap:1000000,risk:2,inv:0,mode:{}});
 let prefs=defPrefs(),homeMode='default';
@@ -826,7 +868,10 @@ function btShortLine(dir){
 function panePlan(){
   const S=D.stocks[st.sid],o=D.ov[st.sid],m=modeFor(st.sid);
   if(S.thin)return`<div class="card"><h3>資料還太短</h3><p class="small">${esc(S.note)}。上市滿 ${70} 個交易日後，這裡會自動出現交易計畫。</p></div>`;
-  let h=`<div class="modes" role="group" aria-label="模式"><button data-mode="short" aria-pressed="${m==='short'}">短線 5–20 天</button><button data-mode="long" aria-pressed="${m==='long'}">長期 分批持有</button></div>`+
+  const nf_=newsFor(st.sid),ow=ovWarn();
+  let h=(nf_.length?`<div class="verdict meh"><b>相關重磅消息</b>：${nf_.map(n=>esc(n.title)).join('；')}。<span class="small">細節在總覽的「重磅消息」。</span></div>`:'')+
+    (ow?`<div class="verdict bad"><b>今天開盤可能大幅跳空</b>（${ow.vals.TXN!=null?'台指期夜盤 '+spct(ow.vals.TXN,1):LVT[ow.level]+'級國際行情'}）。下面的價格是用 ${esc(D.generated)} 收盤算的，下單前請用開盤價重新確認。</div>`:'')+
+    `<div class="modes" role="group" aria-label="模式"><button data-mode="short" aria-pressed="${m==='short'}">短線 5–20 天</button><button data-mode="long" aria-pressed="${m==='long'}">長期 分批持有</button></div>`+
     `<p class="small" style="margin:-4px 0 10px">${o.mode===m?'這是這檔的預設模式':'預設是'+(o.mode==='long'?'長期':'短線')+'，你改成了'+(m==='long'?'長期':'短線')}${o.etf?'。ETF 建議用長期模式':''}</p>`;
   h+=`<div class="card"><div class="calc"><label class="f">本金（元）<input id="pcap" type="number" min="0" step="10000" value="${prefs.cap}" inputmode="numeric"></label>`+
     (m==='short'?`<label class="f">每筆最多虧本金的 %<input id="prisk" type="number" min="0.5" max="20" step="0.5" value="${prefs.risk}"></label>`:'')+
@@ -912,6 +957,7 @@ function pageHome(){
   const ok=ovs.filter(o=>!o.pending&&!o.thin);
   const bl=D.bt_short.long;
   $('#p-home').innerHTML=`<h2>今天的總結</h2><p class="lead">資料到 ${esc(D.generated)} 收盤。每檔依它的模式給一個判斷；點任何一檔，會打開它的交易計畫：停損、停利、最晚出場日，以及用你的本金算出能買多少。</p>
+  <div id="brief">${briefHTML()}</div>
   <div class="seg" style="margin-bottom:6px">${[['default','各檔預設模式'],['short','全部看短線'],['long','全部看長期']].map(([k,t])=>`<button data-om="${k}" aria-pressed="${homeMode===k}">${t}</button>`).join('')}</div>
   <div class="sumgrid">
     <div class="card"><h3>短線</h3><p>${vd('short',1)} <b class="num">${cnt('short',1)}</b>　${vd('short',0)} <b class="num">${cnt('short',0)}</b>　${vd('short',-1)} <b class="num">${cnt('short',-1)}</b></p></div>
@@ -1094,7 +1140,7 @@ async function pageHold(){
     try{const S=await loadStock(it.sid);
       if(S.thin){cards.push({pri:3,html:`<details class="hrow"><summary><span class="hn"><b>${esc(o.name)}</b> <span class="mut">${it.sid}</span></span><span></span><span class="hv"><span class="hb meh">資料太短</span></span><span></span></summary><div class="hbody"><p class="small">${esc(S.note)}</p><button class="ghost" data-hdel="${it.sid}">移除這檔</button></div></details>`});continue}
       const body=holdCard(it,S),v=holdInfo[it.sid];
-      cards.push({pri:v.pri,html:`<details class="hrow"><summary><span class="hn"><b>${esc(o.name)}</b> <span class="mut">${it.sid}</span><span class="small mut">${esc(v.role.split('（')[0].split('：')[0])}</span></span><span class="hp num ${cls(v.pl)}">${v.pl>=0?'+':''}${money(v.pl)}<span class="small">（${spct(v.plp,0)}）</span></span><span class="hv"><span class="hb ${v.cls}">${esc(v.short)}</span></span><span class="hs num">${esc(v.stop)}</span></summary><div class="hbody">${body}</div></details>`});
+      cards.push({pri:v.pri,html:`<details class="hrow"><summary><span class="hn"><b>${esc(o.name)}</b> <span class="mut">${it.sid}</span><span class="small mut">${esc(v.role.split('（')[0].split('：')[0])}${newsFor(it.sid).length?' ・<span style="color:#b42318">有相關消息</span>':''}</span></span><span class="hp num ${cls(v.pl)}">${v.pl>=0?'+':''}${money(v.pl)}<span class="small">（${spct(v.plp,0)}）</span></span><span class="hv"><span class="hb ${v.cls}">${esc(v.short)}</span></span><span class="hs num">${esc(v.stop)}</span></summary><div class="hbody">${body}</div></details>`});
     }catch(e){cards.push({pri:5,html:`<div class="hrow" style="padding:10px 14px">${esc(it.sid)} 資料載入失敗</div>`})}}
   cards.sort((a,b)=>a.pri-b.pri);
   const V=Object.values(holdInfo),nb=V.filter(v=>v.cls==='bad').length,nm=V.filter(v=>v.cls==='meh').length,ng=V.length-nb-nm;
@@ -1301,7 +1347,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('#sh button');if(
   $('#gen').textContent=D.generated;$('#uni').textContent=D.universe;
   loadLocal();initCharts();renderWatch();pageHome();$('#loading').remove();
   try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
-  firstRun();
+  firstRun();loadNews();
   $('#acct').addEventListener('click',acctPanel);
   initAuth();
   if(!FB_CONFIG)processSim();

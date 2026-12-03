@@ -126,6 +126,11 @@ def main():
     os.makedirs(DATA, exist_ok=True)
     today = datetime.date.today()
     status = {"date": today.isoformat(), "done": [], "pending": [], "limit": None}
+    try:                                     # 盤前資料（美股、費半、VIX、台積電 ADR、台指期夜盤）：次數很少，先抓
+        import overnight
+        overnight.update()
+    except Exception as e:
+        print("overnight update failed", e)
     try:
         info = load("info.json")
         if not info or (today.weekday() == 0) or not os.path.exists(path("info.json")):
