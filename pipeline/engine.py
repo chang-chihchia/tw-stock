@@ -711,6 +711,12 @@ def main():
     except Exception as ex:
         print("overnight summary failed", ex)
         ovn = None
+    try:
+        import fetch as _F
+        rec = M.recovery_stats(oos, closes, pd.Series(b0050["close"].values, index=b0050["date"].values), set(_F.EXTRA))
+    except Exception as ex:
+        print("recovery stats failed", ex)
+        rec = None
     last_day, scores, importance = M.final_scores(fdf)
     score_of = {r.sid: r for r in scores.itertuples()}
     print("backtest short…", len(uni_short))
@@ -827,7 +833,7 @@ def main():
           "split": SPLIT_DATE, "universe": len(uni_short), "order": [o["sid"] for o in overview], "groups": groups,
           "pending": pending, "official_days": len(official()), "baseline": baseline,
           "model": model_sum, "importance": [{"k": k, "name": M.FEATS[k], "v": v} for k, v in importance], "live": live,
-          "stats": stats, "candle_stats": cstats, "stats_w": stats_w, "baseline_w": baseline_w, "hw": HW, "hm": HM, "bt_short": bt_short, "errors": errors, "hold_rules": hold_rules, "portfolio": port, "overnight": ovn, "bt_long": bt_long, "overview": overview})
+          "stats": stats, "candle_stats": cstats, "stats_w": stats_w, "baseline_w": baseline_w, "hw": HW, "hm": HM, "bt_short": bt_short, "errors": errors, "hold_rules": hold_rules, "portfolio": port, "overnight": ovn, "recovery": rec, "bt_long": bt_long, "overview": overview})
     old = os.path.join(OUT, "data.json")
     if os.path.exists(old):
         os.remove(old)

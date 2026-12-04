@@ -415,3 +415,72 @@ def portfolio_stats(fdf, closes, bench, seed=0):
     return {"cash": regs, "now": {"mkt_ma200": float(now["mkt_ma200"]), "mkt_r20": float(now["mkt_r20"]),
                                   "reg": cash_regime(now["mkt_ma200"], now["mkt_r20"])},
             "mix": mix, "start": str(C.index[0])[:4], "end": str(C.index[-1])[:4]}
+
+
+REC_G = [0.05, 0.1, 0.15, 0.2, 0.3, 0.4, 0.5, 0.65, 0.8, 1.0, 1.3, 1.6, 2.0]   # 回本需要漲的幅度
+REC_H = [250, 500, 750]                                                          # 1、2、3 年（交易日）
+
+
+def _passage(c, idx, T=750):
+    """每個起點 i 之後 T 天的路徑：各漲幅第一次達到的天數（沒達到 = inf），以及 1 年內的最低點"""
+    idx = [i for i in idx if i + T < len(c)]
+    if not idx:
+        return None, None
+    P = np.stack([c[i + 1:i + 1 + T] / c[i] - 1 for i in idx])
+    first = np.full((len(idx), len(REC_G)), np.inf)
+    for k, g in enumerate(REC_G):
+        hit = P >= g
+        anyh = hit.any(1)
+        first[anyh, k] = hit[anyh].argmax(1) + 1
+    return first, P[:, :250].min(1)
+
+
+def _rec_summary(first, low):
+    if first is None or len(first) < 200:
+        return None
+    out = {"n": int(len(first)), "p": [[float((first[:, k] <= h).mean()) for h in REC_H] for k in range(len(REC_G))],
+           "med": [None if np.median(first[:, k]) == np.inf else int(np.median(first[:, k])) for k in range(len(REC_G))],
+           "down": [float((low <= -x).mean()) for x in (0.1, 0.2, 0.3)]}
+    return out
+
+
+def recovery_stats(oos, closes, bench, large):
+    """回本試算：從某個狀況出發，之後 1～3 年內漲到 +g 的機率、一般要多久，以及 1 年內再跌的機率。
+    續抱個股依持股健檢的狀況分組；個股分成自選股（事後挑的贏家多，偏樂觀）和大型股（較保守）兩批。"""
+    rk = oos[["sid", "date", "pred"]].copy()
+    rk["rk"] = rk.groupby("date")["pred"].rank(pct=True)
+    rk = rk.set_index(["sid", "date"])["rk"]
+    acc = {}
+    for sid, c in closes.items():
+        cs = c.astype(float)
+        v = cs.values
+        ma = cs.rolling(200).mean().values
+        hi = cs.rolling(252, min_periods=120).max().values
+        dates = list(cs.index)
+        samp = list(range(250, len(v) - 751, 5))
+        if not samp:
+            continue
+        first, low = _passage(v, samp)
+        if first is None:
+            continue
+        grp = "cons" if sid in large else "opt"
+        for row, i in enumerate(samp[:len(first)]):
+            r = rk.get((sid, dates[i]))
+            if r is None or np.isnan(ma[i]):
+                continue
+            up, deep = v[i] > ma[i], v[i] / hi[i] - 1 < -0.4
+            k = ("hold_hi" if r >= 0.8 else "hold") if up else (("deep_hi" if r >= 0.5 else "deep") if deep else ("hi_below" if r >= 0.8 else "switch"))
+            for key in (k, "top" if r >= 0.8 else None):
+                if key:
+                    a = acc.setdefault((key, grp), ([], []))
+                    a[0].append(first[row])
+                    a[1].append(low[row])
+    stocks = {}
+    for (key, grp), (f, l) in acc.items():
+        s = _rec_summary(np.array(f), np.array(l))
+        if s:
+            stocks.setdefault(key, {})[grp] = s
+    b = bench.astype(float).values
+    f, l = _passage(b, list(range(0, len(b) - 751, 3)))
+    return {"g": REC_G, "h": REC_H, "etf": _rec_summary(f, l), "stocks": stocks,
+            "start": str(bench.index[0])[:4], "cost": 0.0044 + 0.001425 + 0.001}   # 賣股（手續費＋0.3%證交稅）＋買 ETF（手續費＋0.1%）

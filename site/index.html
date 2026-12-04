@@ -226,6 +226,9 @@ details.card>summary::after{content:' ▸';color:var(--mut)}details.card[open]>s
 .nitem p{margin:6px 0;font-size:14px}.chip{display:inline-block;background:var(--soft);border-radius:10px;padding:1px 8px;font-size:12px;margin:2px 4px 2px 0}
 .hb.up2{background:var(--upbg);color:#b42318}.hb.dn2{background:var(--dnbg);color:#065f46}
 @media(max-width:700px){.ovgrid{grid-template-columns:repeat(2,1fr)}}
+.rectbl td{vertical-align:top}
+@media(max-width:700px){.rectbl thead{display:none}.rectbl,.rectbl tbody{display:block}.rectbl tr{display:grid;grid-template-columns:1fr 1fr;gap:2px 10px;padding:8px 0;border-top:1px solid var(--line)}
+  .rectbl td{border:0;padding:0;text-align:left!important;white-space:normal}.rectbl td:first-child{grid-column:1/-1;font-weight:600}.rectbl td[data-l]::before{content:attr(data-l)'：';color:var(--mut);font-size:12px;font-weight:400}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -583,8 +586,10 @@ async function processSim(){
       for(let i=0;i<s.d.length;i++){
         if(s.d[i]<=(p.chk||p.d1))continue;
         const f=s.rc[i]/s.c[i],op=s.o[i]*f,hi=s.h[i]*f,lo=s.l[i]*f;let x=null,why='';
-        if(p.side==='long'){if(op<=p.sl){x=op;why='開盤就跌破停損'}else if(lo<=p.sl){x=p.sl;why='碰到停損'}else if(p.tp&&op>=p.tp){x=op;why='開盤就超過停利'}else if(p.tp&&hi>=p.tp){x=p.tp;why='碰到停利'}}
+        if(p.byNext){x=op;why='跌破保護線，開盤賣出'}else if(p.side==='long'){if(op<=p.sl){x=op;why='開盤就跌破停損'}else if(lo<=p.sl){x=p.sl;why='碰到停損'}else if(p.tp&&op>=p.tp){x=op;why='開盤就超過停利'}else if(p.tp&&hi>=p.tp){x=p.tp;why=p.by?'限價賣單成交':'碰到停利'}}
         else{if(op>=p.sl){x=op;why='開盤就漲過停損'}else if(hi>=p.sl){x=p.sl;why='碰到停損'}else if(p.tp&&op<=p.tp){x=op;why='開盤就低於停利'}else if(p.tp&&lo<=p.tp){x=p.tp;why='碰到停利'}}
+        if(x==null&&p.by&&s.d[i]>=p.by){x=s.c[i]*f;why='賣單到期沒成交，收盤賣出'}
+        if(x==null&&p.guard&&s.c[i]*f<=p.guard)p.byNext=1;
         p.chk=s.d[i];
         if(x!=null){x=Math.round(x*100)/100;store.positions.splice(store.positions.indexOf(p),1);
           store.history.push({sid,side:p.side,q:p.q,px1:p.px,px2:x,pl:pnl(p,x),d1:p.d1,d2:s.d[i],why,unseen:1});changed=true;break}
@@ -618,7 +623,7 @@ function paneSim(){
   }
   const ord=store.orders.map((o,k)=>`<tr><td style="text-align:left">${esc(nameOf(o.sid))}<div class="small">${o.side==='long'?'限價買':'限價空'} ${qtyTxt(o.q)} @ <span class="num">${nf(o.limit)}</span>，${esc(o.date)} 起 20 天</div></td><td><button class="ghost" data-cancel="${k}">取消</button></td></tr>`).join('');
   const pos=store.positions.map((p,k)=>{const cur=lastPx(p.sid),pl=pnl(p,cur);
-    return`<tr><td style="text-align:left">${esc(nameOf(p.sid))} <span class="badge ${p.side==='long'?'up':'dn'}">${p.side==='long'?'多':'空'}</span><div class="small">${qtyTxt(p.q)} @ ${nf(p.px)}｜停損 ${nf(p.sl)}／停利 ${p.tp?nf(p.tp):'不設'}</div></td><td class="num">${nf(cur)}</td><td class="num ${cls(pl)}">${pl>=0?'+':''}${money(pl)}<div class="small">${spct(pl/Math.abs(p.cost))}</div></td><td><button class="ghost" data-close="${k}">平倉</button></td></tr>`}).join('');
+    return`<tr><td style="text-align:left">${esc(nameOf(p.sid))} <span class="badge ${p.side==='long'?'up':'dn'}">${p.side==='long'?'多':'空'}</span><div class="small">${qtyTxt(p.q)} @ ${nf(p.px)}｜停損 ${nf(p.sl)}／${p.by?'賣單 '+nf(p.tp)+'，到 '+esc(p.by.slice(5)):'停利 '+(p.tp?nf(p.tp):'不設')}</div></td><td class="num">${nf(cur)}</td><td class="num ${cls(pl)}">${pl>=0?'+':''}${money(pl)}<div class="small">${spct(pl/Math.abs(p.cost))}</div></td><td><button class="ghost" data-close="${k}">平倉</button>${p.side==='long'&&!p.by?`<button class="ghost" data-sellplan="${k}" style="margin-top:4px">掛賣單</button>`:''}</td></tr>`}).join('');
   const his=store.history.slice(-30).reverse().map(p=>`<tr><td style="text-align:left">${esc(nameOf(p.sid))} <span class="badge ${p.side==='short'?'dn':'up'}">${p.side==='short'?'空':'多'}</span><div class="small">${esc(p.d1)} → ${esc(p.d2)}｜${esc(p.why||'手動平倉')}</div></td><td class="num ${cls(p.pl)}">${p.cancel?'—':(p.pl>=0?'+':'')+money(p.pl)}</td></tr>`).join('');
   return h+(ord?`<div class="card"><h3>等待成交的限價單</h3><table><tbody>${ord}</tbody></table></div>`:'')+
     `<div class="card"><h3>持倉 <span class="small">${store.positions.length} 筆</span></h3>${pos?`<table><thead><tr><th>股票</th><th>現價</th><th>未實現</th><th></th></tr></thead><tbody>${pos}</tbody></table>`:'<p class="small">還沒有模擬持倉。</p>'}</div>`+
@@ -1037,6 +1042,44 @@ function holdCard(it,S){
   }
   return h+`</details><div class="btnrow" style="justify-content:space-between;align-items:center"><a href="#" class="small" data-gochart="${it.sid}">看 ${esc(o.name)} 的 K 線和交易計畫 →</a><button class="ghost" data-hdel="${it.sid}">移除這檔</button></div>`;
 }
+/* 賣出計畫：掛高一點的限價，10 個交易日沒成交就收盤賣，期間跌超過 2 倍 ATR 就隔天開盤賣（回測見說明） */
+function sellPlanFor(sid,S){
+  const px=D.ov[sid].price,a=atr14(S),r2=x=>Math.round(x*100)/100;
+  return{lim:r2(px+0.5*a),by:addTD(D.generated,10),stop:r2(Math.max(0.01,px-2*a)),lp:0.5*a/px,spct:2*a/px};
+}
+function sellPlanHTML(sp,q){
+  return`掛限價 <b class="num">${nf(sp.lim)}</b> 賣出${q?' '+lots(q):''}（比最新收盤高 ${pct(sp.lp,1)}），有效到 <b class="num">${esc(sp.by)}</b>；到期沒成交就當天收盤賣。期間收盤跌破 <span class="num">${nf(sp.stop)}</span>（再跌 ${pct(sp.spct,0)}）就不等了，隔天開盤賣。
+    <span class="small">過去用這種方式：73% 賣到比「隔天開盤直接賣」好的價格（一般多賣 0.7%），8 成在 10 天內成交；沒成交時可能賣得更低，最差的 10% 少賣 4% 左右。平均下來跟直接賣差不多，沒有方法能預知高點。</span>`;
+}
+/* 回本試算：續抱、換 0050、換分數高的個股，各自漲回成本的機率 */
+function recAt(s,g){
+  const G=D.recovery.g;if(!s)return null;
+  let k=G.findIndex(x=>x>=g);let w=1;if(k<0){k=G.length-1;w=1}else if(k===0){w=1}else{w=(g-G[k-1])/(G[k]-G[k-1])}
+  const lerp=(a,b)=>k===0||a==null||b==null?b:a+(b-a)*w,pk=s.p[k],pp=k>0?s.p[k-1]:pk;
+  const md=k>0&&s.med[k-1]!=null&&s.med[k]!=null?lerp(s.med[k-1],s.med[k]):s.med[k];
+  return{p1:lerp(pp[0],pk[0]),p2:lerp(pp[1],pk[1]),p3:lerp(pp[2],pk[2]),med:md,d20:s.down[1],over:g>G[G.length-1]};
+}
+function recRow(name,a,b,mv){ // a = 保守, b = 樂觀（可能沒有）
+  const r=(f,x,y)=>{if(x==null)[x,y]=[y,null];return x==null?'—':y==null||Math.abs(x-y)<0.015?f(x):f(Math.min(x,y))+'～'+f(Math.max(x,y))};
+  const P=v=>pct(v,0).replace('%',''),Pp=(x,y)=>x==null&&y==null?'—':r(P,x,y)+'%';
+  const T=v=>v==null?'3 年內不到一半':(v<42?Math.round(v/21*10)/10+' 個月':v<500?Math.round(v/21)+' 個月':(v/250).toFixed(1)+' 年');
+  let tm;if(a&&b){tm=a.med!=null&&b.med!=null?T(Math.min(a.med,b.med))+'～'+T(Math.max(a.med,b.med)):(a.med??b.med)!=null?T(a.med??b.med)+'～3 年以上':T(null)}else tm=T((a||b).med);
+  return`<tr><td style="text-align:left">${name}</td><td class="num" data-l="1 年內回本">${Pp(a&&a.p1,b&&b.p1)}</td><td class="num" data-l="3 年內回本">${Pp(a&&a.p3,b&&b.p3)}</td><td class="num" data-l="一般要多久">${tm}</td><td class="num" data-l="1 年內再虧 20%">${Pp(a&&a.d20,b&&b.d20)}<div class="small">約 ${money(mv*0.2)} 元</div></td></tr>`;
+}
+function recBlock(k,it,px,q){
+  const R=D.recovery;if(!R||!R.etf)return'';
+  const gh=it.cost/px-1,gs=it.cost/(px*(1-R.cost))-1,mv=px*q;
+  if(gh<=0.02)return'';
+  const st_=R.stocks[k]||{},tp=R.stocks.top||{};
+  const rows=(R.stocks[k]?recRow(`續抱這檔<div class="small">要漲 ${pct(gh,0)}${st_.cons?'':'・偏樂觀（大型股很少跌這麼深，只有自選股的數字）'}</div>`,recAt(st_.cons,gh),recAt(st_.opt,gh),mv):'')+
+    recRow(`賣掉換 0050<div class="small">要漲 ${pct(gs,0)}</div>`,recAt(R.etf,gs),null,mv)+
+    (tp.opt?recRow(`賣掉換分數 80 以上的個股<div class="small">要漲 ${pct(gs,0)}</div>`,recAt(tp.cons,gs),recAt(tp.opt,gs),mv):'');
+  return`<div class="card" style="margin:10px 0;padding:10px 12px"><h4 style="margin:0 0 4px">回本試算：成本 ${nf(it.cost)}、現在 ${nf(px)}</h4>
+    <div class="simwrap"><table class="rectbl"><thead><tr><th style="text-align:left">走哪條路</th><th>1 年內回本</th><th>3 年內回本</th><th>一般要多久</th><th>1 年內再虧 20%</th></tr></thead><tbody>${rows}</tbody></table></div>
+    <p class="small">賣不賣，要漲回的幅度幾乎一樣（換股只多約 ${pct(R.cost,1)} 的手續費和稅）；台股賣掉不用繳證所稅，「實現虧損」不會讓你多虧錢。差別在哪條路比較可能漲回來，以及再跌下去的風險。${(gh>R.g[R.g.length-1])?' 要漲的幅度超過歷史統計範圍，機率以最高一級估算，實際更低。':''}</p>
+    <details class="more"><summary>這些數字怎麼算的</summary><p class="small">${R.start} 年起，找出過去處在「${esc((D.hold_rules&&D.hold_rules[k]&&D.hold_rules[k].name)||'同樣狀況')}」的股票、以及任何一天的 0050，看之後 3 年內最高漲到多少、多久第一次漲到。範圍的兩個數字：低的是 32 檔大型股（比較少事後挑選，較保守），高的是自選股（很多是這幾年的贏家，偏樂觀）；0050 沒有這個偏差。「回本」指期間內曾經漲到成本價，不代表之後還在那裡。</p></details></div>`;
+}
+
 /* 組合：核心 ETF、資金計畫、今天的行動清單 */
 const CORE=['0050','006208','00646'];
 let holdInfo={};
@@ -1050,10 +1093,10 @@ function renderPlan(){
   const px50=D.ov['0050']?D.ov['0050'].price:null;
   // 1. 該賣的
   const sells=info.filter(([,v])=>v.k==='switch');let proceeds=0;
-  sells.forEach(([s,v])=>{proceeds+=v.mv;acts.push(`<b>賣出 ${esc(v.name)}</b>（約 ${money(v.mv)} 元${v.sit==='loss'?'，實際虧 '+money(-v.pl)+' 元':v.sit==='gain'?'，實際賺 '+money(v.pl)+' 元':''}）。它跌破年線、分數低，過去 10 年裡有 8 年「換成 0050」比續抱好。賣掉的錢併入下面的資金計畫。`)});
+  sells.forEach(([s,v])=>{proceeds+=v.mv;acts.push(`<b>賣出 ${esc(v.name)} ${lots(v.q)}：掛 ${nf(v.sp.lim)} 元，最晚 ${esc(v.sp.by.slice(5).replace('-','/'))} 收盤賣</b>（約 ${money(v.mv)} 元）${v.recLine?'<div class="small" style="margin-top:2px">'+v.recLine+'</div>':''}：${sellPlanHTML(v.sp,v.q)}<br>它跌破年線、分數低，過去 10 年裡有 8 年「換成 0050」比續抱好。賣掉的錢併入下面的資金計畫。回本的完整試算在下面這檔的細節裡。`)});
   // 2. 太集中
   info.filter(([,v])=>!v.core&&mv&&v.mv/mv>0.4&&info.length>=2&&v.k!=='switch').forEach(([s,v])=>{const sell=Math.min(v.q,Math.ceil((v.mv-0.3*mv)/0.7/v.px));proceeds+=sell*v.px;
-    acts.push(`<b>${esc(v.name)} 減碼到 30% 以下</b>：現在佔持股 ${pct(v.mv/mv,0)}，賣 ${lots(sell)}（約 ${money(sell*v.px)} 元）。單一個股一次大跌就會傷很重。`)});
+    acts.push(`<b>${esc(v.name)} 減碼到 30% 以下：賣 ${lots(sell)}，掛 ${nf(v.sp.lim)} 元，最晚 ${esc(v.sp.by.slice(5).replace('-','/'))} 收盤賣</b>${v.recLine?'<div class="small" style="margin-top:2px">賣掉的部分 '+v.recLine+'</div>':''}：現在佔持股 ${pct(v.mv/mv,0)}，單一個股一次大跌就會傷很重。${sellPlanHTML(v.sp,sell)}`)});
   // 3. 資金
   const avail=(hz==='1y'?0:cash)+proceeds,total=mv+avail;
   const coreGap=Math.max(0,tgt*total-coreMV),coreBuy=Math.min(avail,coreGap),sat=avail-coreBuy;
@@ -1107,7 +1150,7 @@ function holdVerdict(it,S,x){
   const B=D.hold_rules&&D.hold_rules[k];
   const sct=sc!=null?`綜合分數 ${sc}`:'';
   if(k==='switch'){why=`跌破年線，${sct}，離一年高點 ${spct(dd,0)}。`;change=`收盤站回年線 <span class="num">${nf(ma200)}</span> 以上，或分數到 80 以上，結論會改變。`;
-    act=x.sit==='loss'?`現在賣掉，實際虧 <b class="num dn">${money(-x.pl)}</b> 元。這筆錢已經虧了，賣不賣都改變不了；要比的是「這筆錢接下來放在哪裡比較好」。`:x.sit==='gain'?`現在賣掉，實際賺 <b class="num up">${money(x.pl)}</b> 元。`:'' ;}
+    act=`<b>怎麼賣：</b>`+sellPlanHTML(sp)+(x.sit==='gain'?`<br>以現在價格算，實際賺約 <b class="num up">${money(x.pl)}</b> 元。`:'');}
   else if(k==='deep'||k==='deep_hi'){why=`跌破年線，而且離一年高點已經 ${spct(dd,0)}，${sct}。`+(k==='deep_hi'?'跌這麼深、分數又在中上的股票，過去續抱比換股好（常有反彈）。':'跌這麼深之後，分數又低，過去續抱和換股的結果差不多：有時反彈，有時繼續跌。');
     change=k==='deep_hi'?`分數掉到 50 以下 → 變成「差不多」；站回年線 <span class="num">${nf(ma200)}</span> → 續抱。`:`分數到 50 以上，或收盤站回年線 <span class="num">${nf(ma200)}</span> 以上 → 續抱。`;
     act=`如果要續抱，收盤跌破 <b class="num">${nf(x.support)}</b> 就賣，從現在算最多再虧約 <span class="num dn">${money((x.px-x.support)*x.q)}</span> 元。${k==='deep'?'既然兩種做法過去差不多：需要用錢、或這檔讓你睡不好，就賣掉一半；不需要就續抱，但一定要守停損線。':''}`;}
@@ -1122,14 +1165,18 @@ function holdVerdict(it,S,x){
   const core=CORE.includes(it.sid),role=core?'核心：長期持有':k==='switch'?'優先調整':k==='deep'?'次要調整（不急，但不要再加碼）':o.etf?'衛星（主題型 ETF）':'可續抱';
   const SHORT={switch:'出場換股',deep:'續抱或減碼・不再加碼',deep_hi:'續抱',hi_below:'續抱・守停損',hold:'續抱',hold_hi:'續抱',etf:core?'續抱（核心）':'續抱',na:'資料不足'};
   const stop=k==='switch'?'現在賣':core?'—':(x.sit==='gain'&&(k==='hold'||k==='hold_hi'||k==='deep_hi'))?'移動停利 '+nf(trail):'停損 '+nf(x.support);
-  holdInfo[it.sid]={k,sc,mv,core,role,name:o.name,px:x.px,q:x.q,support:x.support,sit:x.sit,pl:x.pl,plp:x.plp,
+  const sp=sellPlanFor(it.sid,S),R_=D.recovery;let recLine='';
+  if(R_&&R_.etf&&x.sit==='loss'&&!core){const gh=it.cost/x.px-1,gs=it.cost/(x.px*(1-R_.cost))-1,e=recAt(R_.etf,gs),h_=R_.stocks[k]||{},a=recAt(h_.cons,gh),b=recAt(h_.opt,gh);
+    const rg=(x1,y1)=>x1==null&&y1==null?'—':x1==null||y1==null||Math.abs(x1-y1)<0.015?pct(x1??y1,0):pct(Math.min(x1,y1),0).replace('%','')+'～'+pct(Math.max(x1,y1),0);
+    if(e)recLine=`回本要漲 ${pct(gh,0)}。換成 0050：3 年內回本機率約 ${pct(e.p3,0)}、1 年內再虧 20% 的機率 ${pct(e.d20,0)}；${a||b?`續抱：回本 ${rg(a&&a.p3,b&&b.p3)}、再虧 20% 的機率 ${rg(a&&a.d20,b&&b.d20)}`:''}。`;}
+  holdInfo[it.sid]={k,sc,mv,core,role,name:o.name,px:x.px,q:x.q,support:x.support,sit:x.sit,pl:x.pl,plp:x.plp,sp,recLine,
     short:conc?'減碼到 30% 以下':SHORT[k],cls:conc?'bad':T[1],stop,pri:k==='switch'?0:conc?1:T[1]==='meh'?2:core?4:3};
   const ev=B?`<p class="small">過去 ${B.start}–${B.end} 年，${D.universe} 檔股票出現「${esc(B.name)}」共 ${B.n.toLocaleString()} 次。之後 60 個交易日：續抱平均 <b class="num ${cls(B.hold)}">${spct(B.hold,1)}</b>（一半的情況低於 ${spct(B.hold_med,1)}）；賣掉改買 0050 平均 <b class="num">${spct(B.etf,1)}</b>（已扣換股費用）。續抱贏過 0050 的機率 <b>${pct(B.pwin,0)}</b>，${B.years} 年裡有 ${B.neg_years} 年換股比較好。</p>`+
     (k==='switch'?`<p class="small">這批股票是現在挑的，很多是這幾年的贏家，數字本來就偏向「續抱」；在這種偏差下換股還是比較好，所以這個結論比較可靠。</p>`:
      k==='hold'||k==='hold_hi'||k==='deep_hi'?`<p class="small">注意：續抱贏的機率不到一半，平均比較好是靠少數大漲的股票；而且這批股票是事後挑的贏家，續抱的數字被高估。</p>`:''):'';
   return`<p class="small" style="margin:8px 0 0">在組合裡的角色：<b>${role}</b></p><div class="verdict ${T[1]}" style="margin-top:6px"><div style="font-size:16px;font-weight:700">建議：${esc(T[0])}</div><div style="margin-top:4px">${why}</div>${act?`<div style="margin-top:6px">${act}</div>`:''}</div>`+
     (conc?`<div class="verdict bad"><b>太集中</b>：這檔佔你持股市值的 ${pct(w,0)}。不管結論是什麼，單一檔超過 30%，一次大跌就會傷很重；建議減到 30% 以下（約賣 ${lots(Math.min(x.q,Math.ceil((mv-0.3*holdTotalMV)/0.7/x.px)))}）。</div>`:'')+
-    ev+(change?`<p class="small"><b>什麼時候結論會改變：</b>${change}</p>`:'');
+    (x.sit==='loss'&&!core?recBlock(k,it,x.px,x.q):'')+ev+(change?`<p class="small"><b>什麼時候結論會改變：</b>${change}</p>`:'');
 }
 async function pageHold(){
   const el=$('#p-hold');
@@ -1314,6 +1361,7 @@ function pageHelp(){
   <section><h3>統計怎麼算</h3><ul><li>成功的定義：多方訊號是持有期滿扣掉買賣成本（手續費 0.1425%×2、證交稅 0.3%）後賺錢；空方訊號是之後股價下跌。</li><li>每個訊號都跟「隨便哪天進場」比，差距才是訊號真正的價值。</li><li>樣本少於 30 次不採用；2014–2020 年和 2021 年以後兩段時間的成功率差超過 10 個百分點，就標成不穩定。</li></ul></section>
   <section><h3>交易計畫的兩種模式</h3><ul><li><b>短線（5–20 天）</b>：方向看綜合分數（80 以上相對強才買進；20 以下相對弱，不買也不建議放空）。只有自選股裡少數沒有足夠資料算分數的（ETF、新上市），才改用舊規則：趨勢（季線上方且上彎）、動能（月線上方且近 20 天上漲）、訊號（近 5 天出現多方型態），兩項以上偏多就偏多。回測顯示照分數做多有優勢，放空則是賠錢的。停損用 ATR（平均每天的波動幅度）的倍數，最寬 15%；停利是停損距離的倍數，也可以不設；另外有最多持有天數。這三個參數每年重挑一次：第 Y 年用的參數只用 Y 年以前的資料挑，所以 2021 年後的成績每一年都是「事先不知道答案」的；明天起用的參數則用到今天為止的全部資料挑。成績都和「隨便哪天照同樣方式進場」比較。目前做多挑出來的是：停損 ${D.bt_short.long.k} 倍 ATR、${D.bt_short.long.r?'停利 '+D.bt_short.long.r+' 倍':'不設停利'}、抱 ${D.bt_short.long.t} 個交易日。</li><li><b>可以買多少</b>：碰到停損時虧的錢 = 本金 × 你設定的 %。停損距離越大，買得越少，所以停損可以放寬，虧損還是控制得住。</li><li><b>長期（分批持有）</b>：看長期趨勢（200 日均線）和估值（本益比或淨值比在近 5 年的百分位；ETF 改看離一年高點的回檔幅度）。把錢分 4 批，依波動決定每跌多少加一批。</li></ul></section>
   <section><h3>持股健檢怎麼判斷</h3><ul><li>每檔依三件事分組：在年線（200 日均線）上或下、離一年內最高點跌了多少、綜合分數。</li><li>對照 2017 年後 ${D.universe} 檔股票出現同樣狀況時，「續抱 60 個交易日」和「賣掉改買 0050」哪個比較好，給一個結論。</li><li>判斷跟你的買進成本無關：已經虧的錢賣不賣都改變不了，要比的是這筆錢接下來放哪裡比較好。成本只用來算停損、停利、會虧多少。</li><li>最可靠的是「出場換股」（年線下、跌不到 40%、分數低於 80）：10 年裡大多數年份換股都比較好。「續抱」的數字因為這批股票是事後挑的贏家，會被高估。</li><li>單一檔超過持股市值 40% 會提醒減碼到 30% 以下。</li></ul></section>
+  <section><h3>要賣的時候怎麼賣、多久能回本</h3><ul><li><b>賣出計畫</b>：掛比最新收盤高半個 ATR（這檔一天平均波動的一半）的限價，有效 10 個交易日；到期沒成交就當天收盤賣；期間收盤比決定時再跌 2 個 ATR，就隔天開盤賣。回測 2015 年起約 10 萬次：73% 賣到比隔天開盤直接賣好的價格，平均跟直接賣差不多。等「收紅那天」或「分 3 批」都沒有比較好；沒有方法能預知高點。</li><li><b>買 0050 不等便宜</b>：等跌一點再買，過去平均反而貴 0.4%，所以分批、開盤就買。</li><li><b>回本試算</b>：賣不賣，要漲回成本的幅度幾乎一樣（只差手續費和稅），台股也沒有證所稅，所以實現虧損本身不會多虧錢。試算比較「續抱、換 0050、換分數高的個股」三條路，在過去同樣情況下 1～3 年內曾經漲回成本的機率、一般要多久、1 年內再虧 20% 的機率。個股的數字有範圍：低的是大型股（較保守），高的是自選股（事後挑的贏家多，偏樂觀）。</li></ul></section>
   <section><h3>估值情境</h3><p>本益比（景氣循環股和金融股用股價淨值比）取近 5 年的歷史區間，乘上近四季 EPS（或每股淨值）和營收成長假設，得到目標價，再加上現金殖利率。這是一個「如果」的算式，不是預測。</p></section>
   <section><h3>第一版的限制</h3><ul><li>每個交易日晚上 6 點左右自動更新，目前資料到 ${esc(D.generated)} 收盤。</li><li>日 K、週 K 都有型態標註和統計；月 K 的型態太少，只標在圖上，不做統計。</li><li>自選股 ${D.order.length} 檔，統計母體 ${D.universe} 檔上市股（不含 ETF），還沒有上櫃股。</li><li>沒有盤中資料，算不出當沖的出場時間。</li><li>模擬交易用每天的收盤資料檢查停損停利和限價單，盤中的實際成交順序無法得知：同一天同時碰到停損和停利時，一律保守算停損。</li><li>持股健檢、模擬交易和本金設定：沒登入時只存在這台裝置的這個瀏覽器；用 Google 登入後同步到雲端，每個人只看得到自己的。</li></ul></section>
   <div class="notice">這是個人研究工具，所有數字都是歷史統計，不保證未來表現，也不是投資建議。買賣決定由你自己做。</div>`;
@@ -1366,6 +1414,9 @@ $('#pane').addEventListener('click',async e=>{
     else{const px=lastPx(st.sid);store.positions.push({sid:st.sid,side,q,px,cost:entryCost(side,px,q),sl,tp,d1:D.generated,chk:D.generated})}
     renderPane();await persist()}
   if(b.dataset.cancel){store.orders.splice(+b.dataset.cancel,1);renderPane();await persist()}
+  if(b.dataset.sellplan){const p=store.positions[+b.dataset.sellplan];if(!p)return;loadStock(p.sid).then(S=>{const sp=sellPlanFor(p.sid,S);
+    modal(`<h3>${esc(nameOf(p.sid))} 掛賣單（模擬）</h3><p>${sellPlanHTML(sp,p.q)}</p><p class="small">系統每天收盤後檢查：碰到限價就成交；到期還沒成交就當天收盤賣；收盤跌破保護線就隔天開盤賣。原本的停損 ${nf(p.sl)} 仍然有效。</p>`,
+      [['取消',''],['掛單','pri',()=>{p.tp=sp.lim;p.by=sp.by;p.guard=sp.stop;saveData();rerenderAll();toast('已掛賣單。')}]])});return}
   if(b.dataset.close){const k=+b.dataset.close,p=store.positions[k],cur=lastPx(p.sid);
     store.positions.splice(k,1);store.history.push({sid:p.sid,side:p.side,q:p.q,px1:p.px,px2:cur,pl:pnl(p,cur),d1:p.d1,d2:D.generated,why:'手動平倉'});renderPane();await persist()}
 });
