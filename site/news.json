@@ -1,6 +1,43 @@
 {
- "updated": "2026-12-04 07:32",
+ "updated": "2026-12-04 18:25",
  "items": [
+  {
+   "date": "2026-12-04",
+   "level": "重磅",
+   "title": "OpenAI 營收傳停滯，AI 股全球急殺",
+   "what": "華爾街日報報導，OpenAI 到 11 月底的年化營收約 500 億美元，跟兩個月前差不多，比公司內部目標低近兩成。消息傳出後亞股由漲翻跌，台股盤中震盪超過 1500 點，收盤大跌 1079 點；美股期貨也跟著下跌，輝達、AMD、美光盤前跌超過 3%。",
+   "why": "市場擔心 AI 公司賺錢速度跟不上砸下去的錢，之後可能縮減買晶片和伺服器。台股很大一塊是 AI 供應鏈（台積電、伺服器代工、記憶體等），這類消息一出來最先被賣；加上下週聯準會可能升息，短期波動會很大。",
+   "themes": [
+    "全市場",
+    "晶圓代工",
+    "伺服器／電腦代工",
+    "記憶體",
+    "IC 設計／矽智財"
+   ],
+   "markets": "台股 −2.57%（−1079 點）、台積電 −2.38%、韓股 −5%、日經 −2.7%、那斯達克 100 期貨 −2.3%、VIX +13%",
+   "sources": [
+    {
+     "name": "中央社",
+     "url": "https://www.cna.com.tw/news/afe/202612040151.aspx"
+    },
+    {
+     "name": "聯合新聞網",
+     "url": "https://udn.com/news/story/6811/9919735"
+    },
+    {
+     "name": "中時新聞網",
+     "url": "https://www.chinatimes.com/realtimenews/20261204002675-260410"
+    },
+    {
+     "name": "AP（News4JAX 轉載）",
+     "url": "https://www.news4jax.com/business/2026/12/04/asian-shares-fall-after-us-stocks-zigzag-while-bitcoin-tumbles-past-a-2-year-low/"
+    },
+    {
+     "name": "Yahoo Finance",
+     "url": "https://finance.yahoo.com/markets/live/stock-market-today-friday-december-4-dow-sp-500-nasdaq-openai-jobs-090432413.html"
+    }
+   ]
+  },
   {
    "date": "2026-12-03",
    "level": "重大",
@@ -37,8 +74,8 @@
    "date": "2026-12-09",
    "level": "注意",
    "title": "聯準會 12/9 決議，市場幾乎確定升息",
-   "what": "美國聯準會 12/8～9 開今年最後一次利率會議，台灣時間 12/10 凌晨 3 點公布。因為通膨一直降不下來，市場押注會升息一碼（0.25 個百分點），目前利率在 3.75%～4.00%。",
-   "why": "升息讓借錢變貴，通常對股市不利，尤其是本益比高的科技股。如果升得比預期多，或暗示明年還要再升，台股可能跟著美股回檔；本週五美國就業數據也會影響預期。",
+   "what": "美國聯準會 12/8～9 開今年最後一次利率會議，台灣時間 12/10 凌晨 3 點公布。因為通膨一直降不下來，市場押注會升息一碼（0.25 個百分點），目前利率在 3.75%～4.00%。今晚（12/4）21:30 先公布 11 月就業數據，市場預期新增約 9 萬個工作。",
+   "why": "升息讓借錢變貴，通常對股市不利，尤其是本益比高的科技股。如果就業數據太強、讓升息更確定，或聯準會暗示明年還要再升，台股可能延續今天的跌勢。",
    "themes": [
     "全市場"
    ],
@@ -55,6 +92,10 @@
     {
      "name": "The Motley Fool",
      "url": "https://www.fool.com/coverage/stock-market-today/2026/12/03/stock-market-today-dec-3-cybersecurity-stocks-soar-as-nvidia-faces-congress-and-the-dow-slips/"
+    },
+    {
+     "name": "Yahoo Finance",
+     "url": "https://finance.yahoo.com/markets/live/stock-market-today-friday-december-4-dow-sp-500-nasdaq-openai-jobs-090432413.html"
     }
    ]
   }
