@@ -1,0 +1,76 @@
+name: 研究用：全市場歷史資料（P0-2）
+
+# 只能手動執行（Actions 頁面或 API）。跟「每日更新」分開，資料存在 hist 分支，不影響網站。
+on:
+  workflow_dispatch:
+    inputs:
+      test:
+        description: "測試日期（逗號分隔，例如 2014-12-01,2024-06-04）；空白＝從 2014 開始補齊"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+concurrency:
+  group: hist
+  cancel-in-progress: false
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 345
+    strategy:
+      fail-fast: false
+      matrix:
+        mkt: [tw, tp]
+    steps:
+      - uses: actions/checkout@v4
+      - name: 取回已經抓過的（hist 分支）
+        run: |
+          mkdir -p hist
+          if git fetch --depth=1 origin hist; then git archive FETCH_HEAD | tar -x -C hist; fi
+          ls hist/${{ matrix.mkt }} 2>/dev/null | wc -l
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: 抓資料
+        run: |
+          if [ -n "${{ inputs.test }}" ]; then
+            python pipeline/history.py ${{ matrix.mkt }} --test "${{ inputs.test }}"
+          else
+            python pipeline/history.py ${{ matrix.mkt }} --budget 320
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always() && inputs.test == ''
+        with:
+          name: hist-${{ matrix.mkt }}
+          path: hist/${{ matrix.mkt }}
+          if-no-files-found: ignore
+          retention-days: 3
+
+  save:
+    needs: fetch
+    if: always() && inputs.test == ''
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: 取回 hist 分支
+        run: |
+          mkdir -p hist
+          if git fetch --depth=1 origin hist; then git archive FETCH_HEAD | tar -x -C hist; fi
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: hist-*
+          path: new
+      - name: 合併並存回 hist 分支
+        run: |
+          for m in tw tp; do
+            if [ -d new/hist-$m ]; then mkdir -p hist/$m && cp -r new/hist-$m/. hist/$m/; fi
+          done
+          cd hist
+          du -sh . ; cat tw/_status.json tp/_status.json 2>/dev/null || true
+          git init -q -b hist
+          git add -A
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -q -m "hist $(date -u +%F)"
+          git push -q -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" hist

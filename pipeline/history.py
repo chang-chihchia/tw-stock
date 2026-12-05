@@ -1,0 +1,220 @@
+"""研究用（P0-2）：2014 年起，證交所／櫃買中心「每天全部股票」的官方收盤行情，加上除權息、減資等公司行為表。
+
+用途：建立「當時真的存在、真的有在交易」的全市場股票池，並用官方漲跌價差驗證還原價。
+只在 GitHub Actions 跑（證交所擋雲端以外的連線），結果存在 hist 分支，不影響每日更新。
+
+  python pipeline/history.py tw|tp [--budget 分鐘] [--start 2014-01-01] [--test 2014-12-01,2020-06-01]
+
+存檔：hist/<市場>/YYYY-MM.json.gz
+  {"days": {日期: {代號: 欄位}}, "closed": [休市日], "names": {代號: 名稱}, "events": [公司行為原始列], "ev_fields": [...]}
+  tw 欄位：[開, 高, 低, 收, 成交股數, 成交金額, 漲跌價差(帶正負號；"X" 不比價時為 null)]
+  tp 欄位：[開, 高, 低, 收, 成交股數, 成交金額, 漲跌(帶正負號), 發行股數, 次日參考價]
+  沒有成交的日子開高低收為 null（仍保留，算流動性要用）。
+"""
+import datetime
+import gzip
+import json
+import os
+import re
+import sys
+import time
+import urllib.error
+import urllib.request
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+HIST = os.path.join(ROOT, "hist")
+UA = {"User-Agent": "Mozilla/5.0 (research; personal use)"}
+KEEP = re.compile(r"^(\d{4}|00\d{2,4}[A-Z]?)$")   # 普通股（4 碼）＋ ETF（00 開頭）；排除權證、特別股、債券
+SLEEP = 3.2
+
+
+def _get(url):
+    """官方網站限速：每次請求後等 3 秒；被擋（回傳安全性頁面）時等久一點再試"""
+    for k in range(6):
+        try:
+            with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=60) as r:
+                txt = r.read().decode("utf-8", "replace")
+            time.sleep(SLEEP)
+            if txt.lstrip().startswith("<"):
+                raise ValueError("html (blocked?)")
+            return json.loads(txt)
+        except (urllib.error.URLError, ValueError, TimeoutError, json.JSONDecodeError) as e:
+            wait = 30 * (k + 1)
+            print(f"  retry {k+1} in {wait}s: {e} {url[:90]}", flush=True)
+            time.sleep(wait)
+    raise RuntimeError("give up " + url)
+
+
+def _num(s):
+    try:
+        return float(str(s).replace(",", "").strip())
+    except ValueError:
+        return None
+
+
+def _sign(s):
+    s = str(s)
+    if "X" in s:
+        return None
+    return -1.0 if "-" in s else 1.0
+
+
+def fetch_tw(d):
+    """證交所每日收盤行情（全部，不含權證）；休市回傳 None"""
+    j = _get(f"https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date={d:%Y%m%d}&type=ALLBUT0999&response=json")
+    if j.get("stat") != "OK":
+        return None, None, None
+    for t in j.get("tables", []):
+        f = t.get("fields") or []
+        if "證券代號" in f and "收盤價" in f and "漲跌價差" in f:
+            ix = {k: f.index(k) for k in ("證券代號", "證券名稱", "開盤價", "最高價", "最低價", "收盤價", "成交股數", "成交金額", "漲跌(+/-)", "漲跌價差")}
+            rows, names = {}, {}
+            for r in t["data"]:
+                c = str(r[ix["證券代號"]]).strip()
+                if not KEEP.match(c):
+                    continue
+                sg, df = _sign(r[ix["漲跌(+/-)"]]), _num(r[ix["漲跌價差"]])
+                rows[c] = [_num(r[ix[k]]) for k in ("開盤價", "最高價", "最低價", "收盤價", "成交股數", "成交金額")] + \
+                          [None if sg is None or df is None else sg * df]
+                names[c] = str(r[ix["證券名稱"]]).strip()
+            return rows, names, f
+    return {}, {}, [t.get("fields") for t in j.get("tables", [])]
+
+
+def fetch_tp(d):
+    """櫃買中心上櫃股票行情；休市回傳 None"""
+    j = _get(f"https://www.tpex.org.tw/www/zh-tw/afterTrading/dailyQuotes?date={d:%Y/%m/%d}&response=json")
+    if str(j.get("date")) != f"{d:%Y%m%d}" or not j.get("tables") or not j["tables"][0].get("data"):
+        return None, None, None
+    t = j["tables"][0]
+    f = [x.replace(" ", "") for x in t["fields"]]
+    need = ("代號", "名稱", "開盤", "最高", "最低", "收盤", "成交股數", "成交金額(元)", "漲跌", "發行股數", "次日參考價")
+    ix = {k: f.index(k) for k in need}
+    rows, names = {}, {}
+    for r in t["data"]:
+        c = str(r[ix["代號"]]).strip()
+        if not KEEP.match(c):
+            continue
+        rows[c] = [_num(r[ix[k]]) for k in ("開盤", "最高", "最低", "收盤", "成交股數", "成交金額(元)", "漲跌", "發行股數", "次日參考價")]
+        names[c] = str(r[ix["名稱"]]).strip()
+    return rows, names, f
+
+
+def events_tw(y, m):
+    """證交所：除權除息計算結果表（TWT49U）＋減資恢復買賣參考價（TWTAUU），一個月一次"""
+    a, b = datetime.date(y, m, 1), (datetime.date(y + (m == 12), m % 12 + 1, 1) - datetime.timedelta(days=1))
+    out, fields = [], {}
+    for name, url in (("ex", f"https://www.twse.com.tw/rwd/zh/exRight/TWT49U?startDate={a:%Y%m%d}&endDate={b:%Y%m%d}&response=json"),
+                      ("cut", f"https://www.twse.com.tw/rwd/zh/reducation/TWTAUU?startDate={a:%Y%m%d}&endDate={b:%Y%m%d}&response=json")):
+        try:
+            j = _get(url)
+        except RuntimeError as e:
+            print("  events fail", name, e, flush=True)
+            continue
+        fields[name] = j.get("fields")
+        for r in j.get("data", []) or []:
+            out.append([name] + [str(x).strip() for x in r])
+    return out, fields
+
+
+def events_tp(y, m):
+    """櫃買中心：除權息（含現金增資認購資料）"""
+    a, b = datetime.date(y, m, 1), (datetime.date(y + (m == 12), m % 12 + 1, 1) - datetime.timedelta(days=1))
+    out, fields = [], {}
+    try:
+        j = _get(f"https://www.tpex.org.tw/www/zh-tw/bulletin/exDailyQ?startDate={a:%Y/%m/%d}&endDate={b:%Y/%m/%d}&response=json")
+        t = (j.get("tables") or [{}])[0]
+        fields["ex"] = t.get("fields")
+        for r in t.get("data", []) or []:
+            out.append(["ex"] + [str(x).strip() for x in r])
+    except RuntimeError as e:
+        print("  events fail", e, flush=True)
+    return out, fields
+
+
+def _path(mkt, ym):
+    return os.path.join(HIST, mkt, f"{ym}.json.gz")
+
+
+def load(mkt, ym):
+    p = _path(mkt, ym)
+    if os.path.exists(p):
+        with gzip.open(p, "rt", encoding="utf-8") as f:
+            return json.load(f)
+    return {"days": {}, "closed": [], "names": {}, "events": None, "ev_fields": None}
+
+
+def save(mkt, ym, obj):
+    os.makedirs(os.path.join(HIST, mkt), exist_ok=True)
+    tmp = _path(mkt, ym) + ".tmp"
+    with gzip.open(tmp, "wt", encoding="utf-8") as f:
+        json.dump(obj, f, ensure_ascii=False, separators=(",", ":"))
+    os.replace(tmp, _path(mkt, ym))
+
+
+def run(mkt, start, budget_min):
+    t0 = time.time()
+    fetch = fetch_tw if mkt == "tw" else fetch_tp
+    evf = events_tw if mkt == "tw" else events_tp
+    now = datetime.datetime.utcnow() + datetime.timedelta(hours=8)
+    end = now.date() - datetime.timedelta(days=1 if now.hour < 16 else 0)
+    d = start
+    cur_ym, obj, n_new = None, None, 0
+    while d <= end:
+        ym = f"{d:%Y-%m}"
+        if ym != cur_ym:
+            if obj is not None:
+                save(mkt, cur_ym, obj)
+            cur_ym, obj = ym, load(mkt, ym)
+            last_day = datetime.date(d.year + (d.month == 12), d.month % 12 + 1, 1) - datetime.timedelta(days=1)
+            # 公司行為：整個月都過完才抓（避免抓到不完整的月份）
+            if obj["events"] is None and last_day < end:
+                obj["events"], obj["ev_fields"] = evf(d.year, d.month)
+        if d.weekday() < 5 and d.isoformat() not in obj["days"] and d.isoformat() not in obj["closed"]:
+            if time.time() - t0 > budget_min * 60:
+                print("budget reached at", d, flush=True)
+                break
+            rows, names, _ = fetch(d)
+            if rows is None:
+                obj["closed"].append(d.isoformat())
+            elif rows:
+                obj["days"][d.isoformat()] = rows
+                obj["names"].update(names)
+                n_new += 1
+                if n_new % 20 == 0:
+                    print(mkt, d, len(rows), f"{(time.time()-t0)/60:.0f}min", flush=True)
+                    save(mkt, cur_ym, obj)
+            else:
+                print("  no table", d, flush=True)
+        d += datetime.timedelta(days=1)
+    if obj is not None:
+        save(mkt, cur_ym, obj)
+    done = d > end
+    with open(os.path.join(HIST, mkt, "_status.json"), "w") as f:
+        json.dump({"done": done, "last": (d - datetime.timedelta(days=1)).isoformat(), "new_days": n_new,
+                   "minutes": round((time.time() - t0) / 60, 1)}, f)
+    print("finished", mkt, "new days", n_new, "done", done, flush=True)
+
+
+def test(mkt, dates):
+    fetch = fetch_tw if mkt == "tw" else fetch_tp
+    for s in dates:
+        d = datetime.date.fromisoformat(s)
+        rows, names, f = fetch(d)
+        print("==", mkt, s, "fields:", f)
+        if rows:
+            ks = sorted(rows)
+            print("  n", len(rows), "sample", [(k, names.get(k), rows[k]) for k in ks[:2] + [k for k in ("2330", "1101", "6488", "8069") if k in rows]])
+    ev, fl = (events_tw if mkt == "tw" else events_tp)(int(dates[0][:4]), int(dates[0][5:7]))
+    print("== events fields", fl)
+    print("  n", len(ev), ev[:3])
+
+
+if __name__ == "__main__":
+    a = sys.argv[1:]
+    mkt = a[0]
+    opt = {a[i]: a[i + 1] for i in range(1, len(a) - 1, 2)}
+    if opt.get("--test"):
+        test(mkt, opt["--test"].split(","))
+    else:
+        run(mkt, datetime.date.fromisoformat(opt.get("--start", "2014-01-01")), float(opt.get("--budget", 320)))
