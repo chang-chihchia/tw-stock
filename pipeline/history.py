@@ -38,7 +38,7 @@ def _get(url):
             if txt.lstrip().startswith("<"):
                 raise ValueError("html (blocked?)")
             return json.loads(txt)
-        except (urllib.error.URLError, ValueError, TimeoutError, json.JSONDecodeError) as e:
+        except (OSError, ValueError, json.JSONDecodeError) as e:   # OSError 包含連線被重設、逾時、URLError
             wait = 30 * (k + 1)
             print(f"  retry {k+1} in {wait}s: {e} {url[:90]}", flush=True)
             time.sleep(wait)
