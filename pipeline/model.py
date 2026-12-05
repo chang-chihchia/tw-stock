@@ -56,9 +56,13 @@ def features(p, mkt, per, inst, rev, sig):
     d["mkt_r20"] = ms / ms.shift(20) - 1
     d["sig"] = sig
     # 法人：買賣超股數 ÷ 20 日均量
+    # 法人資料涵蓋期間（第一筆到最後一筆）之內，某天沒有資料＝法人那天沒買賣（官方表只列有交易的股票），記 0；
+    # 涵蓋期間之外＝根本沒有資料，記成缺值（模型會當成「不知道」，而不是「沒買賣」）
+    lo, hi = (min(inst), max(inst)) if inst else ("9999", "0000")
+    cover = (d["date"] >= lo) & (d["date"] <= hi)
     iv = d["date"].map(lambda x: inst.get(x, [np.nan] * 3))
-    fr = pd.Series([a[0] for a in iv], dtype=float).fillna(0)
-    tr = pd.Series([a[1] for a in iv], dtype=float).fillna(0)
+    fr = pd.Series([a[0] for a in iv], dtype=float).where(~cover.values, lambda x: x.fillna(0))
+    tr = pd.Series([a[1] for a in iv], dtype=float).where(~cover.values, lambda x: x.fillna(0))
     v20 = v.rolling(20).mean().replace(0, np.nan)
     d["f5"], d["f20"] = fr.rolling(5).sum() / v20, fr.rolling(20).sum() / v20
     d["t5"], d["t20"] = tr.rolling(5).sum() / v20, tr.rolling(20).sum() / v20
@@ -91,9 +95,12 @@ def features(p, mkt, per, inst, rev, sig):
     d["pbr"] = pd.Series([a[1] for a in pv], dtype=float).replace(0, np.nan).ffill() if per else np.nan
     d["dy"] = pd.Series([a[2] for a in pv], dtype=float).ffill() if per else np.nan
     d["fwd"] = s.shift(-H) / s - 1
-    d["fwd5"] = s.shift(-5) / s - 1
+    d["lend"] = d["date"].shift(-H)   # 標籤結束那天（這檔股票自己的第 H 個交易日；停牌時會比市場晚）
     d["excl"] = p["exclude"].values
     return d
+
+
+EMBARGO = 5   # 訓練標籤結束到測試開始之間，再多空幾個交易日
 
 
 def _target(df):
@@ -114,12 +121,19 @@ def walk_forward(df, first_year=2017):
     df["year"] = df["date"].str[:4].astype(int)
     df["ex"] = df["fwd"] - df.groupby("date")["fwd"].transform("mean")   # 超額報酬：跟同一天全部股票平均比
     df["tg"] = _target(df)
-    preds = []
+    preds, gap = [], {}
     last = df["year"].max()
+    cal = sorted(df["date"].unique())
+    pos = {d: i for i, d in enumerate(cal)}
+    df["li"] = df["lend"].map(pos)
     for y in range(first_year, last + 1):
-        cut = f"{y}-01-01"
-        purge = (pd.Timestamp(cut) - pd.Timedelta(days=45)).strftime("%Y-%m-%d")   # 隔開 45 天，避免訓練資料的未來 20 天跟測試期重疊
-        tr = df[(df["date"] < purge) & df["ex"].notna()]
+        first = next((i for i, d in enumerate(cal) if d >= f"{y}-01-01"), None)
+        if first is None:
+            continue
+        # 訓練資料的標籤必須在測試第一天之前結束，再多隔 EMBARGO 個交易日
+        tr = df[(df["li"] + EMBARGO < first) & df["ex"].notna()]
+        assert tr.empty or tr["lend"].max() < cal[first], "標籤跟測試期重疊"
+        gap[y] = first - int(tr["li"].max()) if len(tr) else None
         te = df[df["year"] == y]
         if len(tr) < 20000 or te.empty:
             continue
@@ -127,55 +141,8 @@ def walk_forward(df, first_year=2017):
         te = te.assign(pred=m.predict(te[FCOLS]))
         preds.append(te)
         print("  walk-forward", y, "train", len(tr), "test", len(te))
+    print("  訓練標籤結束到測試開始的交易日間隔:", gap)
     return pd.concat(preds) if preds else pd.DataFrame()
-
-
-def evaluate(oos, mkt_close, bench_close, col="pred", top=10, step=5):
-    """樣本外成績：IC、分組報酬、每 5 個交易日換股的前 10 名組合"""
-    o = oos[oos["fwd"].notna()].copy()
-    ic = o.groupby("date").apply(lambda g: g[col].rank().corr(g["ex"].rank()) if len(g) > 20 else np.nan, include_groups=False).dropna()
-    o["q"] = o.groupby("date")[col].transform(lambda x: pd.qcut(x.rank(method="first"), 5, labels=False) if len(x) >= 20 else np.nan)
-    qret = o.groupby("q")["fwd"].mean().to_dict()
-    qwin = o.groupby("q")["ex"].apply(lambda x: (x > 0).mean()).to_dict()
-    # 組合
-    dates = sorted(oos["date"].unique())
-    reb = dates[::step]
-    by = {d: g for d, g in oos.groupby("date")}
-    eq, port, prev, rows = 1.0, 1.0, set(), []
-    for d in reb:
-        g = by[d].dropna(subset=["fwd5"])
-        if len(g) < 30:
-            continue
-        pick = set(g.nlargest(top, col)["sid"])
-        r = g[g["sid"].isin(pick)]["fwd5"].mean()
-        turn = len(pick - prev) / top if prev else 1.0
-        r_net = r - turn * COST_ROUND
-        prev = pick
-        r_all = g["fwd5"].mean()
-        port *= 1 + r_net
-        eq *= 1 + r_all
-        rows.append((d, port, eq, r_net, r_all))
-    if not rows:
-        return {}
-    curve = pd.DataFrame(rows, columns=["date", "port", "eq", "r", "ra"])
-    yrs = max(0.5, (pd.Timestamp(curve["date"].iloc[-1]) - pd.Timestamp(curve["date"].iloc[0])).days / 365.25)
-    def mdd(x):
-        x = np.asarray(x)
-        return float((x / np.maximum.accumulate(x) - 1).min())
-    bc = bench_close.reindex(curve["date"]).ffill()
-    bcur = (bc / bc.iloc[0]).values
-    return {
-        "ic": float(ic.mean()), "ic_pos": float((ic > 0).mean()), "q_ret": {int(k): float(v) for k, v in qret.items()},
-        "q_win": {int(k): float(v) for k, v in qwin.items()},
-        "port_cagr": float(curve["port"].iloc[-1] ** (1 / yrs) - 1), "eq_cagr": float(curve["eq"].iloc[-1] ** (1 / yrs) - 1),
-        "bench_cagr": float(bcur[-1] ** (1 / yrs) - 1),
-        "port_mdd": mdd(curve["port"]), "eq_mdd": mdd(curve["eq"]), "bench_mdd": mdd(bcur),
-        "beat": float((curve["r"] > curve["ra"]).mean()), "weeks": len(curve), "start": curve["date"].iloc[0], "end": curve["date"].iloc[-1],
-        "curve": {"d": curve["date"].tolist()[::2], "port": [round(x, 4) for x in curve["port"].tolist()[::2]],
-                  "eq": [round(x, 4) for x in curve["eq"].tolist()[::2]], "bench": [round(float(x), 4) for x in bcur[::2]]},
-        "by_year": {str(y): {"port": float(np.prod(1 + g["r"]) - 1), "eq": float(np.prod(1 + g["ra"]) - 1)}
-                    for y, g in curve.assign(y=curve["date"].str[:4]).groupby("y")},
-    }
 
 
 def final_scores(df):
