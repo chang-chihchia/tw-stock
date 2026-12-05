@@ -110,13 +110,18 @@ def _target(df):
     return df.groupby("date")["fwd"].rank(pct=True) - 0.5
 
 
-def _model():
+def _model(early_stopping=False, seed=0):
+    """early_stopping 關掉：實測 2019/2023/2026 各 5 個種子都跑滿 250 輪、從沒提早停過，
+    開著只會隨機丟掉 10% 訓練資料、讓結果隨種子跳動（2026-12 P0-1b）。關掉後結果固定、用到全部資料。"""
     return HistGradientBoostingRegressor(max_iter=250, learning_rate=0.04, max_leaf_nodes=31, min_samples_leaf=300,
-                                         l2_regularization=1.0, random_state=0)
+                                         l2_regularization=1.0, early_stopping=early_stopping, random_state=seed)
 
 
-def walk_forward(df, first_year=2017):
-    """df: 全部股票的特徵（含 sid, date, fwd）。回傳每一筆的樣本外預測"""
+def walk_forward(df, first_year=2017, make=None, frac=1.0, seed=0, feats=None, verbose=True):
+    """df: 全部股票的特徵（含 sid, date, fwd）。回傳每一筆的樣本外預測。
+    make/frac/seed/feats 給研究比較用（research/compare.py）：換模型、每年訓練資料只抽 frac 比例、換特徵"""
+    make = make or _model
+    fc = feats or FCOLS
     df = df[~df["excl"]].copy()
     df["year"] = df["date"].str[:4].astype(int)
     df["ex"] = df["fwd"] - df.groupby("date")["fwd"].transform("mean")   # 超額報酬：跟同一天全部股票平均比
@@ -137,11 +142,15 @@ def walk_forward(df, first_year=2017):
         te = df[df["year"] == y]
         if len(tr) < 20000 or te.empty:
             continue
-        m = _model().fit(tr[FCOLS], tr["tg"])
-        te = te.assign(pred=m.predict(te[FCOLS]))
+        if frac < 1:
+            tr = tr.sample(frac=frac, random_state=seed * 1000 + y)
+        m = make().fit(tr[fc], tr["tg"])
+        te = te.assign(pred=m.predict(te[fc]))
         preds.append(te)
-        print("  walk-forward", y, "train", len(tr), "test", len(te))
-    print("  訓練標籤結束到測試開始的交易日間隔:", gap)
+        if verbose:
+            print("  walk-forward", y, "train", len(tr), "test", len(te))
+    if verbose:
+        print("  訓練標籤結束到測試開始的交易日間隔:", gap)
     return pd.concat(preds) if preds else pd.DataFrame()
 
 
