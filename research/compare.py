@@ -17,6 +17,8 @@ import model as M  # noqa: E402
 
 FDF = "/tmp/fdf.pkl"
 BOOT = 2000
+NONINF = -0.010   # 正確性修正：IC 可接受的最大退步（PROTOCOL v2）
+WORST_FLAG = -0.05   # 最差起始日回撤惡化超過 5pp 要在報告說明
 
 
 def dump():
@@ -108,14 +110,19 @@ def verdict(r, kind="improve"):
     ic, mdd_d = r["ic"], r["B"]["mdd_med"] - r["A"]["mdd_med"]
     mdd_ok = mdd_d >= -0.03
     if kind == "fix":
-        ok = ic["ci"][1] > 0 and mdd_ok
-        why = "IC 差值信賴區間上限 > 0（沒有明顯變差）" if ic["ci"][1] > 0 else "IC 明顯變差"
+        ni = ic["ci"][0] >= NONINF
+        ok = ni and mdd_ok
+        why = (f"IC 差值信賴區間下限 {ic['ci'][0]:+.4f} ≥ {NONINF}（非劣性成立）" if ni
+               else f"IC 差值信賴區間下限 {ic['ci'][0]:+.4f} < {NONINF}（無法排除明顯退步）")
     else:
         sig = ic["ci"][0] > 0 or ic["years_better"] >= 0.7 * ic["years"]
         ok = sig and mdd_ok
         why = "IC 信賴區間不含 0 或 ≥7/10 年較好" if sig else "IC 提升不夠確定"
     if not mdd_ok:
-        why += f"；但最大回撤惡化 {mdd_d*100:.1f}pp（> 3pp）"
+        why += f"；但最大回撤中位數惡化 {mdd_d*100:.1f}pp（> 3pp）"
+    wd = r["B"]["mdd_worst"] - r["A"]["mdd_worst"]
+    if wd < WORST_FLAG:
+        why += f"。⚠ 最差起始日回撤惡化 {wd*100:.1f}pp（> 5pp），報告須說明原因"
     return ok, why
 
 

@@ -689,6 +689,7 @@ def main():
     mdir = {sid: dict(zip(g["date"], g["mdir"])) for sid, g in oos.groupby("sid")}
     b0050, _ = clean_and_check("0050", cal)
     model_sum = M.summary(oos, pd.Series(b0050["close"].values, index=b0050["date"].values))
+    model_sum["n_stocks"] = int(oos["sid"].nunique())
     try:
         lt = fdf[fdf["date"] == fdf["date"].max()][["mkt_ma200", "mkt_r20"]].dropna()
         errors = M.error_analysis(oos, tuple(lt.iloc[0]) if len(lt) else None)

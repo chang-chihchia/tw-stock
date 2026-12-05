@@ -181,34 +181,47 @@ def summary(oos, bench, top=10, step=20):
     o["q"] = o.groupby("date")["pred"].transform(lambda x: pd.qcut(x.rank(method="first"), 5, labels=False) if len(x) >= 20 else np.nan)
     qret = {int(k): float(v) for k, v in o.groupby("q")["fwd"].mean().items()}
     qwin = {int(k): float(v) for k, v in o.groupby("q")["ex"].apply(lambda x: (x > 0).mean()).items()}
-    dates = sorted(o["date"].unique())[::step]
     by = {d: g for d, g in o.groupby("date")}
-    port = eq = 1.0
-    prev, rows = set(), []
-    for d in dates:
-        g = by[d]
-        if len(g) < 30:
-            continue
-        pick = set(g.nlargest(top, "pred")["sid"])
-        r = g[g["sid"].isin(pick)]["fwd"].mean()
-        turn = len(pick - prev) / top if prev else 1.0
-        prev = pick
-        r -= turn * COST_ROUND
-        ra = g["fwd"].mean()
-        port *= 1 + r
-        eq *= 1 + ra
-        rows.append((d, port, eq, r, ra))
-    cv = pd.DataFrame(rows, columns=["date", "port", "eq", "r", "ra"])
-    yrs = (pd.Timestamp(cv["date"].iloc[-1]) - pd.Timestamp(cv["date"].iloc[0])).days / 365.25
-    bc = bench.reindex(cv["date"]).ffill().bfill()
-    bcur = (bc / bc.iloc[0]).values
+    alld = sorted(by)
     mdd = lambda x: float((np.asarray(x) / np.maximum.accumulate(np.asarray(x)) - 1).min())
+
+    def run(k):
+        port = eq = 1.0
+        prev, rows = set(), []
+        for d in alld[k::step]:
+            g = by[d]
+            if len(g) < 30:
+                continue
+            pick = set(g.nlargest(top, "pred")["sid"])
+            r = g[g["sid"].isin(pick)]["fwd"].mean()
+            turn = len(pick - prev) / top if prev else 1.0
+            prev = pick
+            r -= turn * COST_ROUND
+            ra = g["fwd"].mean()
+            port *= 1 + r
+            eq *= 1 + ra
+            rows.append((d, port, eq, r, ra))
+        cv = pd.DataFrame(rows, columns=["date", "port", "eq", "r", "ra"])
+        yrs = (pd.Timestamp(cv["date"].iloc[-1]) - pd.Timestamp(cv["date"].iloc[0])).days / 365.25
+        bc = bench.reindex(cv["date"]).ffill().bfill()
+        bcur = (bc / bc.iloc[0]).values
+        st = {"port_cagr": float(cv["port"].iloc[-1] ** (1 / yrs) - 1), "eq_cagr": float(cv["eq"].iloc[-1] ** (1 / yrs) - 1),
+              "bench_cagr": float(bcur[-1] ** (1 / yrs) - 1), "port_mdd": mdd(cv["port"]), "eq_mdd": mdd(cv["eq"]),
+              "bench_mdd": mdd(bcur), "beat": float((cv["r"] > cv["ra"]).mean())}
+        return cv, bcur, st
+
+    # 換股起始日有 step 種選法：全部都算，網站顯示中位數（P0-1b：單一起始日可差到 ±10pp）
+    runs = [run(k) for k in range(step)]
+    med = lambda key: float(np.median([x[2][key] for x in runs]))
+    pc = np.array([x[2]["port_cagr"] for x in runs])
+    cv, bcur, _ = runs[int(np.argmin(np.abs(pc - np.median(pc))))]   # 圖用最接近中位數的那一種
     return {"ic": float(ic.mean()), "ic_pos": float((ic > 0).mean()),
             "ic_year": {k: float(v) for k, v in ic.groupby(ic.index.str[:4]).mean().items()},
-            "q_ret": qret, "q_win": qwin, "periods": len(cv), "start": cv["date"].iloc[0], "end": cv["date"].iloc[-1],
-            "port_cagr": float(cv["port"].iloc[-1] ** (1 / yrs) - 1), "eq_cagr": float(cv["eq"].iloc[-1] ** (1 / yrs) - 1),
-            "bench_cagr": float(bcur[-1] ** (1 / yrs) - 1), "port_mdd": mdd(cv["port"]), "eq_mdd": mdd(cv["eq"]), "bench_mdd": mdd(bcur),
-            "beat": float((cv["r"] > cv["ra"]).mean()),
+            "q_ret": qret, "q_win": qwin, "periods": len(cv), "start": alld[0], "end": alld[-1],
+            "port_cagr": med("port_cagr"), "port_cagr_lo": float(pc.min()), "port_cagr_hi": float(pc.max()),
+            "eq_cagr": med("eq_cagr"), "bench_cagr": med("bench_cagr"),
+            "port_mdd": med("port_mdd"), "port_mdd_worst": float(min(x[2]["port_mdd"] for x in runs)),
+            "eq_mdd": med("eq_mdd"), "bench_mdd": med("bench_mdd"), "beat": med("beat"), "starts": step,
             "by_year": {y: {"port": float(np.prod(1 + g["r"]) - 1), "eq": float(np.prod(1 + g["ra"]) - 1)}
                         for y, g in cv.assign(y=cv["date"].str[:4]).groupby("y")},
             "curve": {"d": cv["date"].tolist(), "port": [round(x, 4) for x in cv["port"]], "eq": [round(x, 4) for x in cv["eq"]],
