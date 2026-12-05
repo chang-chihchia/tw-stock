@@ -170,7 +170,8 @@ def run(mkt, start, budget_min):
             # 公司行為：整個月都過完才抓（避免抓到不完整的月份）
             if obj["events"] is None and last_day < end:
                 obj["events"], obj["ev_fields"] = evf(d.year, d.month)
-        if d.weekday() < 5 and d.isoformat() not in obj["days"] and d.isoformat() not in obj["closed"]:
+        # 週六也要抓：台股有「補行交易日」（例如 2018-03-31、2017-09-30），漏掉會讓下一天的漲跌價差對不上
+        if d.weekday() < 6 and d.isoformat() not in obj["days"] and d.isoformat() not in obj["closed"]:
             if time.time() - t0 > budget_min * 60:
                 print("budget reached at", d, flush=True)
                 break
