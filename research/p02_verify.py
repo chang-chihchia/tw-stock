@@ -61,24 +61,69 @@ def load_hist(root):
 
 
 def official_returns(df, ev):
-    """每天的「收盤 ÷ 參考價」。參考價＝收盤 − 漲跌價差（證交所）；櫃買用前一天公布的「次日參考價」。
-    證交所不比價（X）的日子，用除權息表／減資表的參考價。"""
+    """官方含息報酬（股利再投入）。
+    參考價 ref＝收盤 − 官方漲跌（兩個市場都用這個；缺漲跌時用前一天公布的次日參考價，再不行用除權息／減資表）。
+    公司行為因子 f：
+      - 前一個交易日有成交：f＝ref ÷ 前一天收盤（沒有公司行為時剛好等於 1）
+      - 前一個交易日沒成交：參考價可能依最後買賣價移動（那是真的價格變動），只套用官方除權息／減資表在這段期間的事件
+    每日含息報酬 R＝(今天收盤 ÷ 上一次成交收盤) ÷ f"""
     df = df.copy()
-    ref = df["c"] - df["chg"]
     tp = df["mkt"] == "tp"
     prev_next = df.groupby("sid")["nextref"].shift(1)
-    ref = ref.where(~tp | prev_next.isna(), prev_next)
+    ref = df["c"] - df["chg"]   # 官方漲跌；缺的時候（證交所 X、櫃買寫「除息」等文字）先用除權息／減資表，再用前一天公布的次日參考價
+    evf = {}
     if len(ev):
-        e = ev.dropna(subset=["date"]).drop_duplicates(["sid", "date"]).set_index(["sid", "date"])["ref"]
-        e = pd.to_numeric(e.str.replace(",", ""), errors="coerce")
-        k = pd.MultiIndex.from_frame(df[["sid", "date"]])
-        evref = pd.Series(e.reindex(k).values, index=df.index)
+        e = ev.dropna(subset=["date"]).drop_duplicates(["sid", "date"]).copy()
+        for c in ("before", "ref"):
+            e[c] = pd.to_numeric(e[c].astype(str).str.replace(",", ""), errors="coerce")
+        e = e[(e["before"] > 0) & (e["ref"] > 0)]
+        evf = {(r.sid, r.date): r.ref / r.before for r in e.itertuples()}
+        evref = pd.Series([e.set_index(["sid", "date"])["ref"].get((s_, d_), np.nan) if (s_, d_) in evf else np.nan
+                           for s_, d_ in zip(df["sid"], df["date"])], index=df.index)
         ref = ref.where(ref.notna(), evref)
+    ref = ref.where(ref.notna(), prev_next.where(tp))
     df["ref"] = ref
-    df["g"] = df["c"] / df["ref"]
-    prevc = df.groupby("sid")["c"].transform(lambda s: s.ffill().shift(1))
-    df["prevc"] = prevc
-    df["event"] = (df["ref"] - df["prevc"]).abs() > 0.011   # 參考價 ≠ 前一天收盤 → 有公司行為（或不比價）
+    g = df.groupby("sid")
+    df["pc_raw"] = g["c"].shift(1)                                # 前一個交易日的收盤（沒成交就是空的）
+    df["prevc"] = g["c"].transform(lambda s: s.ffill().shift(1))  # 上一次有成交的收盤
+    df["event"] = df["pc_raw"].notna() & df["ref"].notna() & ((df["ref"] / df["pc_raw"] - 1).abs() > 1e-4)
+    f = pd.Series(1.0, index=df.index)
+    f[df["event"]] = (df["ref"] / df["pc_raw"])[df["event"]]
+    # 前一天沒成交：套用這段期間官方事件
+    gap = df["pc_raw"].isna() & df["prevc"].notna()
+    if True:
+        dates = df["date"].values
+        sids = df["sid"].values
+        last_trade = g["date"].transform(lambda s: s.where(df.loc[s.index, "c"].notna()).ffill().shift(1)).values
+        refs, prevcs = df["ref"].values, df["prevc"].values
+        traded = df["c"].notna()
+        ngap = df.groupby("sid")["c"].transform(lambda s: s.isna().astype(int).groupby(s.notna().cumsum()).cumsum().shift(1)).fillna(0).values + 1
+        bysid = {}
+        for (s_, d_), v in evf.items():
+            bysid.setdefault(s_, []).append((d_, v))
+        for i in np.where(gap.values)[0]:
+            k = 1.0
+            for d_, v in bysid.get(sids[i], ()):
+                if last_trade[i] < d_ <= dates[i]:
+                    k *= v
+            # 官方表沒有（例如面額變更、櫃買減資）：沒成交期間參考價只能靠最後買賣價每天最多移動一個漲跌停，
+            # 超出這個範圍的參考價變動一定是公司行為
+            if k == 1.0 and not np.isnan(refs[i]) and prevcs[i] > 0:
+                L = (0.07 if dates[i] < "2015-06-01" else 0.10) * 1.05
+                x = np.log(refs[i] / prevcs[i]) / max(ngap[i], 1)
+                if x > np.log(1 + L) or x < np.log(1 - L):
+                    k = refs[i] / prevcs[i]
+            f.iat[i] = k
+    # 參考價不知道（證交所「X 不比價」，例如面額變更、恢復交易），而且漲跌超過漲跌停可能的範圍：
+    # 官方沒有給參考價，只能跟現在的程式一樣用開盤價近似，並標記起來（之後的模型標籤要排除這段）
+    L = np.where(df["date"] < "2015-06-01", 0.07, 0.10) * 1.05
+    x = np.log(df["c"] / df["prevc"]) / np.maximum(ngap, 1)
+    unk = df["ref"].isna() & df["c"].notna() & (df["prevc"] > 0) & ((x > np.log(1 + L)) | (x < np.log(1 - L)))
+    f[unk] = (df["o"] / df["prevc"])[unk]
+    df["ref_unknown"] = unk
+    df["f"] = f
+    df["R"] = (df["c"] / df["prevc"]) / df["f"] - 1
+    df["matched"] = [(s_, d_) in evf for s_, d_ in zip(df["sid"], df["date"])]
     return df
 
 
@@ -92,12 +137,14 @@ def compare_119(df, ev):
             continue
         p, rep = engine.clean_and_check(sid)
         p = p.set_index("date")
-        j = p[["close", "raw_close", "exclude"]].join(o[["c", "g", "ref", "prevc", "event"]], how="inner")
+        j = p[["close", "raw_close", "exclude"]].join(o[["c", "R", "ref", "prevc", "event", "matched"]], how="inner")
         j["r_adj"] = p["close"].pct_change().reindex(j.index)
-        j["r_off"] = j["g"] - 1
-        # 只比「兩邊前一天都有成交」的日子
+        j["r_off"] = j["R"]
+        # 兩邊「上一次成交」要是同一天，才是同一段報酬
         prevd = pd.Series(p.index, index=p.index).shift(1).reindex(j.index)
-        ok = j["r_adj"].notna() & j["r_off"].notna() & prevd.isin(o.index[o["c"].notna()])
+        oc = o[o["c"].notna()]
+        prevo = pd.Series(oc.index, index=oc.index).shift(1).reindex(j.index)
+        ok = j["r_adj"].notna() & j["r_off"].notna() & (prevd == prevo)
         j = j[ok]
         if j.empty:
             continue
@@ -152,9 +199,8 @@ def main(root):
     evc = ev.assign(y=ev["date"].str[:4]).groupby(["y", "type"]).size().unstack(fill_value=0) if len(ev) else pd.DataFrame()
     # 公司行為：參考價 ≠ 前收 的天數，依有沒有對應官方事件分類
     stk = df[df["sid"].str.match(r"^[1-9]\d{3}$")]
-    evk = set(zip(ev["sid"], ev["date"])) if len(ev) else set()
     e = stk[stk["event"]]
-    matched = e.apply(lambda r: (r["sid"], r["date"]) in evk, axis=1) if len(e) else pd.Series(dtype=bool)
+    matched = e["matched"]
     res = {
         "data": {"rows": int(len(df)), "stocks": int(df["sid"].nunique()), "days": int(df["date"].nunique()),
                  "first": df["date"].min(), "last": df["date"].max()},
@@ -170,7 +216,10 @@ def main(root):
         "worst": worst.reindex(worst["diff"].abs().sort_values(ascending=False).index).head(40).to_dict("records") if len(worst) else [],
         "universe": uni, "universe_total": n_all, "universe_gone": n_gone,
         "events_by_year": evc.to_dict("index") if len(evc) else {},
-        "ref_jumps": {"days": int(len(e)), "matched_official_event": int(matched.sum()) if len(e) else 0},
+        "ref_unknown": {"days": int(stk["ref_unknown"].sum()), "rows": stk[stk["ref_unknown"]][["date", "sid", "mkt", "prevc", "o", "c"]].to_dict("records")},
+        "ref_jumps": {"days": int(len(e)), "matched_official_event": int(matched.sum()),
+                      "unmatched_by_mkt": e[~matched].groupby("mkt").size().to_dict(),
+                      "unmatched_sample": e[~matched].sample(min(30, int((~matched).sum())), random_state=0)[["date", "sid", "mkt", "pc_raw", "ref", "c", "chg"]].to_dict("records")},
     }
     out = os.path.join(os.path.dirname(__file__), "reports", "p02_verify.json")
     with open(out, "w", encoding="utf-8") as f:
