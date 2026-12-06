@@ -565,6 +565,22 @@ def dump(path, obj):
         json.dump(obj, f, ensure_ascii=False, separators=(",", ":"), default=lambda o: o.item() if isinstance(o, np.generic) else None)
 
 
+def write_lite(mres):
+    """自選股以外的簡易個股頁：site/m/{代號}.json、搜尋清單 site/m/list.json、日期 site/m/cal.json"""
+    d = os.path.join(OUT, "m")
+    if os.path.isdir(d):
+        for fn in os.listdir(d):
+            os.remove(os.path.join(d, fn))
+    os.makedirs(d, exist_ok=True)
+    lst = []
+    for sid, L in sorted(mres["lite"].items()):
+        dump(os.path.join(d, f"{sid}.json"), L)
+        lst.append([sid, L["name"], L["mkt"], L.get("score"), L.get("ind")])
+    dump(os.path.join(d, "list.json"), {"day": mres["day"], "rows": lst})
+    dump(os.path.join(d, "cal.json"), mres["cal"])
+    print("lite pages", len(lst))
+
+
 def load_info():
     info = {}
     for r in load("info.json")["data"]:
@@ -785,6 +801,8 @@ def main():
         dump(os.path.join(OUT, "market.json"), {"day": mres["day"], "rows": mres["rows"]})
     elif mres:
         print("market day", mres.get("day"), "!= watchlist day", last_day, "→ keep watchlist model today")
+    if mres and mres.get("lite"):
+        write_lite(mres)
     score_of = {r.sid: r for r in scores.itertuples()}
     print("backtest short…", len(uni_short))
     bt_short = PL.backtest_short([(d, o, h, l, c, a, {"dir": np.array([mdir.get(s, {}).get(x, 0) for x in d])}, ex)
@@ -826,7 +844,8 @@ def main():
         sp = PL.short_plan(p, comp, bt_short, None if sc is None or p["date"].iloc[-1] != last_day else int(sc.score))
         if sc is not None:
             sp["why"] = [{"k": k, "name": M.FEATS[k], "pct": round(float(getattr(sc, "p_" + k)), 2)}
-                         for k, _ in importance[:8] if not np.isnan(getattr(sc, "p_" + k))]
+                         for k, _ in [x for x in importance if not x[0].startswith("mkt_")][:8]   # 大盤指標每檔都一樣，排名沒有意義
+                         if not np.isnan(getattr(sc, "p_" + k))]
         lp = PL.long_plan(p, lcomp, val, etf or val is None)
         last_i, last_t, last_z = candles[-1]
         keep = 750   # 圖只放近 3 年；分析用完整歷史

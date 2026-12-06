@@ -57,8 +57,9 @@ def ensure_hist():
         return False
 
 
-def _rev_live():
-    """證交所／櫃買中心 OpenAPI 每月營業收入彙總表（只有最新公布的月份；單位千元 → 元，跟 FinMind 一致）"""
+def _rev_live(ind=None):
+    """證交所／櫃買中心 OpenAPI 每月營業收入彙總表（只有最新公布的月份；單位千元 → 元，跟 FinMind 一致）。
+    ind（dict）有給的話，順便記下每檔的產業別"""
     out = {}
     for url in ("https://openapi.twse.com.tw/v1/opendata/t187ap05_L", "https://www.tpex.org.tw/openapi/v1/mopsfin_t187ap05_O"):
         try:
@@ -73,7 +74,10 @@ def _rev_live():
                 y, m, v = int(ym[:-2]) + 1911, int(ym[-2:]), float(x["營業收入-當月營收"]) * 1000
             except (ValueError, KeyError):
                 continue
-            out[str(x.get("公司代號", "")).strip()] = [y, m, v]
+            sid = str(x.get("公司代號", "")).strip()
+            out[sid] = [y, m, v]
+            if ind is not None and x.get("產業別"):
+                ind[sid] = str(x["產業別"]).strip()
     return out
 
 
@@ -92,7 +96,12 @@ def update_hist(days_back=40):
             log("update failed", ds, e)
     # 月營收：live 檔存 {代號: [[年, 月, 營收], ...]}，讀的時候跟 rev0～rev2（2014 起的回補）合併
     try:
-        live = _rev_live()
+        ind = {}
+        live = _rev_live(ind)
+        if ind:
+            info = HI.load("info", "all")
+            info.setdefault("ind", {}).update(ind)
+            HI.save("info", "all", info)
         obj = HI.load("rev_live", "all")
         data = obj.setdefault("rev", {})
         n = 0
@@ -154,7 +163,15 @@ def load_all():
                         rev.setdefault(s, {})[(int(y), int(m))] = r
     rev = {s: [{"revenue_year": y, "revenue_month": m, "revenue": v[(y, m)]} for y, m in sorted(v)] for s, v in rev.items()}
     last_inst = max(d for d, _ in _days("tw_inst"))
-    return df, names, inst, per, rev, last_inst
+    return df, dict(names), inst, per, rev, last_inst
+
+
+def _industry():
+    try:
+        with gzip.open(os.path.join(HIST, "info", "all.json.gz"), "rt", encoding="utf-8") as fh:
+            return json.load(fh).get("ind", {})
+    except OSError:
+        return {}
 
 
 # ---------------------------------------------------------------- 每檔特徵（跟網站、P0-2c 同一套）
@@ -221,7 +238,48 @@ def _one(sid):
     f["close"] = t.set_index("date")["c"].reindex(f["date"]).values     # 實際收盤（顯示用）
     f["listed_last"] = listed_last
     f[M.FCOLS] = f[M.FCOLS].astype("float32")
-    return f[["date", "sid", "fwd", "lend", "excl", "kind", "liq", "ndays", "close", "listed_last"] + M.FCOLS]
+    lite = _lite(sid, t, tr, p, piv, cal, pos) if listed_last == cal[-1] else None
+    return f[["date", "sid", "fwd", "lend", "excl", "kind", "liq", "ndays", "close", "listed_last"] + M.FCOLS], lite
+
+
+LITE_DAYS = 460          # 簡易頁走勢：近一年（250 天）＋算年線需要的前 200 天
+
+
+def _nz(x, nd=2):
+    return None if x is None or not np.isfinite(x) else round(float(x), nd)
+
+
+def _lite(sid, t, tr, p, piv, cal, pos):
+    """簡易個股頁要的資料（自選股以外）。價格用含息還原、再換算成今天的實際價位，均線和年線才不會被除權息切斷"""
+    k = float(t["c"].iloc[-1]) / float(tr[-1])
+    ser = pd.Series(tr * k, index=t["date"].values)
+    c0 = max(0, len(cal) - LITE_DAYS)
+    c = ser.reindex(cal[c0:]).ffill()
+    c = c[c.notna()]
+    px = float(t["c"].iloc[-1])
+    atr = float(p["atr"].iloc[-1]) * k if "atr" in p and np.isfinite(p["atr"].iloc[-1]) else None
+    lows = [x["p"] * k for x in piv if x["t"] == "L" and x["p"] * k < px]
+    support = max(lows[-1] if lows else 0, px - 3 * atr if atr else 0, px * 0.85)
+    vol20 = float(t["vol"].tail(20).sum())
+    out = {"px": _nz(px), "chg": _nz(t["R"].iloc[-1], 4), "c": [round(float(v), 2) for v in c.values],
+           "atr": _nz(atr), "support": _nz(support), "liq": _nz(float(t["val"].tail(20).mean()), 0)}
+    x = G["per"].get(sid)
+    if x is not None and len(x[0]):
+        pe, pb, dy = (float(v) for v in x[1][-1])
+        out.update(pe=_nz(pe, 1) if pe and pe > 0 else None, pb=_nz(pb), dy=_nz(dy), per_d=str(x[0][-1]))
+    x = G["inst"].get(sid)
+    if x is not None and len(x[0]):
+        d = x[0][-20:]
+        net = np.nansum(x[1][-20:], axis=0)
+        out.update(inst=[_nz(v / 1000, 0) for v in net], inst_d=[str(d[0]), str(d[-1])],
+                   inst_pct=_nz(float(net.sum()) / vol20, 4) if vol20 > 0 else None)
+    r = G["rev"].get(sid) or []
+    if r:
+        last = r[-1]
+        prev = next((q for q in r if q["revenue_year"] == last["revenue_year"] - 1 and q["revenue_month"] == last["revenue_month"]), None)
+        out["rev"] = {"ym": f"{last['revenue_year']}-{last['revenue_month']:02d}",
+                      "yoy": _nz(last["revenue"] / prev["revenue"] - 1, 4) if prev and prev["revenue"] else None}
+    return out
 
 
 def build(procs=None):
@@ -249,13 +307,20 @@ def build(procs=None):
         sids = sids[:int(os.environ["TW_MARKET_LIMIT"])]
     del df
     with Pool(procs or int(os.environ.get("TW_MARKET_PROCS", 2))) as pool:
-        parts = [f for f in pool.imap_unordered(_one, sids, chunksize=16) if f is not None]
+        parts, lites = [], {}
+        for res in pool.imap_unordered(_one, sids, chunksize=16):
+            if res is None:
+                continue
+            parts.append(res[0])
+            if res[1]:
+                lites[res[0]["sid"].iloc[0]] = res[1]
     mkt_of = {s: g["mkt"].iloc[-1] for s, g in G["by"].items()}
     G.clear()
     fdf = pd.concat(parts, ignore_index=True)
     del parts
     fdf[M.FCOLS] = fdf[M.FCOLS].astype("float32")
     log(f"features {len(fdf)} rows in {time.time()-t0:.0f}s")
+    names = dict(names, _lite=lites, _ind=_industry())
     return fdf, names, mkt_of, cal
 
 
@@ -277,15 +342,16 @@ def run(bench_close=None):
             return pickle.load(fh)
     t0 = time.time()
     fdf, names, mkt_of, cal = build()
+    lites, inds = names.pop("_lite", {}), names.pop("_ind", {})
     keep = ["date", "sid", "fwd", "lend", "excl", "kind"] + M.FCOLS
     u = universe(fdf)[keep].sort_values(["date", "sid"]).reset_index(drop=True)
     last = fdf.sort_values("date").groupby("sid").tail(1)
     del fdf
     import gc
     gc.collect()
-    oos = M.walk_forward(u[keep], feats=M.FCOLS)
+    oos = M.walk_forward(u, feats=M.FCOLS)
     log(f"walk-forward {time.time()-t0:.0f}s")
-    day, scores, importance = M.final_scores(u[keep])
+    day, scores, importance = M.final_scores(u)
     log(f"final scores {len(scores)} on {day}")
     summ = M.summary(oos[["date", "sid", "pred", "fwd"]], bench_close) if bench_close is not None else None
     sc = scores.set_index("sid")["score"]
@@ -305,7 +371,23 @@ def run(bench_close=None):
                      "noscore": reason if r.sid not in sc.index else None, "liq": None if pd.isna(r.liq) else float(r.liq),
                      "r20": None if pd.isna(r.r20) else float(r.r20), "rs20": None if pd.isna(r.rs20) else float(r.rs20),
                      "rs60": None if pd.isna(r.rs60) else float(r.rs60), "d_ma200": None if pd.isna(r.d_ma200) else float(r.d_ma200)})
-    res = {"day": day, "scores": scores, "importance": importance, "oos": oos[["date", "sid", "pred", "fwd"]],
+    # 簡易個股頁：分數、排名、影響最大的幾項指標在今天全部股票裡的百分位（跟自選股完整頁同一套）
+    srt = scores.sort_values("pred", ascending=False).reset_index(drop=True)
+    rank = {s_: i + 1 for i, s_ in enumerate(srt["sid"])}
+    by = scores.set_index("sid")
+    reason_of = {r["sid"]: r for r in rows}
+    for sid_, L in lites.items():
+        r = reason_of.get(sid_, {})
+        L.update(sid=sid_, name=names.get(sid_, sid_), mkt="上市" if mkt_of.get(sid_) == "tw" else "上櫃",
+                 ind=inds.get(sid_), day=cal[-1], score=r.get("score"), noscore=r.get("noscore"),
+                 rank=rank.get(sid_), n=int(len(scores)))
+        if sid_ in by.index:
+            b = by.loc[sid_]
+            L["why"] = [{"k": k, "name": M.FEATS[k], "pct": round(float(b["p_" + k]), 2)}
+                        for k, _ in [x for x in importance if not x[0].startswith("mkt_")][:8] if np.isfinite(b["p_" + k])]
+    for r in rows:
+        r["ind"] = inds.get(r["sid"])
+    res = {"day": day, "scores": scores, "lite": lites, "cal": [str(x) for x in cal[-LITE_DAYS:]], "importance": importance, "oos": oos[["date", "sid", "pred", "fwd"]],
            "summary": summ, "rows": rows, "n_universe_today": int(len(scores)), "n_stocks": int(u["sid"].nunique()),
            "n_listed_today": int((last["date"] == day).sum()), "last_label": str(u.loc[u["fwd"].notna(), "date"].max()),
            "seconds": round(time.time() - t0)}

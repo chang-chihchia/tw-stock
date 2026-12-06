@@ -5,3 +5,4 @@ site/stocks/
 __pycache__/
 hist/
 site/market.json
+site/m/
