@@ -216,55 +216,6 @@ def fetch_tp_pe(d):
     return _pe_rows(f, data, "股票代號"), {}, f
 
 
-REV_HOSTS = ("mops.twse.com.tw", "mopsov.twse.com.tw")
-
-
-def _get_html(url, tries=6):
-    for k in range(tries):
-        try:
-            with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=60) as r:
-                raw = r.read()
-            time.sleep(SLEEP)
-            for enc in ("utf-8", "big5", "cp950"):
-                try:
-                    return raw.decode(enc)
-                except UnicodeDecodeError:
-                    pass
-            return raw.decode("utf-8", "replace")
-        except OSError as e:
-            loc = getattr(e, "headers", None) and e.headers.get("Location")
-            wait = 30 * (k + 1)
-            print(f"  retry {k+1} in {wait}s: {e} {url[:90]} -> {loc}", flush=True)
-            time.sleep(wait)
-    raise RuntimeError("give up " + url)
-
-
-def fetch_rev(y, m):
-    """公開資訊觀測站 每月營收彙總表（上市 sii、上櫃 otc；國內 _0、國外 KY _1）：{代號: 當月營收（千元）}"""
-    rows = {}
-    for mk in ("sii", "otc"):
-        for k in (0, 1):
-            html = None
-            for host in REV_HOSTS:
-                try:
-                    html = _get_html(f"https://{host}/nas/t21/{mk}/t21sc03_{y - 1911}_{m}_{k}.html", tries=2)
-                    if "<td" in html.lower():
-                        break
-                except RuntimeError as e:
-                    print("  host fail", host, e, flush=True)
-            if html is None:
-                raise RuntimeError("all hosts failed")
-            if "SECURITY" in html.upper() and "<td" not in html:
-                raise RuntimeError("blocked")
-            for tr in re.findall(r"<tr[^>]*>(.*?)</tr>", html, flags=re.S | re.I):
-                cells = [re.sub(r"<[^>]+>|&nbsp;", "", x).strip() for x in re.findall(r"<td[^>]*>(.*?)</td>", tr, flags=re.S | re.I)]
-                if len(cells) >= 3 and re.match(r"^\d{4}$", cells[0]):
-                    v = _num(cells[2])
-                    if v is not None:
-                        rows[cells[0]] = v
-    return rows
-
-
 DAILY = {"tw": fetch_tw, "tp": fetch_tp, "tw_inst": fetch_tw_inst, "tp_inst": fetch_tp_inst, "tw_pe": fetch_tw_pe, "tp_pe": fetch_tp_pe}
 
 
@@ -279,30 +230,62 @@ def trading_days(mkt):
     return out
 
 
-def run_rev(start, budget_min):
+REV_PARTS = 3
+
+
+def all_stocks():
+    """2014 年後官方行情出現過的全部普通股（含已下市）"""
+    import glob
+    ids = set()
+    for base in ("tw", "tp"):
+        for f in glob.glob(os.path.join(HIST, base, "*.json.gz")):
+            with gzip.open(f, "rt", encoding="utf-8") as fh:
+                ids.update(k for k in json.load(fh)["names"] if re.match(r"^[1-9]\d{3}$", k))
+    return sorted(ids)
+
+
+def run_rev(part, budget_min):
+    """月營收：公開資訊觀測站的彙總表擋 GitHub 的連線（404／307），改用 FinMind（網站本來就用它）逐檔抓。
+    分成 REV_PARTS 份平行抓（匿名每個 IP 每小時約 300 次）。存 hist/rev{part}/all.json.gz：{代號: [[年, 月, 營收], ...]}"""
     t0 = time.time()
-    now = datetime.datetime.utcnow() + datetime.timedelta(hours=8)
-    y, m, n = start.year, start.month, 0
-    obj = load("rev", "all")
-    while (y, m) < (now.year, now.month):
-        key = f"{y:04d}-{m:02d}"
-        # 當月營收在下個月 10 日前公布：過了下個月 15 日才算完整
-        avail = datetime.date(y + (m == 12), m % 12 + 1, 15)
-        if key not in obj["days"] and avail <= now.date():
-            if time.time() - t0 > budget_min * 60:
-                break
+    name = f"rev{part}"
+    obj = load(name, "all")
+    data = obj.setdefault("rev", {})
+    sids = [x for i, x in enumerate(all_stocks()) if i % REV_PARTS == part]
+    n = 0
+    for sid in sids:
+        if sid in data:
+            continue
+        if time.time() - t0 > budget_min * 60:
+            break
+        url = ("https://api.finmindtrade.com/api/v4/data?dataset=TaiwanStockMonthRevenue&data_id="
+               f"{sid}&start_date=2012-01-01")
+        for k in range(8):
             try:
-                obj["days"][key] = fetch_rev(y, m)
-                n += 1
-                print("rev", key, len(obj["days"][key]), flush=True)
-                save("rev", "all", obj)
-            except RuntimeError as e:
-                print("rev fail", key, e, flush=True)
-                break
-        y, m = (y + 1, 1) if m == 12 else (y, m + 1)
-    save("rev", "all", obj)
-    with open(os.path.join(HIST, "rev", "_status.json"), "w") as f:
-        json.dump({"done": (y, m) >= (now.year, now.month), "last": key if n else None, "new_months": n}, f)
+                with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=60) as r:
+                    j = json.loads(r.read().decode("utf-8"))
+            except OSError as e:
+                code = getattr(e, "code", None)
+                wait = 600 if code in (402, 429) else 30 * (k + 1)
+                print(f"  {sid} retry {k+1} in {wait}s: {e}", flush=True)
+                time.sleep(wait)
+                continue
+            if j.get("status") == 402:
+                print("  rate limit, wait 10 min", flush=True)
+                time.sleep(600)
+                continue
+            data[sid] = [[int(x["revenue_year"]), int(x["revenue_month"]), float(x["revenue"])] for x in j.get("data", [])]
+            break
+        n += 1
+        time.sleep(1.0)
+        if n % 50 == 0:
+            print(name, n, "/", len(sids), f"{(time.time()-t0)/60:.0f}min", flush=True)
+            save(name, "all", obj)
+    save(name, "all", obj)
+    done = all(x in data for x in sids)
+    with open(os.path.join(HIST, name, "_status.json"), "w") as f:
+        json.dump({"done": done, "stocks": len(sids), "have": sum(x in data for x in sids), "new": n}, f)
+    print("finished", name, n, "done", done, flush=True)
 
 
 def _path(mkt, ym):
@@ -373,10 +356,8 @@ def run(mkt, start, budget_min):
 
 
 def test(mkt, dates):
-    if mkt == "rev":
-        for s_ in dates:
-            r = fetch_rev(int(s_[:4]), int(s_[5:7]))
-            print("== rev", s_, len(r), [(k, r[k]) for k in ("2330", "1101", "6488", "8069") if k in r])
+    if mkt.startswith("rev"):
+        print("== rev stocks", len(all_stocks()))
         return
     fetch = DAILY[mkt]
     for s in dates:
@@ -398,7 +379,7 @@ if __name__ == "__main__":
     opt = {a[i]: a[i + 1] for i in range(1, len(a) - 1, 2)}
     if opt.get("--test"):
         test(mkt, opt["--test"].split(","))
-    elif mkt == "rev":
-        run_rev(datetime.date.fromisoformat(opt.get("--start", "2013-01-01")), float(opt.get("--budget", 320)))
+    elif mkt.startswith("rev"):
+        run_rev(int(mkt[3:]), float(opt.get("--budget", 320)))
     else:
         run(mkt, datetime.date.fromisoformat(opt.get("--start", "2014-01-01")), float(opt.get("--budget", 320)))

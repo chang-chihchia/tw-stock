@@ -23,7 +23,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        mkt: [tw, tp, tw_inst, tp_inst, tw_pe, tp_pe, rev]
+        mkt: [tw, tp, tw_inst, tp_inst, tw_pe, tp_pe, rev0, rev1, rev2]
     steps:
       - uses: actions/checkout@v4
       - name: 取回已經抓過的（hist 分支）
@@ -65,11 +65,11 @@ jobs:
           path: new
       - name: 合併並存回 hist 分支
         run: |
-          for m in tw tp tw_inst tp_inst tw_pe tp_pe rev; do
+          for m in tw tp tw_inst tp_inst tw_pe tp_pe rev0 rev1 rev2; do
             if [ -d new/hist-$m ]; then mkdir -p hist/$m && cp -r new/hist-$m/. hist/$m/; fi
           done
           cd hist
-          du -sh . ; for m in tw tp tw_inst tp_inst tw_pe tp_pe rev; do echo "$m $(cat $m/_status.json 2>/dev/null)"; done
+          du -sh . ; for m in tw tp tw_inst tp_inst tw_pe tp_pe rev0 rev1 rev2; do echo "$m $(cat $m/_status.json 2>/dev/null)"; done
           git init -q -b hist
           git add -A
           git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -q -m "hist $(date -u +%F)"
