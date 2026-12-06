@@ -702,6 +702,8 @@ def main():
             "q5_years_pos": b["quintile_excess"]["q5_years_pos"], "years": len(b["ic_year"]),
             "top10_excess": b["excess_med"], "top10_excess_lo": b["excess_lo"], "top10_excess_hi": b["excess_hi"],
             "top10_years_pos": b["excess_years_pos"], "ew_cagr": b["ew_med"], "a119_ew_cagr": a_["ew_med"]}
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "research", "reports", "p1_results.json"), encoding="utf-8") as fh:
+            model_sum["full_market"]["calib"] = json.load(fh)["calib5_m20_20"]
     except Exception as ex:
         print("full-market validation not loaded", ex)
     try:

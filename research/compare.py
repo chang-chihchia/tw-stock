@@ -75,24 +75,32 @@ def top10(oos, top=10, step=20):
             "mdd_med": float(np.median(a[:, 1])), "mdd_worst": float(a[:, 1].min())}
 
 
-def boot_ci(diff, rng):
-    """以「月」為區塊重抽（20 日報酬彼此重疊，逐日抽會低估不確定性）"""
-    m = diff.groupby(diff.index.str[:7])
+def blocks(idx, block="M"):
+    """區塊鍵：M＝月（20 日標籤）；Q＝季（60 日標籤重疊更久，用季）"""
+    if block == "Q":
+        return idx.str[:4] + "Q" + ((idx.str[5:7].astype(int) - 1) // 3).astype(str)
+    return idx.str[:7]
+
+
+def boot_ci(diff, rng, block="M"):
+    """以「月」（或季）為區塊重抽（20 日報酬彼此重疊，逐日抽會低估不確定性）"""
+    m = diff.groupby(blocks(diff.index, block))
     sums, cnts = m.sum().values, m.size().values
     idx = rng.integers(0, len(sums), size=(BOOT, len(sums)))
     est = sums[idx].sum(1) / cnts[idx].sum(1)
     return float(np.percentile(est, 2.5)), float(np.percentile(est, 97.5))
 
 
-def summarize(oos):
+def summarize(oos, step=20):
     d = daily(oos)
     y = d.groupby(d.index.str[:4]).mean()
     return {"ic": float(d["ic"].mean()), "qs": float(d["qs"].mean()),
-            "ic_year": y["ic"].to_dict(), "qs_year": y["qs"].to_dict(), **top10(oos), "_d": d}
+            "ic_year": y["ic"].to_dict(), "qs_year": y["qs"].to_dict(), **top10(oos, step=step), "_d": d}
 
 
-def paired(A, B, na="A", nb="B", seed=0):
-    sa, sb = summarize(A), summarize(B)
+def paired(A, B, na="A", nb="B", seed=0, step=20, block="M"):
+    """step：換股間隔（要等於標籤天數，否則報酬會重疊計算）；block：bootstrap 區塊"""
+    sa, sb = summarize(A, step), summarize(B, step)
     da, db = sa.pop("_d"), sb.pop("_d")
     j = da.join(db, lsuffix="_a", rsuffix="_b", how="inner")
     rng = np.random.default_rng(seed)
@@ -100,7 +108,7 @@ def paired(A, B, na="A", nb="B", seed=0):
     for k in ("ic", "qs"):
         diff = j[f"{k}_b"] - j[f"{k}_a"]
         yd = diff.groupby(diff.index.str[:4]).mean()
-        res[k] = {"diff": float(diff.mean()), "ci": boot_ci(diff, rng),
+        res[k] = {"diff": float(diff.mean()), "ci": boot_ci(diff, rng, block),
                   "years_better": int((yd > 0).sum()), "years": int(len(yd)), "by_year": yd.to_dict()}
     return res
 

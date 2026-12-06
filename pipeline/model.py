@@ -176,6 +176,30 @@ def final_scores(df):
     return last, te[["sid", "pred", "score"]].assign(**{f"p_{k}": pct[k] for k in FCOLS}), importance
 
 
+def calibration(oos, fwd="fwd", bins=10):  # noqa: C901
+    """分數校準：把每天的分數（當天排名 0–100）分成 bins 個區間，看之後實際怎樣。
+    每區：樣本數、平均報酬、比同一天全部平均多多少、贏過同一天「中位數」的比例（基準剛好 50%）、報酬為正的比例。
+    不用「贏過平均」當勝率：報酬右偏，少數大漲股把平均拉高，連最高分組贏過平均的比例都不到 50%。
+    另外逐年看「80 分以上」「20 分以下」兩區（網站的『相對強／相對弱』）。"""
+    o = oos.dropna(subset=[fwd]).copy()
+    o = o[o.groupby("date")["sid"].transform("size") >= 20]
+    o["score"] = o.groupby("date")["pred"].rank(pct=True) * 100
+    o["ex"] = o[fwd] - o.groupby("date")[fwd].transform("mean")
+    o["exm"] = o[fwd] - o.groupby("date")[fwd].transform("median")
+    o["b"] = np.minimum((o["score"] // (100 / bins)).astype(int), bins - 1)
+    g = o.groupby("b")
+    rows = [{"lo": int(b * 100 / bins), "hi": int((b + 1) * 100 / bins), "n": int(len(x)), "ret": float(x[fwd].mean()),
+             "ex": float(x["ex"].mean()), "win": float((x["exm"] > 0).mean()), "win_avg": float((x["ex"] > 0).mean()),
+             "up": float((x[fwd] > 0).mean())} for b, x in g]
+    o["y"] = o["date"].str[:4]
+    yr = {}
+    for y, x in o.groupby("y"):
+        hi, lo = x[x["score"] >= 80], x[x["score"] <= 20]
+        yr[y] = {"hi_win": float((hi["exm"] > 0).mean()), "hi_ex": float(hi["ex"].mean()), "hi_up": float((hi[fwd] > 0).mean()),
+                 "lo_win": float((lo["exm"] > 0).mean()), "lo_ex": float(lo["ex"].mean()), "n": int(len(x))}
+    return {"bins": rows, "years": yr, "all_up": float((o[fwd] > 0).mean())}
+
+
 def summary(oos, bench, top=10, step=20):
     """網站用的樣本外成績：每 20 個交易日換一次股，買分數最高的 10 檔，跟同一批股票全部平均買、0050 比"""
     o = oos.dropna(subset=["fwd"]).copy()
@@ -229,7 +253,7 @@ def summary(oos, bench, top=10, step=20):
     cv, bcur, _ = runs[int(np.argmin(np.abs(pc - np.median(pc))))]   # 圖用最接近中位數的那一種
     return {"ic": float(ic.mean()), "ic_pos": float((ic > 0).mean()),
             "ic_year": {k: float(v) for k, v in ic.groupby(ic.index.str[:4]).mean().items()},
-            "q_ret": qret, "q_win": qwin, "q5_ex": q5ex, "periods": len(cv), "start": alld[0], "end": alld[-1],
+            "q_ret": qret, "q_win": qwin, "q5_ex": q5ex, "calib": calibration(oos, bins=5), "periods": len(cv), "start": alld[0], "end": alld[-1],
             "port_cagr": med("port_cagr"), "port_cagr_lo": float(pc.min()), "port_cagr_hi": float(pc.max()),
             "eq_cagr": med("eq_cagr"), "bench_cagr": med("bench_cagr"),
             "port_mdd": med("port_mdd"), "port_mdd_worst": float(min(x[2]["port_mdd"] for x in runs)),

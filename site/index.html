@@ -1293,6 +1293,15 @@ function errSection(){
   </ol></div></section>
   <h3 style="margin-top:28px">單一 K 線訊號（參考）</h3>`;
 }
+function calibCard(m){
+  const c=m.calib;if(!c||!c.bins)return'';
+  const ys=Object.values(c.years).map(v=>v.hi_win),ok=ys.filter(v=>v>.5).length;
+  const F=m.full_market&&m.full_market.calib,fb=F?[F.bins[0],F.bins[F.bins.length-1]]:null;
+  return`<div class="card"><h3>分數代表什麼</h3><p class="small">「80 分」<b>不是</b>「80% 會漲」，而是當天排在前 20%。過去（模型沒看過答案的期間）各分數之後 20 個交易日：</p>
+  <table><thead><tr><th>分數</th><th>之後上漲的比例</th><th>贏過一半股票</th><th>比大家平均多</th></tr></thead><tbody>${c.bins.slice().reverse().map((b,i)=>`<tr${i===0?' style="font-weight:700"':''}><td>${b.lo}–${b.hi}</td><td class="num">${pct(b.up,0)}</td><td class="num">${pct(b.win,0)}</td><td class="num">${spct(b.ex,1)}</td></tr>`).join('')}</tbody></table>
+  <p class="small">同期全部股票之後上漲的比例是 ${pct(c.all_up,0)}。「贏過一半股票」的基準是 50%：80 分以上每一年在 ${pct(Math.min(...ys),0)}～${pct(Math.max(...ys),0)} 之間，${ys.length} 年裡 ${ok} 年超過 50%。<b>分數越高越好是穩定的，但差距是幾個百分點，不是穩賺。</b></p>
+  ${fb?`<p class="small"><b>全市場驗證</b>（只用價格類指標、每天約 ${Math.round(m.full_market.stocks_per_day)} 檔）：80 分以上贏過一半股票 ${pct(fb[1].win,0)}、上漲 ${pct(fb[1].up,0)}；20 分以下 ${pct(fb[0].win,0)}、${pct(fb[0].up,0)}。</p>`:''}</div>`;
+}
 function modelSection(){
   const m=D.model;if(!m)return'';
   const q=[0,1,2,3,4].map(k=>m.q_ret[k]),qmax=Math.max(...q.map(Math.abs));
@@ -1305,6 +1314,7 @@ function modelSection(){
     <div class="card"><h3>每一年都有效嗎</h3>${yrs.map(([y,v])=>`<div class="cbar"><span>${y}</span><i style="width:${(Math.abs(v)/imax*100).toFixed(0)}%;background:${v>0?'var(--blue)':'var(--warn)'}"></i><b class="num">${v>0?'有效':'無效'}</b></div>`).join('')}<p class="small"><b>${yrs.length} 年裡 ${good} 年有效</b>（分數高的股票之後平均表現比分數低的好）。效果不大但很穩定。</p></div>
     <div class="card"><h3>分數最高的 20% 贏平均多少</h3>${m.q5_ex?`<p class="big-v num">${spct(m.q5_ex.mean,1)}</p><p class="small">每 20 個交易日（約一個月），分數最高 20% 的股票比同一天全部股票的平均多漲這麼多。95% 信賴區間 ${spct(m.q5_ex.ci[0],1)} ～ ${spct(m.q5_ex.ci[1],1)}，<b>${m.q5_ex.years} 年裡 ${m.q5_ex.years_pos} 年贏平均</b>。股票池是目前的 ${m.n_stocks||'約 120'} 檔。</p>`:''}${m.full_market?`<p class="small"><b>全市場驗證</b>：同一套方法（只用價格類指標）放到 ${esc(m.full_market.start)}–${esc(m.full_market.end)} 當時所有上市櫃、成交量夠的股票（每天約 ${Math.round(m.full_market.stocks_per_day)} 檔，包含後來下市的），分數最高 20% 每 20 個交易日贏平均 <b class="num">${spct(m.full_market.q5_ex,1)}</b>（${spct(m.full_market.q5_ci[0],1)} ～ ${spct(m.full_market.q5_ci[1],1)}），${m.full_market.years} 年裡 ${m.full_market.q5_years_pos} 年成立。<b>分數的排序能力是真的，但幅度不大。</b></p>`:''}</div>
   </div>
+  ${calibCard(m)}
   <details class="more"><summary>只買分數前 10 名會怎樣（結果不穩定，僅供參考）</summary>
     <table><thead><tr><th></th><th>年化報酬</th><th>最大回檔</th></tr></thead><tbody><tr><td>分數前 10 名</td><td class="num">${spct(m.port_cagr,0)}</td><td class="num">${pct(m.port_mdd,0)}</td></tr><tr><td>全部平均買</td><td class="num">${spct(m.eq_cagr,0)}</td><td class="num">${pct(m.eq_mdd,0)}</td></tr><tr><td>0050</td><td class="num">${spct(m.bench_cagr,0)}</td><td class="num">${pct(m.bench_mdd,0)}</td></tr></tbody></table>
     <p class="small">目前 ${m.n_stocks||'約 120'} 檔，${esc(m.start)} 到 ${esc(m.end)}，每 20 個交易日換一次股，已扣手續費和稅。${m.port_cagr_lo!=null?`從哪一天開始換股會影響結果：${m.starts} 種起始日從 ${spct(m.port_cagr_lo,0)} 到 ${spct(m.port_cagr_hi,0)}，上面是中位數；最差的起始日最大回檔 ${pct(m.port_mdd_worst,0)}。`:''}</p>

@@ -78,34 +78,35 @@ def one(sid):
     f = M.features(p, mk, {}, {}, [], comp["sig"])
     f = f[["date"] + PRICE_FEATS].copy()
     f["sid"] = sid
-    # ---- 標籤：市場日曆的第 20 個交易日
+    # ---- 標籤：市場日曆的第 h 個交易日（20 日＝主要；60 日＝P1 研究用，欄位加 60 後綴）
     trs = pd.Series(p["close"].values, index=p["date"].values)
     di = np.array([pos[d] for d in f["date"]])
-    ei = di + H
-    valid = ei < len(cal)
-    end = np.where(valid, np.array(cal)[np.minimum(ei, len(cal) - 1)], None)
     tr_all = trs.reindex(cal[pos[p["date"].iloc[0]]:]).ffill()   # 每個市場日：最後一次成交的含息指數
     last_trade = pd.Series(p["date"].values, index=p["date"].values).reindex(tr_all.index).ffill()
-    fwd = np.full(len(f), np.nan)
-    kind = np.array([""] * len(f), dtype=object)
-    for k in range(len(f)):
-        if not valid[k]:
-            continue
-        e = end[k]
-        if e > listed_last:
-            kind[k] = "delisted"        # 期間內從官方行情消失：最後一次成交出場，之後當現金
-        elif last_trade.get(e) != e:
-            kind[k] = "stale"           # 終點那天沒成交（停止交易／沒人買賣）：用之前最後一次成交
-        fwd[k] = tr_all.get(e) / trs.iloc[k] - 1
-    f["fwd"] = fwd
-    f["lend"] = end
-    f["kind"] = kind
-    # 特殊事件：(t−LOOK, e] 內有官方沒給參考價的日子 → 排除
-    ex = np.zeros(len(f), dtype=bool)
-    for u in unk:
-        ui = pos[u]
-        ex |= (di - LOOK < ui) & (ui <= np.where(valid, ei, len(cal) - 1))
-    f["excl"] = ex
+    for h, sfx in ((H, ""), (60, "60")):
+        ei = di + h
+        valid = ei < len(cal)
+        end = np.where(valid, np.array(cal)[np.minimum(ei, len(cal) - 1)], None)
+        fwd = np.full(len(f), np.nan)
+        kind = np.array([""] * len(f), dtype=object)
+        for k in range(len(f)):
+            if not valid[k]:
+                continue
+            e = end[k]
+            if e > listed_last:
+                kind[k] = "delisted"        # 期間內從官方行情消失：最後一次成交出場，之後當現金
+            elif last_trade.get(e) != e:
+                kind[k] = "stale"           # 終點那天沒成交（停止交易／沒人買賣）：用之前最後一次成交
+            fwd[k] = tr_all.get(e) / trs.iloc[k] - 1
+        f["fwd" + sfx] = fwd
+        f["lend" + sfx] = end
+        f["kind" + sfx] = kind
+        # 特殊事件：(t−LOOK, e] 內有官方沒給參考價的日子 → 排除
+        ex = np.zeros(len(f), dtype=bool)
+        for u in unk:
+            ui = pos[u]
+            ex |= (di - LOOK < ui) & (ui <= np.where(valid, ei, len(cal) - 1))
+        f["excl" + sfx] = ex
     f["liq"] = [liq_by_date.get(d, np.nan) for d in f["date"]]
     f["ndays"] = np.arange(len(f)) + 1
     return f

@@ -53,8 +53,9 @@ def daily(o):
     return pd.DataFrame({"ic": ic, "qs": top - bot}).dropna()
 
 
-def boot_mean(x, rng):
-    m = x.groupby(x.index.str[:7])
+def boot_mean(x, rng, block="M"):
+    import compare as _C
+    m = x.groupby(_C.blocks(x.index, block))
     sums, cnts = m.sum().values, m.size().values
     idx = rng.integers(0, len(sums), size=(BOOT, len(sums)))
     est = sums[idx].sum(1) / cnts[idx].sum(1)
@@ -101,15 +102,15 @@ def top10(o, top=10, step=20):
             "excess_year_med": ex_year, "excess_years_pos": int(sum(v > 0 for v in ex_year.values())), "n_years": len(ex_year)}
 
 
-def evaluate(o, seed=0):
+def evaluate(o, seed=0, step=20, block="M"):
     d = daily(o)
     rng = np.random.default_rng(seed)
     y = d.groupby(d.index.str[:4]).mean()
-    res = {"ic": float(d["ic"].mean()), "ic_ci": boot_mean(d["ic"], rng), "ic_pos_days": float((d["ic"] > 0).mean()),
-           "qs": float(d["qs"].mean()), "qs_ci": boot_mean(d["qs"], rng),
+    res = {"ic": float(d["ic"].mean()), "ic_ci": boot_mean(d["ic"], rng, block), "ic_pos_days": float((d["ic"] > 0).mean()),
+           "qs": float(d["qs"].mean()), "qs_ci": boot_mean(d["qs"], rng, block),
            "ic_year": y["ic"].to_dict(), "qs_year": y["qs"].to_dict(), "ic_years_pos": int((y["ic"] > 0).sum()),
            "stocks_per_day": float(o.groupby("date").size().median()), "rows": int(len(o)), "stocks": int(o["sid"].nunique())}
-    res.update(top10(o))
+    res.update(top10(o, step=step))
     return res
 
 
