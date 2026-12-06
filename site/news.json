@@ -1,6 +1,36 @@
 {
- "updated": "2026-12-04 18:25",
+ "updated": "2026-12-07 07:25",
  "items": [
+  {
+   "date": "2026-12-04",
+   "level": "重磅",
+   "title": "輝達傳延後交季報，美國晶片股全面重挫",
+   "what": "12/4 美股盤中傳出輝達可能延後提交季報（10-Q），打破它過去財報當天就交的慣例，加上 OpenAI 營收不如預期的消息，輝達收盤大跌 7.8%，AMD、博通也跌近 8%，費城半導體指數單日跌 6.4%。",
+   "why": "輝達是台灣 AI 供應鏈最大的客戶，它一出狀況，台積電、伺服器、散熱、封測等族群都會被連帶賣出。台指期夜盤雖然勉強收平，但週一開盤 AI 相關股仍可能承壓，要看輝達後續有沒有說明延後原因。",
+   "themes": [
+    "全市場",
+    "晶圓代工",
+    "伺服器／電腦代工",
+    "封裝測試",
+    "散熱",
+    "IC 設計／矽智財"
+   ],
+   "markets": "費半 −6.4%、輝達 −7.8%、那斯達克 −2.4%、標普 −1.5%、台積電 ADR −4.7%、VIX +17%、台指期夜盤 +0.04%",
+   "sources": [
+    {
+     "name": "ETtoday",
+     "url": "https://finance.ettoday.net/news/3283728"
+    },
+    {
+     "name": "今周刊",
+     "url": "https://www.businesstoday.com.tw/article/category/183008/post/202612050002/"
+    },
+    {
+     "name": "AP（ADN 轉載）",
+     "url": "https://www.adn.com/business-economy/2026/12/04/nvidia-other-ai-stocks-drag-down-wall-street-even-as-most-stocks-rise/"
+    }
+   ]
+  },
   {
    "date": "2026-12-04",
    "level": "重磅",
@@ -74,8 +104,8 @@
    "date": "2026-12-09",
    "level": "注意",
    "title": "聯準會 12/9 決議，市場幾乎確定升息",
-   "what": "美國聯準會 12/8～9 開今年最後一次利率會議，台灣時間 12/10 凌晨 3 點公布。因為通膨一直降不下來，市場押注會升息一碼（0.25 個百分點），目前利率在 3.75%～4.00%。今晚（12/4）21:30 先公布 11 月就業數據，市場預期新增約 9 萬個工作。",
-   "why": "升息讓借錢變貴，通常對股市不利，尤其是本益比高的科技股。如果就業數據太強、讓升息更確定，或聯準會暗示明年還要再升，台股可能延續今天的跌勢。",
+   "what": "美國聯準會 12/8～9 開今年最後一次利率會議，台灣時間 12/10 凌晨 3 點公布。市場幾乎確定升息一碼（0.25 個百分點），利率會從 3.75%～4.00% 升到 4.00%～4.25%。12/4 公布的 11 月就業數據意外減少 6,000 個工作（預期增加約 9 萬），但因為通膨還在 3% 以上，市場認為不會改變升息。",
+   "why": "升息讓借錢變貴，通常對股市不利，尤其是本益比高的科技股。除了這次升息，市場更在意主席華許的談話和明年還要升幾次；如果暗示明年升息超過兩次，台股可能再受壓。",
    "themes": [
     "全市場"
    ],
@@ -96,6 +126,14 @@
     {
      "name": "Yahoo Finance",
      "url": "https://finance.yahoo.com/markets/live/stock-market-today-friday-december-4-dow-sp-500-nasdaq-openai-jobs-090432413.html"
+    },
+    {
+     "name": "Axios",
+     "url": "https://www.axios.com/2026/12/04/payrolls-fed-rates-inflation-immigration"
+    },
+    {
+     "name": "Kitco（路透）",
+     "url": "https://www.kitco.com/news/off-the-wire/2026-12-04/wall-st-week-ahead-fed-interest-rate-outlook-set-test-us-stock-markets"
     }
    ]
   }
