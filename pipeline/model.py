@@ -17,6 +17,14 @@ FEATS = {
     "ey": "盈餘殖利率（本益比倒數）", "pbr": "股價淨值比", "dy": "現金殖利率",
 }
 FCOLS = list(FEATS)
+# 模型版本（網站「模型與資料版本」顯示；改模型或標籤時更新，並寫一份 research/reports 報告）
+MODEL_VERSION = "1.3"
+MODEL_CHANGES = [
+    ("1.3", "2026-12-06", "訓練資料先依日期、代號排序，結果跟資料排列順序無關（P0-3b）"),
+    ("1.2", "2026-12-05", "關閉提早停止：用到全部訓練資料、結果固定（P0-1b）"),
+    ("1.1", "2026-12-05", "依標籤實際結束日隔離＋5 日 embargo；法人缺資料不再當成沒買賣（P0-1）"),
+    ("1.0", "2026-12", "目標改成同日報酬排名"),
+]
 
 
 def _rolling_pct(x, win=1250, minp=250):
@@ -176,6 +184,30 @@ def final_scores(df):
     return last, te[["sid", "pred", "score"]].assign(**{f"p_{k}": pct[k] for k in FCOLS}), importance
 
 
+def health(oos, fwd="fwd"):
+    """模型近期健康度：最近 3／6／12 個月（以「答案已知」的最後一天往回算）的 IC、分數最高 20% 贏平均、Q5−Q1，
+    跟過去所有同長度期間比（百分位）。事先定的警告規則：最近 6 個月 IC 低於歷史第 10 百分位，或最高 20% 贏平均 ≤ 0。"""
+    o = oos.dropna(subset=[fwd]).copy()
+    o = o[o.groupby("date")["sid"].transform("size") >= 20]
+    g = o.groupby("date")
+    o["rk"] = g["pred"].rank(pct=True)
+    o["ex"] = o[fwd] - g[fwd].transform("mean")
+    d = pd.DataFrame({"ic": g.apply(lambda x: x["pred"].rank().corr(x[fwd].rank()), include_groups=False),
+                      "q5": o[o["rk"] > 0.8].groupby("date")["ex"].mean(),
+                      "q1": o[o["rk"] <= 0.2].groupby("date")["ex"].mean()}).dropna().sort_index()
+    d["qs"] = d["q5"] - d["q1"]
+    out = {"last": d.index[-1], "all": {k: float(d[k].mean()) for k in ("ic", "q5", "qs")}, "win": {}}
+    for nm, n in (("3m", 63), ("6m", 126), ("12m", 252)):
+        roll = d[["ic", "q5", "qs"]].rolling(n).mean().dropna()
+        cur = roll.iloc[-1]
+        hist = roll.iloc[:-n] if len(roll) > n else roll          # 不跟自己重疊的過去期間
+        out["win"][nm] = {"from": d.index[-n], "ic": float(cur["ic"]), "q5": float(cur["q5"]), "qs": float(cur["qs"]),
+                          "ic_pct": float((hist["ic"] < cur["ic"]).mean()), "q5_pct": float((hist["q5"] < cur["q5"]).mean())}
+    w6 = out["win"]["6m"]
+    out["warn"] = bool(w6["ic_pct"] < 0.10 or w6["q5"] <= 0)
+    return out
+
+
 def calibration(oos, fwd="fwd", bins=10):  # noqa: C901
     """分數校準：把每天的分數（當天排名 0–100）分成 bins 個區間，看之後實際怎樣。
     每區：樣本數、平均報酬、比同一天全部平均多多少、贏過同一天「中位數」的比例（基準剛好 50%）、報酬為正的比例。
@@ -253,7 +285,7 @@ def summary(oos, bench, top=10, step=20):
     cv, bcur, _ = runs[int(np.argmin(np.abs(pc - np.median(pc))))]   # 圖用最接近中位數的那一種
     return {"ic": float(ic.mean()), "ic_pos": float((ic > 0).mean()),
             "ic_year": {k: float(v) for k, v in ic.groupby(ic.index.str[:4]).mean().items()},
-            "q_ret": qret, "q_win": qwin, "q5_ex": q5ex, "calib": calibration(oos, bins=5), "periods": len(cv), "start": alld[0], "end": alld[-1],
+            "q_ret": qret, "q_win": qwin, "q5_ex": q5ex, "calib": calibration(oos, bins=5), "health": health(oos), "periods": len(cv), "start": alld[0], "end": alld[-1],
             "port_cagr": med("port_cagr"), "port_cagr_lo": float(pc.min()), "port_cagr_hi": float(pc.max()),
             "eq_cagr": med("eq_cagr"), "bench_cagr": med("bench_cagr"),
             "port_mdd": med("port_mdd"), "port_mdd_worst": float(min(x[2]["port_mdd"] for x in runs)),

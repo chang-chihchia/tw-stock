@@ -690,6 +690,8 @@ def main():
     b0050, _ = clean_and_check("0050", cal)
     model_sum = M.summary(oos, pd.Series(b0050["close"].values, index=b0050["date"].values))
     model_sum["n_stocks"] = int(oos["sid"].nunique())
+    model_sum["version"] = {"v": M.MODEL_VERSION, "changes": M.MODEL_CHANGES, "n_feats": len(M.FCOLS),
+                            "last_label": str(fdf.loc[fdf["fwd"].notna(), "date"].max()), "data": str(fdf["date"].max())}
     # 全市場驗證（研究報告 P0-2b 的固定結果；只用價格特徵，跟網站模型不完全相同）
     try:
         with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "research", "reports", "p02b_results.json"), encoding="utf-8") as fh:
