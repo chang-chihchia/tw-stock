@@ -1332,6 +1332,7 @@ function holdCardStats(m){
   ${r('每年比全部平均多賺',spct(S.h20.excess_med,1),spct(S.h60.excess_med,1))}
   ${r('最大回檔（一般情況）',pct(S.h20.mdd_med,0),pct(S.h60.mdd_med,0))}
   ${r('每年交易成本',pct(S.h20.cost_year,1),pct(S.h60.cost_year,1))}</tbody></table>
+  ${H.exec?`<p class="small">上面是「收盤後看到分數、當天收盤買」的算法。<b>實際上最早隔天開盤才買得到</b>，再加上每次買賣約 0.1% 的價差：每 20 天換只剩 ${spct(H.exec.h20,1)}，抱 60 天還有 ${spct(H.exec.h60,1)}。換得越勤，被價差吃掉越多。</p>`:''}
   <p class="small">模型沒看過答案的期間，${S.years} 年裡 ${S.better} 年抱 60 天比較好。全市場（約 900 檔）也一樣：每年多賺 ${spct(F.h20.excess_med,1)} → ${spct(F.h60.excess_med,1)}，${F.years} 年裡 ${F.better} 年比較好。<b>最穩定的好處是交易成本少一半以上、回檔比較小</b>；多賺多少每年差很多，2020 年那種急跌急漲時抱久反而比較差。</p>
   ${H.short_plan?`<p class="small">個股頁的「短線計畫」（單一檔、有停損、最多抱 10 或 20 天）是另一種做法：也測過改成可以抱 40、60 天，${H.short_plan.years} 年裡只有 ${H.short_plan.years_better} 年比較好，${H.short_plan.adopt?'已採用':'沒有通過，所以維持原設定'}。</p>`:''}</div>`;
 }

@@ -719,6 +719,12 @@ def main():
         with open(os.path.join(rd, "p1c_shortplan.json"), encoding="utf-8") as fh:
             sp = json.load(fh)["rule"]
         hp["short_plan"] = {"years_better": sp["years_better"], "years": sp["years"], "adopt": sp["adopt"]}
+        try:
+            with open(os.path.join(rd, "p1e_exec.json"), encoding="utf-8") as fh:
+                ex = json.load(fh)["site"]["strategy"]["open_slip"]
+            hp["exec"] = {"h20": ex["h20"]["excess_med"], "h60": ex["h60"]["excess_med"]}
+        except Exception as e2:
+            print("exec results not loaded", e2)
         model_sum["hold_period"] = hp
     except Exception as ex:
         print("hold-period validation not loaded", ex)
