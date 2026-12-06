@@ -706,6 +706,22 @@ def main():
             model_sum["full_market"]["calib"] = json.load(fh)["calib5_m20_20"]
     except Exception as ex:
         print("full-market validation not loaded", ex)
+    # 持有天數驗證（P1b：分數前 20% 抱 60 天 vs 20 天；P1c：短線計畫加 40/60 天）
+    try:
+        rd = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "research", "reports")
+        with open(os.path.join(rd, "p1b_results.json"), encoding="utf-8") as fh:
+            hb = json.load(fh)
+        pick = lambda x: {k: x[k] for k in ("excess_med", "excess_lo", "excess_hi", "mdd_med", "mdd_worst", "cost_year")}
+        hp = {"site": {"h20": pick(hb["site"]["h20"]), "h60": pick(hb["site"]["h60"]), "better": hb["site"]["cmp"]["better"],
+                       "years": hb["site"]["cmp"]["years"], "adopt": hb["site"]["cmp"]["adopt"]},
+              "full": {"h20": pick(hb["full"]["h20"]), "h60": pick(hb["full"]["h60"]), "better": hb["full"]["cmp"]["better"],
+                       "years": hb["full"]["cmp"]["years"]}}
+        with open(os.path.join(rd, "p1c_shortplan.json"), encoding="utf-8") as fh:
+            sp = json.load(fh)["rule"]
+        hp["short_plan"] = {"years_better": sp["years_better"], "years": sp["years"], "adopt": sp["adopt"]}
+        model_sum["hold_period"] = hp
+    except Exception as ex:
+        print("hold-period validation not loaded", ex)
     try:
         lt = fdf[fdf["date"] == fdf["date"].max()][["mkt_ma200", "mkt_r20"]].dropna()
         errors = M.error_analysis(oos, tuple(lt.iloc[0]) if len(lt) else None)

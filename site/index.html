@@ -1293,6 +1293,17 @@ function errSection(){
   </ol></div></section>
   <h3 style="margin-top:28px">單一 K 線訊號（參考）</h3>`;
 }
+function holdCardStats(m){
+  const H=m.hold_period;if(!H)return'';
+  const S=H.site,F=H.full,r=(lab,a,b)=>`<tr><td>${lab}</td><td class="num">${a}</td><td class="num"><b>${b}</b></td></tr>`;
+  return`<div class="card"><h3>買了要抱多久</h3><p>分數高的股票，<b>買進後抱約 60 個交易日（3 個月）</b>，比每 20 天就依分數換一次好。不要因為分數短期掉下來就急著換。</p>
+  <table><thead><tr><th>買分數前 20%（目前 ${m.n_stocks||'約 120'} 檔）</th><th>每 20 天換</th><th>抱 60 天再換</th></tr></thead><tbody>
+  ${r('每年比全部平均多賺',spct(S.h20.excess_med,1),spct(S.h60.excess_med,1))}
+  ${r('最大回檔（一般情況）',pct(S.h20.mdd_med,0),pct(S.h60.mdd_med,0))}
+  ${r('每年交易成本',pct(S.h20.cost_year,1),pct(S.h60.cost_year,1))}</tbody></table>
+  <p class="small">模型沒看過答案的期間，${S.years} 年裡 ${S.better} 年抱 60 天比較好。全市場（約 900 檔）也一樣：每年多賺 ${spct(F.h20.excess_med,1)} → ${spct(F.h60.excess_med,1)}，${F.years} 年裡 ${F.better} 年比較好。<b>最穩定的好處是交易成本少一半以上、回檔比較小</b>；多賺多少每年差很多，2020 年那種急跌急漲時抱久反而比較差。</p>
+  ${H.short_plan?`<p class="small">個股頁的「短線計畫」（單一檔、有停損、最多抱 10 或 20 天）是另一種做法：也測過改成可以抱 40、60 天，${H.short_plan.years} 年裡只有 ${H.short_plan.years_better} 年比較好，${H.short_plan.adopt?'已採用':'沒有通過，所以維持原設定'}。</p>`:''}</div>`;
+}
 function calibCard(m){
   const c=m.calib;if(!c||!c.bins)return'';
   const ys=Object.values(c.years).map(v=>v.hi_win),ok=ys.filter(v=>v>.5).length;
@@ -1315,6 +1326,7 @@ function modelSection(){
     <div class="card"><h3>分數最高的 20% 贏平均多少</h3>${m.q5_ex?`<p class="big-v num">${spct(m.q5_ex.mean,1)}</p><p class="small">每 20 個交易日（約一個月），分數最高 20% 的股票比同一天全部股票的平均多漲這麼多。95% 信賴區間 ${spct(m.q5_ex.ci[0],1)} ～ ${spct(m.q5_ex.ci[1],1)}，<b>${m.q5_ex.years} 年裡 ${m.q5_ex.years_pos} 年贏平均</b>。股票池是目前的 ${m.n_stocks||'約 120'} 檔。</p>`:''}${m.full_market?`<p class="small"><b>全市場驗證</b>：同一套方法（只用價格類指標）放到 ${esc(m.full_market.start)}–${esc(m.full_market.end)} 當時所有上市櫃、成交量夠的股票（每天約 ${Math.round(m.full_market.stocks_per_day)} 檔，包含後來下市的），分數最高 20% 每 20 個交易日贏平均 <b class="num">${spct(m.full_market.q5_ex,1)}</b>（${spct(m.full_market.q5_ci[0],1)} ～ ${spct(m.full_market.q5_ci[1],1)}），${m.full_market.years} 年裡 ${m.full_market.q5_years_pos} 年成立。<b>分數的排序能力是真的，但幅度不大。</b></p>`:''}</div>
   </div>
   ${calibCard(m)}
+  ${holdCardStats(m)}
   <details class="more"><summary>只買分數前 10 名會怎樣（結果不穩定，僅供參考）</summary>
     <table><thead><tr><th></th><th>年化報酬</th><th>最大回檔</th></tr></thead><tbody><tr><td>分數前 10 名</td><td class="num">${spct(m.port_cagr,0)}</td><td class="num">${pct(m.port_mdd,0)}</td></tr><tr><td>全部平均買</td><td class="num">${spct(m.eq_cagr,0)}</td><td class="num">${pct(m.eq_mdd,0)}</td></tr><tr><td>0050</td><td class="num">${spct(m.bench_cagr,0)}</td><td class="num">${pct(m.bench_mdd,0)}</td></tr></tbody></table>
     <p class="small">目前 ${m.n_stocks||'約 120'} 檔，${esc(m.start)} 到 ${esc(m.end)}，每 20 個交易日換一次股，已扣手續費和稅。${m.port_cagr_lo!=null?`從哪一天開始換股會影響結果：${m.starts} 種起始日從 ${spct(m.port_cagr_lo,0)} 到 ${spct(m.port_cagr_hi,0)}，上面是中位數；最差的起始日最大回檔 ${pct(m.port_mdd_worst,0)}。`:''}</p>
