@@ -122,6 +122,9 @@ def walk_forward(df, first_year=2017, make=None, frac=1.0, seed=0, feats=None, v
     make/frac/seed/feats 給研究比較用（research/compare.py）：換模型、每年訓練資料只抽 frac 比例、換特徵"""
     make = make or _model
     fc = feats or FCOLS
+    # 依（日期, 代號）排序：資料超過 20 萬筆時模型會抽樣決定切分點，抽到哪些列跟排列順序有關；
+    # 先排好，結果就跟資料怎麼建出來無關（P0-3 發現：同資料不同順序 IC 差 ±0.0005）
+    df = df.sort_values(["date", "sid"], kind="mergesort").reset_index(drop=True)
     df = df[~df["excl"]].copy()
     df["year"] = df["date"].str[:4].astype(int)
     df["ex"] = df["fwd"] - df.groupby("date")["fwd"].transform("mean")   # 超額報酬：跟同一天全部股票平均比
