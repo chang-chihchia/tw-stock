@@ -132,7 +132,8 @@ body.v-home #p-home,body.v-hold #p-hold,body.v-stats #p-stats,body.v-data #p-dat
 .modes{display:flex;gap:6px;margin-bottom:10px}
 .modes button{flex:1;border:1px solid var(--line);background:#fff;border-radius:8px;padding:8px;font-weight:500;color:var(--mut);min-height:40px}
 .modes button[aria-pressed=true]{border-color:var(--blue);background:var(--blue2);color:var(--blue)}
-.hform{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr) auto;gap:8px;align-items:end}
+.hform{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1.2fr) auto;gap:8px;align-items:end}
+.hdate{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:8px 0 4px}.hdate input{width:auto}
 .hform.hform3{grid-template-columns:1fr 1fr 1fr}
 @media(max-width:700px){.hform.hform3{grid-template-columns:1fr}.hform{grid-template-columns:1fr 1fr}.hform label:first-child{grid-column:1/-1}.hform .big{grid-column:1/-1}}
 .holds{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:12px}
@@ -1010,6 +1011,16 @@ function sma1(a,n){if(a.length<n)return null;let s=0;for(let i=a.length-n;i<a.le
 function atr14(S){const s=S.series,n=s.c.length;let t=0;for(let i=n-14;i<n;i++)t+=Math.max(s.h[i]-s.l[i],Math.abs(s.h[i]-s.c[i-1]),Math.abs(s.l[i]-s.c[i-1]));return t/14}
 /* 過去 3 年，任何一天之後 days 天內「最高收盤」比當天高 need 以上的比例 */
 function recoverProb(S,need,days){const c=S.series.c,n=c.length;let k=0,m=0;for(let i=0;i+days<n;i++){m++;let mx=-1;for(let j=i+1;j<=i+days;j++)if(c[j]>mx)mx=c[j];if(mx/c[i]-1>=need)k++}return m?k/m:null}
+function todayISO(){const d=new Date();return new Date(d.getTime()-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)}
+function validDate(v){return /^\d{4}-\d{2}-\d{2}$/.test(v||'')&&v>='1990-01-01'&&v<=todayISO()?v:null}
+/* 買了幾天：日曆天（到今天）＋交易日（買進日之後、到資料最後一天的交易日數） */
+function heldTxt(it,S){
+  const cal=Math.round((Date.parse(todayISO())-Date.parse(it.d))/864e5),td=S&&S.series?S.series.d.filter(x=>x>it.d).length:null;
+  return{cal,td,short:`買了 ${cal} 天`,long:`已經買了 <b class="num">${cal}</b> 天${td!=null?`（${td} 個交易日）`:''}`};
+}
+function heldLine(it,S){
+  return`<div class="hdate small"><label>買進日期 <input type="date" data-hdate="${esc(it.sid)}" value="${esc(it.d||'')}" max="${todayISO()}"></label><span>${it.d?heldTxt(it,S).long:'<span class="mut">填了會顯示已經買了幾天</span>'}</span></div>`;
+}
 function holdCard(it,S){
   const o=D.ov[it.sid],px=o.price,q=it.q,cost=it.cost*q,mv=px*q,net=mv-fee(mv)-Math.round(mv*TAX),pl=net-cost-fee(cost),plp=pl/cost;
   const c=S.series.c,ma20=sma1(c,20),ma60=sma1(c,60),ma200=sma1(c,200),atr=atr14(S),sp=S.short,lp=S.long;
@@ -1186,7 +1197,7 @@ async function pageHold(){
   holds.items.forEach(it=>{const o=D.ov[it.sid];if(!o)return;tot+=it.cost*it.q;const v=o.price*it.q;mv+=v;grp[o.group]=(grp[o.group]||0)+v});holdTotalMV=mv;
   const conc=Object.entries(grp).sort((a,b)=>b[1]-a[1]);
   el.innerHTML=`<h2>持股健檢</h2><p class="lead">每檔一個結論，點開看原因。怎麼判斷的寫在「說明」頁。</p><p class="storelabel">${storeLabel()}</p>
-  <details class="card" style="max-width:760px" ${holds.items.length?'':'open'}><summary><b>＋ 新增持股</b></summary><div class="hform" style="margin-top:10px"><label class="f">股票<input id="hsid" list="hlist" placeholder="輸入代號或名稱，例如 2330"><datalist id="hlist">${opts}</datalist></label><label class="f">股數（1 張 = 1000 股）<input id="hq" type="number" min="1" inputmode="numeric" placeholder="1000"></label><label class="f">平均成本（每股）<input id="hc" type="number" step="0.01" placeholder="例如 950"></label><button class="big" id="hadd" style="background:var(--blue);margin:auto 0 0">加入</button></div>
+  <details class="card" style="max-width:760px" ${holds.items.length?'':'open'}><summary><b>＋ 新增持股</b></summary><div class="hform" style="margin-top:10px"><label class="f">股票<input id="hsid" list="hlist" placeholder="輸入代號或名稱，例如 2330"><datalist id="hlist">${opts}</datalist></label><label class="f">股數（1 張 = 1000 股）<input id="hq" type="number" min="1" inputmode="numeric" placeholder="1000"></label><label class="f">平均成本（每股）<input id="hc" type="number" step="0.01" placeholder="例如 950"></label><label class="f">買進日期（可不填）<input id="hd" type="date" max="${todayISO()}"></label><button class="big" id="hadd" style="background:var(--blue);margin:auto 0 0">加入</button></div>
   <p class="small" id="hmsg"></p></details>
   <details class="card" style="max-width:760px" ${holds.cash||holds.horizon||holds.core?'':'open'}><summary><b>我的資金</b>：${holds.cash?money(holds.cash)+' 元':'沒有待投入的資金'}・${({'1y':'1 年內會用到','3y':'1～3 年','long':'3 年以上'})[holds.horizon||'3y']}・核心至少 ${holds.core||50}%　<span class="small mut">點開修改</span></summary><div class="hform hform3" style="margin-top:10px">
     <label class="f">還沒投入的資金（元）<input id="hcash" type="number" min="0" step="10000" inputmode="numeric" value="${holds.cash||0}"></label>
@@ -1206,7 +1217,7 @@ async function pageHold(){
     try{const S=await loadStock(it.sid);
       if(S.thin){cards.push({pri:3,html:`<details class="hrow"><summary><span class="hn"><b>${esc(o.name)}</b> <span class="mut">${it.sid}</span></span><span></span><span class="hv"><span class="hb meh">資料太短</span></span><span></span></summary><div class="hbody"><p class="small">${esc(S.note)}</p><button class="ghost" data-hdel="${it.sid}">移除這檔</button></div></details>`});continue}
       const body=holdCard(it,S),v=holdInfo[it.sid];
-      cards.push({pri:v.pri,html:`<details class="hrow"><summary><span class="hn"><b>${esc(o.name)}</b> <span class="mut">${it.sid}</span><span class="small mut">${esc(v.role.split('（')[0].split('：')[0])}${newsFor(it.sid).length?' ・<span style="color:#b42318">有相關消息</span>':''}</span></span><span class="hp num ${cls(v.pl)}">${v.pl>=0?'+':''}${money(v.pl)}<span class="small">（${spct(v.plp,0)}）</span></span><span class="hv"><span class="hb ${v.cls}">${esc(v.short)}</span></span><span class="hs num">${esc(v.stop)}</span></summary><div class="hbody">${body}</div></details>`});
+      cards.push({pri:v.pri,html:`<details class="hrow"><summary><span class="hn"><b>${esc(o.name)}</b> <span class="mut">${it.sid}</span><span class="small mut">${esc(v.role.split('（')[0].split('：')[0])}${it.d?'・'+heldTxt(it,S).short:''}${newsFor(it.sid).length?' ・<span style="color:#b42318">有相關消息</span>':''}</span></span><span class="hp num ${cls(v.pl)}">${v.pl>=0?'+':''}${money(v.pl)}<span class="small">（${spct(v.plp,0)}）</span></span><span class="hv"><span class="hb ${v.cls}">${esc(v.short)}</span></span><span class="hs num">${esc(v.stop)}</span></summary><div class="hbody">${heldLine(it,S)}${body}</div></details>`});
     }catch(e){cards.push({pri:5,html:`<div class="hrow" style="padding:10px 14px">${esc(it.sid)} 資料載入失敗</div>`})}}
   cards.sort((a,b)=>a.pri-b.pri);
   const V=Object.values(holdInfo),nb=V.filter(v=>v.cls==='bad').length,nm=V.filter(v=>v.cls==='meh').length,ng=V.length-nb-nm;
@@ -1223,10 +1234,15 @@ $('#p-hold').addEventListener('click',e=>{
     if(!hit||D.ov[hit].index){$('#hmsg').textContent='找不到這檔股票。目前只能選自選股裡的股票；要加別的股票，跟 Claude 說一聲就能加進自選股。';return}
     if(D.ov[hit].pending){$('#hmsg').textContent='這檔的歷史資料還在補，等補齊後再加。';return}
     if(q<=0||c<=0){$('#hmsg').textContent='請填股數和平均成本。';return}
-    holds.items=holds.items.filter(x=>x.sid!==hit);holds.items.push({sid:hit,q,cost:c});saveHolds();pageHold();
+    const dv=$('#hd').value,old=holds.items.find(x=>x.sid===hit),d=validDate(dv)||(old&&old.d)||null;
+    if(dv&&!validDate(dv)){$('#hmsg').textContent='買進日期不對：不能是未來的日子。';return}
+    holds.items=holds.items.filter(x=>x.sid!==hit);holds.items.push(d?{sid:hit,q,cost:c,d}:{sid:hit,q,cost:c});saveHolds();pageHold();
   }
 });
 $('#p-hold').addEventListener('change',e=>{const id=e.target.id;
+  if(e.target.dataset.hdate){const it=holds.items.find(x=>x.sid===e.target.dataset.hdate);if(!it)return;const v=e.target.value;
+    if(!v)delete it.d;else if(validDate(v))it.d=v;else{e.target.value=it.d||'';toast('買進日期不能是未來的日子');return}
+    saveHolds();pageHold();return}
   if(id==='hcash')holds.cash=Math.max(0,+e.target.value||0);else if(id==='hhz')holds.horizon=e.target.value;else if(id==='hcore')holds.core=+e.target.value;else return;
   saveHolds();pageHold()});
 
