@@ -158,7 +158,7 @@ def _inst_rows(f, data, code_key):
         # 櫃買新版（約 2018 年後）：欄位名稱只有「買進／賣出／買賣超」，依位置：外資(不含自營) 2-4、外資自營 5-7、外資合計 8-10、
         # 投信 11-13、自營(自行) 14-16、自營(避險) 17-19、自營合計 20-22、三大法人合計 23（已驗證：4+7=10、16+19=22、10+13+22=23）
         return {str(r[ic]).strip(): [_num(r[4]), _num(r[13]), _num(r[22])] for r in data if KEEP.match(str(r[ic]).strip())}
-    fo = _pick(f, ("外", "買賣超"), ("自營商",)) or _pick(f, ("外", "淨買"), ("自營",))
+    fo = next((i for i, x in enumerate(f) if x.startswith(("外陸資買賣超股數", "外資買賣超股數", "外資及陸資淨買股數"))), None)
     tr = _pick(f, ("投信", "買賣超")) or _pick(f, ("投信", "淨買"))
     de = _pick(f, ("自營商", "買賣超"), ("外資自營商", "自行", "避險")) or _pick(f, ("自營", "淨買"), ("自行", "避險"))
     if None in (ic, fo, tr):
@@ -216,8 +216,11 @@ def fetch_tp_pe(d):
     return _pe_rows(f, data, "股票代號"), {}, f
 
 
-def _get_html(url):
-    for k in range(6):
+REV_HOSTS = ("mops.twse.com.tw", "mopsov.twse.com.tw")
+
+
+def _get_html(url, tries=6):
+    for k in range(tries):
         try:
             with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=60) as r:
                 raw = r.read()
@@ -229,8 +232,9 @@ def _get_html(url):
                     pass
             return raw.decode("utf-8", "replace")
         except OSError as e:
+            loc = getattr(e, "headers", None) and e.headers.get("Location")
             wait = 30 * (k + 1)
-            print(f"  retry {k+1} in {wait}s: {e} {url[:90]}", flush=True)
+            print(f"  retry {k+1} in {wait}s: {e} {url[:90]} -> {loc}", flush=True)
             time.sleep(wait)
     raise RuntimeError("give up " + url)
 
@@ -240,7 +244,16 @@ def fetch_rev(y, m):
     rows = {}
     for mk in ("sii", "otc"):
         for k in (0, 1):
-            html = _get_html(f"https://mopsov.twse.com.tw/nas/t21/{mk}/t21sc03_{y - 1911}_{m}_{k}.html")
+            html = None
+            for host in REV_HOSTS:
+                try:
+                    html = _get_html(f"https://{host}/nas/t21/{mk}/t21sc03_{y - 1911}_{m}_{k}.html", tries=2)
+                    if "<td" in html.lower():
+                        break
+                except RuntimeError as e:
+                    print("  host fail", host, e, flush=True)
+            if html is None:
+                raise RuntimeError("all hosts failed")
             if "SECURITY" in html.upper() and "<td" not in html:
                 raise RuntimeError("blocked")
             for tr in re.findall(r"<tr[^>]*>(.*?)</tr>", html, flags=re.S | re.I):
