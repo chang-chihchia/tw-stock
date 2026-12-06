@@ -162,6 +162,12 @@ def main():
     status["pending"] = [s for s in symbols() if s not in status["done"]]
     save("fetch_status.json", status)
     print(f"finmind calls {calls}, done {len(status['done'])}, pending {len(status['pending'])}")
+    # 全市場（hist 分支）：補最近缺的官方行情、法人、本益比、月營收，推回 GitHub
+    try:
+        import market
+        market.update_hist()
+    except Exception as e:
+        print("全市場資料更新失敗（網站改用自選股模型）：", e, file=sys.stderr)
     # 先跑一次分析，讓今天的「判斷紀錄」寫進 raw/log，跟著歷史資料一起存回 data 分支
     try:
         import engine

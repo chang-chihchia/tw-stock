@@ -759,11 +759,36 @@ def main():
         print("recovery stats failed", ex)
         rec = None
     last_day, scores, importance = M.final_scores(fdf)
+    live = prediction_log(last_day, scores, closes, cal)        # 上線紀錄（自選股模型，2026-12-02 起）
+    # ---- 全市場（P0-2c 驗證過）：分數改成在全市場成交量夠的股票裡排名；統計頁換成全市場的回測 ----
+    mres, noscore = None, {}
+    try:
+        import market as MK
+        mres = MK.run(pd.Series(b0050["close"].values, index=b0050["date"].values))
+    except Exception as ex:
+        import traceback
+        traceback.print_exc()
+        print("market failed, keep watchlist model", ex)
+    if mres and mres.get("summary") and mres["day"] == last_day:
+        ms = mres["summary"]
+        ms.update({"n_stocks": mres["n_stocks"], "n_today": mres["n_universe_today"], "universe_kind": "market",
+                   "hold_period": model_sum.get("hold_period"),
+                   "version": {**model_sum["version"], "last_label": mres["last_label"], "data": mres["day"]},
+                   "compare119": {"n": model_sum.get("n_stocks"), "ic": model_sum.get("ic"),
+                                  "q5": (model_sum.get("q5_ex") or {}).get("mean")}})
+        model_sum = ms
+        scores, importance = mres["scores"], mres["importance"]
+        noscore = {r["sid"]: r["noscore"] for r in mres["rows"] if r["noscore"]}
+        os.makedirs(os.path.join(RAW, "log_m"), exist_ok=True)
+        with open(os.path.join(RAW, "log_m", f"{last_day}.json"), "w", encoding="utf-8") as fh:
+            json.dump({r.sid: int(r.score) for r in scores.itertuples()}, fh, separators=(",", ":"))
+        dump(os.path.join(OUT, "market.json"), {"day": mres["day"], "rows": mres["rows"]})
+    elif mres:
+        print("market day", mres.get("day"), "!= watchlist day", last_day, "→ keep watchlist model today")
     score_of = {r.sid: r for r in scores.itertuples()}
     print("backtest short…", len(uni_short))
     bt_short = PL.backtest_short([(d, o, h, l, c, a, {"dir": np.array([mdir.get(s, {}).get(x, 0) for x in d])}, ex)
                                   for d, o, h, l, c, a, comp, ex, s in uni_short])
-    live = prediction_log(last_day, scores, closes, cal)
 
     os.makedirs(os.path.join(OUT, "stocks"), exist_ok=True)
     overview, long_items = [], []
@@ -819,6 +844,8 @@ def main():
         tag = forming[0]["type"] if forming else (recent[-1]["type"] if recent else None)
         tag_bull = forming[0]["bull"] if forming else (recent[-1]["bull"] if recent else None)
         it = base_item(s, p, rep)
+        if s in noscore:
+            it["noscore"] = noscore[s]
         it.update({"tag": tag, "tag_bull": tag_bull, "sdir": sp["dir"], "sscore": sp["score"], "lstat": lp["status"], "mscore": sp.get("mscore"),
                    "sreason": ((f"綜合分數 {sp['mscore']}，排在全部股票的前 {max(1, 100 - sp['mscore'])}%" if sp.get("mscore") is not None else "")
                                + ("。技術面：" if sp.get("mscore") is not None else "")
@@ -871,7 +898,8 @@ def main():
                   for h, v in base_w.items()}
     dump(os.path.join(OUT, "index.json"),
          {"generated": cal[-1], "cost_round": COST_ROUND, "cost_short": PL.COST_SHORT, "horizons": HORIZONS, "min_n": MIN_N,
-          "split": SPLIT_DATE, "universe": len(uni_short), "order": [o["sid"] for o in overview], "groups": groups,
+          "split": SPLIT_DATE, "universe": len(uni_short),
+          "score_n": model_sum.get("n_today") if model_sum.get("universe_kind") == "market" else len(uni_short), "order": [o["sid"] for o in overview], "groups": groups,
           "pending": pending, "official_days": len(official()), "baseline": baseline,
           "model": model_sum, "importance": [{"k": k, "name": M.FEATS[k], "v": v} for k, v in importance], "live": live,
           "stats": stats, "candle_stats": cstats, "stats_w": stats_w, "baseline_w": baseline_w, "hw": HW, "hm": HM, "bt_short": bt_short, "errors": errors, "hold_rules": hold_rules, "portfolio": port, "overnight": ovn, "recovery": rec, "bt_long": bt_long, "overview": overview})

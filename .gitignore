@@ -3,3 +3,5 @@ site/data.json
 site/index.json
 site/stocks/
 __pycache__/
+hist/
+site/market.json

@@ -1,0 +1,318 @@
+"""全市場：每天補官方全市場資料（hist 分支）、建 29 項特徵、全市場 walk-forward、最終模型替全部股票打分數。
+
+研究依據：P0-2b（全市場股票池、官方含息標籤）、P0-2c（29 項特徵在全市場 IC 0.127，10/10 年優於只用價格）。
+股票池規則（跟驗證相同）：普通股；前 20 個交易日平均成交金額 ≥ 1,000 萬（只用到前一天）；至少 120 個交易日的歷史。
+
+  update_hist()  在 fetch.py 裡呼叫：把最近缺的日子補進 hist 分支（官方每天各市場 3 張表＋月營收），推回 GitHub
+  run()          在 engine 裡呼叫：回傳全市場分數、walk-forward 樣本外預測、統計；同一次執行（同一台機器）會快取
+"""
+import datetime
+import gzip
+import json
+import os
+import pickle
+import subprocess
+import sys
+import time
+import urllib.request
+from multiprocessing import Pool
+
+import numpy as np
+import pandas as pd
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(HERE)
+sys.path.insert(0, HERE)
+import model as M  # noqa: E402
+
+H = M.H
+LOOK = 120
+LIQ = 1e7
+MIN_DAYS = 120
+HIST = os.environ.get("TW_HIST", os.path.join(ROOT, "hist"))
+CACHE = "/tmp/tw_market_{}.pkl"
+COVER = {"tw": "2014-01-02", "tp": "2014-12-01"}   # 法人資料從哪天開始有（櫃買 API 沒有更早的）
+G = {}
+
+
+def log(*a):
+    print("[market]", *a, flush=True)
+
+
+# ---------------------------------------------------------------- hist 分支
+def _git(*args, cwd=ROOT, check=True):
+    return subprocess.run(["git", *args], cwd=cwd, check=check, capture_output=True, text=True)
+
+
+def ensure_hist():
+    """hist 分支放在 ROOT/hist（git worktree），之後可以直接在裡面 commit、push"""
+    if os.path.isdir(os.path.join(HIST, "tw")):
+        return True
+    try:
+        _git("fetch", "--depth=1", "origin", "hist")
+        _git("worktree", "add", "-f", "--detach", HIST, "FETCH_HEAD")
+        return os.path.isdir(os.path.join(HIST, "tw"))
+    except subprocess.CalledProcessError as e:
+        log("hist checkout failed", e.stderr[-300:])
+        return False
+
+
+def _rev_live():
+    """證交所／櫃買中心 OpenAPI 每月營業收入彙總表（只有最新公布的月份；單位千元 → 元，跟 FinMind 一致）"""
+    out = {}
+    for url in ("https://openapi.twse.com.tw/v1/opendata/t187ap05_L", "https://www.tpex.org.tw/openapi/v1/mopsfin_t187ap05_O"):
+        try:
+            with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"}), timeout=60) as r:
+                rows = json.loads(r.read().decode("utf-8"))
+        except Exception as e:
+            log("revenue api failed", url, e)
+            continue
+        for x in rows:
+            ym = str(x.get("資料年月", ""))
+            try:
+                y, m, v = int(ym[:-2]) + 1911, int(ym[-2:]), float(x["營業收入-當月營收"]) * 1000
+            except (ValueError, KeyError):
+                continue
+            out[str(x.get("公司代號", "")).strip()] = [y, m, v]
+    return out
+
+
+def update_hist(days_back=40):
+    """補最近缺的日子（行情、法人、本益比；只抓還沒有的），月營收加最新公布的月份，然後推回 hist 分支"""
+    if not ensure_hist():
+        return False
+    import history as HI
+    HI.HIST = HIST
+    start = datetime.date.today() - datetime.timedelta(days=days_back)
+    t0 = time.time()
+    for ds in ("tw", "tp", "tw_inst", "tp_inst", "tw_pe", "tp_pe"):
+        try:
+            HI.run(ds, start, 15)
+        except Exception as e:
+            log("update failed", ds, e)
+    # 月營收：live 檔存 {代號: [[年, 月, 營收], ...]}，讀的時候跟 rev0～rev2（2014 起的回補）合併
+    try:
+        live = _rev_live()
+        obj = HI.load("rev_live", "all")
+        data = obj.setdefault("rev", {})
+        n = 0
+        for sid, row in live.items():
+            if row not in data.get(sid, []):
+                data.setdefault(sid, []).append(row)
+                n += 1
+        HI.save("rev_live", "all", obj)
+        log("revenue live rows", len(live), "new", n)
+    except Exception as e:
+        log("revenue live failed", e)
+    try:
+        _git("add", "-A", cwd=HIST)
+        if _git("diff", "--cached", "--quiet", cwd=HIST, check=False).returncode:
+            _git("-c", "user.name=github-actions[bot]", "-c", "user.email=41898282+github-actions[bot]@users.noreply.github.com",
+                 "commit", "-q", "-m", f"hist {datetime.date.today()}", cwd=HIST)
+            _git("push", "-q", "origin", "HEAD:refs/heads/hist", cwd=HIST)
+            log("hist pushed")
+    except subprocess.CalledProcessError as e:
+        log("hist push failed", e.stderr[-300:])
+    log(f"update_hist {time.time()-t0:.0f}s")
+    return True
+
+
+# ---------------------------------------------------------------- 讀資料
+def _days(name):
+    import glob
+    for f in sorted(glob.glob(os.path.join(HIST, name, "*.json.gz"))):
+        with gzip.open(f, "rt", encoding="utf-8") as fh:
+            yield from json.load(fh)["days"].items()
+
+
+def load_all():
+    import officialdata as O
+    df, names, ev = O.load_hist(HIST)
+    df = O.official_returns(df, ev)
+    df = df[df["sid"].str.match(r"^[1-9]\d{3}$")][["sid", "date", "o", "h", "l", "c", "vol", "val", "R", "mkt", "ref_unknown"]]   # 普通股
+    # 法人、本益比：每檔存成（日期陣列, float32 陣列），比 dict 省很多記憶體（多個子程序共用時也不會被複製）
+    def compact(name, order):
+        tmp = {}
+        for mk in ("tw", "tp"):
+            for d, rows in _days(f"{mk}_{name}"):
+                for s, v in rows.items():
+                    tmp.setdefault(s, []).append((d, [np.nan if v[i] is None else v[i] for i in order]))
+        out = {}
+        for s, lst in tmp.items():
+            lst.sort()
+            out[s] = (np.array([x[0] for x in lst]), np.array([x[1] for x in lst], dtype="float32"))
+        return out
+    inst = compact("inst", (0, 1, 2))
+    per = compact("pe", (0, 2, 1))                                       # 存的是 [本益比, 殖利率, 淨值比] → [本益比, 淨值比, 殖利率]
+    rev = {}
+    for k in ("rev0", "rev1", "rev2", "rev_live"):
+        p = os.path.join(HIST, k, "all.json.gz")
+        if os.path.exists(p):
+            with gzip.open(p, "rt", encoding="utf-8") as fh:
+                for s, v in json.load(fh).get("rev", {}).items():
+                    for y, m, r in v:
+                        rev.setdefault(s, {})[(int(y), int(m))] = r
+    rev = {s: [{"revenue_year": y, "revenue_month": m, "revenue": v[(y, m)]} for y, m in sorted(v)] for s, v in rev.items()}
+    last_inst = max(d for d, _ in _days("tw_inst"))
+    return df, names, inst, per, rev, last_inst
+
+
+# ---------------------------------------------------------------- 每檔特徵（跟網站、P0-2c 同一套）
+def _one(sid):
+    import engine as E
+    import plan as PL
+    g = G["by"][sid]
+    cal, pos, mk, unk = G["cal"], G["pos"], G["mk"], G["unk"].get(sid, [])
+    listed_last = g["date"].max()
+    val = g["val"].fillna(0).values
+    liq_by_date = dict(zip(g["date"], pd.Series(val).rolling(20, min_periods=20).mean().shift(1).values))
+    t = g[g["c"].notna()]
+    if len(t) < 60:
+        return None
+    tr = np.cumprod(1 + t["R"].fillna(0).values)                       # 含息報酬指數
+    adj = tr / t["c"].values
+    p = pd.DataFrame({"date": t["date"].values, "open": t["o"].values * adj, "high": t["h"].values * adj,
+                      "low": t["l"].values * adj, "close": tr, "volume": t["vol"].fillna(0).values})
+    p["open"] = p["open"].fillna(p["close"])
+    p["high"] = p[["high", "close", "open"]].max(axis=1)
+    p["low"] = p[["low", "close", "open"]].min(axis=1)
+    p = p[p["volume"] > 0].reset_index(drop=True)
+    if len(p) < 60:
+        return None
+    p["exclude"] = False
+    p = E.indicators(p)
+    piv = E.zigzag(p)
+    events = []
+    for fn in (lambda: E.find_double(p, piv, True), lambda: E.find_double(p, piv, False),
+               lambda: E.find_hs(p, piv, True), lambda: E.find_hs(p, piv, False)):
+        events += fn()[0]
+    events += E.find_divergence(p, piv) + E.find_kd(p)
+    events = [e for e in events if e["i"] >= 60]
+    sig = PL.short_components(p, events)["sig"]
+    def as_dict(x):
+        return {} if x is None else {d: [float(a) for a in v] for d, v in zip(x[0], x[1].tolist())}
+    ins = as_dict(G["inst"].get(sid))
+    dates = p["date"].values
+    lo_d = next((d for d in dates if d >= COVER[G["first_mkt"].get(sid, "tw")]), None)
+    if lo_d is not None:
+        ins.setdefault(lo_d, [0, 0, 0])
+        hi = [d for d in dates if d <= G["last_inst"]]
+        if hi:
+            ins.setdefault(hi[-1], [0, 0, 0])
+    f = M.features(p, mk, as_dict(G["per"].get(sid)), ins, G["rev"].get(sid, []), sig)
+    f["sid"] = sid
+    # 標籤：市場日曆第 20 個交易日的含息報酬（下市：最後一次成交出場，之後當現金）
+    trs = pd.Series(p["close"].values, index=p["date"].values)
+    tr_all = trs.reindex(cal[pos[p["date"].iloc[0]]:]).ffill()
+    di = np.array([pos[d] for d in f["date"]])
+    ei = di + H
+    valid = ei < len(cal)
+    end = np.where(valid, np.array(cal)[np.minimum(ei, len(cal) - 1)], None)
+    f["fwd"] = [tr_all.get(e) / trs.iloc[k] - 1 if valid[k] else np.nan for k, e in enumerate(end)]
+    f["lend"] = end
+    f["kind"] = ["delisted" if v and e > listed_last else "" for v, e in zip(valid, end)]
+    ex = np.zeros(len(f), dtype=bool)
+    for u in unk:                                                      # 官方沒給參考價的日子：標籤或特徵回看區間碰到就排除
+        ui = pos[u]
+        ex |= (di - LOOK < ui) & (ui <= np.where(valid, ei, len(cal) - 1))
+    f["excl"] = ex
+    f["liq"] = [liq_by_date.get(d, np.nan) for d in f["date"]]
+    f["ndays"] = np.arange(len(f)) + 1
+    f["close"] = t.set_index("date")["c"].reindex(f["date"]).values     # 實際收盤（顯示用）
+    f["listed_last"] = listed_last
+    f[M.FCOLS] = f[M.FCOLS].astype("float32")
+    return f[["date", "sid", "fwd", "lend", "excl", "kind", "liq", "ndays", "close", "listed_last"] + M.FCOLS]
+
+
+def build(procs=None):
+    import engine as E
+    t0 = time.time()
+    dev = os.environ.get("TW_MARKET_DEVCACHE")                         # 開發用：把讀好的資料存起來，重跑比較快
+    if dev and os.path.exists(dev):
+        with open(dev, "rb") as fh:
+            df, names, inst, per, rev, last_inst = pickle.load(fh)
+    else:
+        df, names, inst, per, rev, last_inst = load_all()
+        if dev:
+            with open(dev, "wb") as fh:
+                pickle.dump((df, names, inst, per, rev, last_inst), fh, protocol=4)
+    log(f"loaded {len(df)} rows {df['sid'].nunique()} stocks in {time.time()-t0:.0f}s")
+    cal = sorted(df["date"].unique())
+    mkp = pd.DataFrame(E.load("price_TAIEX.json"))
+    G.update(by={s: g for s, g in df[["sid", "date", "o", "h", "l", "c", "vol", "val", "R", "mkt"]].groupby("sid")},
+             cal=cal, pos={d: i for i, d in enumerate(cal)}, mk=pd.DataFrame({"date": mkp["date"], "mc": mkp["close"]}),
+             unk=df[df["ref_unknown"]].groupby("sid")["date"].apply(list).to_dict(),
+             inst=inst, per=per, rev=rev, last_inst=last_inst,
+             first_mkt=df.sort_values("date").groupby("sid")["mkt"].first().to_dict())
+    sids = sorted(G["by"])
+    if os.environ.get("TW_MARKET_LIMIT"):                                # 測試用：只算前 N 檔
+        sids = sids[:int(os.environ["TW_MARKET_LIMIT"])]
+    del df
+    with Pool(procs or int(os.environ.get("TW_MARKET_PROCS", 2))) as pool:
+        parts = [f for f in pool.imap_unordered(_one, sids, chunksize=16) if f is not None]
+    mkt_of = {s: g["mkt"].iloc[-1] for s, g in G["by"].items()}
+    G.clear()
+    fdf = pd.concat(parts, ignore_index=True)
+    del parts
+    fdf[M.FCOLS] = fdf[M.FCOLS].astype("float32")
+    log(f"features {len(fdf)} rows in {time.time()-t0:.0f}s")
+    return fdf, names, mkt_of, cal
+
+
+def universe(fdf):
+    return fdf[(fdf["liq"] >= LIQ) & fdf["r120"].notna()]
+
+
+def run(bench_close=None):
+    """回傳 dict：day、scores（DataFrame，跟 model.final_scores 同格式）、importance、oos、summary、universe 統計、rows（全市場每檔最新資料）"""
+    if not os.path.isdir(os.path.join(HIST, "tw")) and not ensure_hist():
+        return None
+    import glob
+    stamp = max(os.path.basename(f)[:7] for f in glob.glob(os.path.join(HIST, "tw", "*.json.gz")))
+    st = json.load(open(os.path.join(HIST, "tw", "_status.json"))) if os.path.exists(os.path.join(HIST, "tw", "_status.json")) else {}
+    key = CACHE.format(st.get("last", stamp))
+    if os.path.exists(key):
+        log("use cache", key)
+        with open(key, "rb") as fh:
+            return pickle.load(fh)
+    t0 = time.time()
+    fdf, names, mkt_of, cal = build()
+    keep = ["date", "sid", "fwd", "lend", "excl", "kind"] + M.FCOLS
+    u = universe(fdf)[keep].sort_values(["date", "sid"]).reset_index(drop=True)
+    last = fdf.sort_values("date").groupby("sid").tail(1)
+    del fdf
+    import gc
+    gc.collect()
+    oos = M.walk_forward(u[keep], feats=M.FCOLS)
+    log(f"walk-forward {time.time()-t0:.0f}s")
+    day, scores, importance = M.final_scores(u[keep])
+    log(f"final scores {len(scores)} on {day}")
+    summ = M.summary(oos[["date", "sid", "pred", "fwd"]], bench_close) if bench_close is not None else None
+    sc = scores.set_index("sid")["score"]
+    rows = []
+    for r in last.itertuples():
+        reason = None
+        if r.date != day:
+            reason = "已下市或停止交易" if r.listed_last < cal[-1] else "今天沒有成交"
+        elif not (r.liq >= LIQ):
+            reason = "成交量太少（前 20 日平均每天不到 1,000 萬元）"
+        elif np.isnan(r.r120):
+            reason = f"上市只有 {int(r.ndays)} 個交易日，不到 {MIN_DAYS} 天"
+        elif r.sid not in sc.index:
+            reason = "近期有減資、面額變更等特殊事件，暫停評分"
+        rows.append({"sid": r.sid, "name": names.get(r.sid, r.sid), "mkt": mkt_of.get(r.sid), "date": r.date,
+                     "close": None if pd.isna(r.close) else float(r.close), "score": None if r.sid not in sc.index else int(sc[r.sid]),
+                     "noscore": reason if r.sid not in sc.index else None, "liq": None if pd.isna(r.liq) else float(r.liq),
+                     "r20": None if pd.isna(r.r20) else float(r.r20), "rs20": None if pd.isna(r.rs20) else float(r.rs20),
+                     "rs60": None if pd.isna(r.rs60) else float(r.rs60), "d_ma200": None if pd.isna(r.d_ma200) else float(r.d_ma200)})
+    res = {"day": day, "scores": scores, "importance": importance, "oos": oos[["date", "sid", "pred", "fwd"]],
+           "summary": summ, "rows": rows, "n_universe_today": int(len(scores)), "n_stocks": int(u["sid"].nunique()),
+           "n_listed_today": int((last["date"] == day).sum()), "last_label": str(u.loc[u["fwd"].notna(), "date"].max()),
+           "seconds": round(time.time() - t0)}
+    try:
+        with open(key, "wb") as fh:
+            pickle.dump(res, fh)
+    except OSError:
+        pass
+    log(f"run done {res['seconds']}s")
+    return res
