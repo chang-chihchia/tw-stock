@@ -420,6 +420,11 @@ function renderWatch(){
   const q=$('#q').value.trim();
   const hit=s=>!q||s.includes(q)||D.ov[s].name.includes(q);
   let n=0,html='';
+  if((prefs.follow||[]).length&&!ML)loadMarketList().then(()=>{if(ML)renderWatch()});
+  const fl=follows().filter(s=>{const r=mlRow(s);return!q||s.includes(q)||(r&&(r[1].includes(q)||(r[4]||'').includes(q)))});
+  if(fl.length){n+=fl.length;html+=`<li class="gh">我追蹤的 <span>${fl.length}</span></li>`+fl.map(s=>{const r=mlRow(s);
+    return r?`<li><button data-lite="${s}" aria-current="false"><span><span class="nm">${esc(r[1])}</span> <span class="cd">${s}</span></span><span class="pr num ${cls(r[6])}">${nf(r[5])}</span><span></span><span class="ch num ${cls(r[6])}">${spct(r[6],2)}</span><span class="tag ${r[3]!=null&&r[3]>=80?'b':'f'}">${r[3]!=null?'分數 '+r[3]:'沒有分數'}</span></button></li>`
+      :`<li><button data-lite="${s}"><span><span class="nm">${s}</span></span><span class="small">${ML?'沒有資料':'載入中'}</span></button></li>`}).join('')}
   D.groups.forEach(g=>{const ids=g.sids.filter(hit);if(!ids.length)return;n+=ids.length;
     html+=`<li class="gh">${esc(g.name)} <span>${ids.length}</span></li>`+ids.map(s=>{const o=D.ov[s];
       if(o.pending)return`<li><button data-sid="${s}" aria-current="${s===(pendingSid||st.sid)}" class="pend"><span><span class="nm">${esc(o.name)}</span> <span class="cd">${s}</span></span><span class="small">補齊中</span></button></li>`;
@@ -669,7 +674,7 @@ function normSim(s){
 }
 function applyData(d){
   d=d||{};store=normSim(d.sim);holds=d.hold&&d.hold.items?{...d.hold,items:d.hold.items,cash:d.hold.cash||0}:{items:[],cash:0};
-  const p=d.plan||{};prefs={...defPrefs(),...p,mode:{...(p.mode||{})}};dataT=d.t||0;
+  const p=d.plan||{};prefs={...defPrefs(),...p,mode:{...(p.mode||{})},follow:[...(p.follow||[])]};dataT=d.t||0;
 }
 function snapshot(){return{v:1,t:dataT,sim:store,hold:holds,plan:prefs}}
 const LS={get(k){try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
@@ -704,7 +709,7 @@ async function pushCloud(){
   renderAcct();
 }
 function rerenderAll(){
-  if(st.view==='home')pageHome();if(st.view==='hold')pageHold();
+  renderWatch();if(st.view==='home')pageHome();if(st.view==='hold')pageHold();
   if((st.view==='chart'||innerWidth>820)&&st.sid&&D.stocks[st.sid])renderPane();
 }
 async function initAuth(){
@@ -753,6 +758,7 @@ function mergeIn(d){
   const g=normSim(d.sim),key=x=>[x.sid,x.side,x.q,x.px??x.limit,x.d1??x.date,x.d2||''].join('|');
   for(const k of['orders','positions','history']){const have=new Set(store[k].map(key));g[k].forEach(x=>{if(!have.has(key(x)))store[k].push(x)})}
   ((d.hold&&d.hold.items)||[]).forEach(it=>{if(!holds.items.some(x=>x.sid===it.sid))holds.items.push(it)});
+  ((d.plan&&d.plan.follow)||[]).forEach(s=>{if(!prefs.follow.includes(s))prefs.follow.push(s)});
   saveData();rerenderAll();
 }
 async function signIn(){
@@ -877,7 +883,7 @@ function newsCard(){
 function briefHTML(){return`<div class="sumgrid" style="margin-bottom:12px">${ovCard()}${newsCard()}</div>`}
 
 /* ---------- 交易計畫 ---------- */
-const defPrefs=()=>({cap:1000000,risk:2,inv:0,mode:{}});
+const defPrefs=()=>({cap:1000000,risk:2,inv:0,mode:{},follow:[]});
 let prefs=defPrefs(),homeMode='default';
 function savePrefs(){saveData()}
 const modeFor=sid=>prefs.mode[sid]||D.ov[sid].mode;
@@ -1007,6 +1013,14 @@ function calcPlan(){
 }
 
 /* ---------- 頁面：總覽 ---------- */
+function followHome(){
+  const f=follows();if(!f.length)return'';
+  if(!ML){loadMarketList().then(()=>{if(st.view==='home')pageHome()});return`<h3 style="margin:22px 0 6px">我追蹤的 <span class="small">${f.length} 檔</span></h3><p class="small">載入中…</p>`}
+  return`<h3 style="margin:22px 0 6px">我追蹤的 <span class="small">${f.length} 檔・只有你看得到・簡易頁</span></h3><ul class="ov">${f.map(s=>{const r=mlRow(s);
+    if(!r)return`<li><button data-go="${s}"><span><b>${s}</b></span><span></span><span class="vd n">沒有資料</span><span class="why">可能已經下市或停止交易，點進去可以取消追蹤</span></button></li>`;
+    const sc=r[3],v=sc==null?['沒有分數','n']:sc>=80?['可列入候選','l']:sc<=20?['相對弱','s']:['先不要買','n'];
+    return`<li><button data-go="${s}"><span><b>${esc(r[1])}</b> <span class="mut">${s}</span> <span class="small">${esc(r[2])}${r[4]?'・'+esc(r[4]):''}</span>${sc!=null?`<span class="ms">分數 ${sc}</span>`:''}</span><span class="px2"><span class="num ${cls(r[6])}">${nf(r[5])}</span><br><span class="num small ${cls(r[6])}">${spct(r[6],2)}</span></span><span><span class="vd ${v[1]}">${v[0]}</span></span><span class="why">${sc==null?'今天沒有綜合分數（成交量太少、上市太短或特殊事件）':sc>=80?'排在全市場前 20%：分散買幾檔、抱約 3 個月':'要到 80 分以上才建議買'}</span></button></li>`}).join('')}</ul>`;
+}
 function pageHome(){
   const ovs=D.order.map(s=>D.ov[s]);
   const row=o=>{if(o.pending)return`<li><button data-go="${o.sid}" style="opacity:.55"><span><b>${esc(o.name)}</b> <span class="mut">${o.sid}</span></span><span></span><span class="vd n">補齊中</span><span class="why">新加入的股票，歷史資料正在下載，通常幾個小時內補齊</span></button></li>`;
@@ -1025,6 +1039,7 @@ function pageHome(){
     <div class="card"><h3>長期</h3><p>${vd('long',1)} <b class="num">${cnt('long',1)}</b>　${vd('long',0)} <b class="num">${cnt('long',0)}</b>　${vd('long',-1)} <b class="num">${cnt('long',-1)}</b></p></div>
     <div class="card"><h3>這些判斷可信嗎</h3><p class="small">「依分數」的判斷用<b>綜合分數</b>。逐年回測（每年只用以前的資料）：分數最高的 20% 股票之後 20 天平均漲 <b class="num">${spct(D.model.q_ret[4],1)}</b>，最低的 20% 是 <span class="num">${spct(D.model.q_ret[0],1)}</span>，10 年裡 ${Object.values(D.model.ic_year).filter(x=>x>0).length} 年有效。小幅但穩定，不是保證。放空平均是虧的。詳細在「統計」頁。</p></div>
   </div>
+  ${followHome()}
   ${D.groups.map(g=>`<h3 style="margin:22px 0 6px">${esc(g.name)} <span class="small">${g.sids.length} 檔</span></h3><ul class="ov">${g.sids.map(s=>row(D.ov[s])).join('')}</ul>`).join('')}
   ${D.pending.length?`<p class="small" style="margin-top:12px">${D.pending.length} 檔新股票的歷史資料還在補，補齊後會自動出現判斷。</p>`:''}
   <div class="notice">這是照固定規則算出來的結果，不是投資建議，買賣由你決定。</div>`;
@@ -1049,9 +1064,16 @@ function loadCal(){if(MCAL)return Promise.resolve(MCAL);
   if(!MCALp)MCALp=fetch('m/cal.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{MCAL=j;return j}).catch(()=>{MCALp=null;return null});return MCALp}
 function marketHits(q){
   if(!ML)return[];const Q=q.toUpperCase(),own=s=>D.ov[s]&&!D.ov[s].lite;
-  const a=ML.rows.filter(r=>!own(r[0])&&(r[0].startsWith(Q)||r[1].includes(q)||(r[4]&&r[4].includes(q))));
+  const a=ML.rows.filter(r=>!own(r[0])&&!prefs.follow.includes(r[0])&&(r[0].startsWith(Q)||r[1].includes(q)||(r[4]&&r[4].includes(q))));
   a.sort((x,y)=>(y[0]===Q)-(x[0]===Q)||(y[3]??-1)-(x[3]??-1));return a.slice(0,30);
 }
+/* 個人追蹤：存在自己的資料（登入就跟持股一樣同步），只看簡易頁 */
+let MLI=null;
+function mlRow(s){if(!ML)return null;if(!MLI||MLI.src!==ML){MLI={src:ML,m:{}};ML.rows.forEach(r=>MLI.m[r[0]]=r)}return MLI.m[s]||null}
+function follows(){return(prefs.follow||[]).filter(s=>!(D.ov[s]&&!D.ov[s].lite))}
+function toggleFollow(sid){const f=prefs.follow||(prefs.follow=[]),i=f.indexOf(sid);if(i>=0)f.splice(i,1);else f.push(sid);saveData();renderWatch();
+  toast(i>=0?'已取消追蹤。':'已加到「我追蹤的」：總覽和左邊清單都看得到。')}
+function followBtn(sid){return prefs.follow.includes(sid)?`<button class="ghost" data-follow="${esc(sid)}">★ 已追蹤・取消</button>`:`<button class="ghost" data-follow="${esc(sid)}" style="border-color:var(--blue);color:var(--blue)">☆ 追蹤這檔</button>`}
 function loadLite(sid){
   if(!LITE[sid])LITE[sid]=Promise.all([fetch('m/'+sid+'.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw 0;return r.json()}),loadCal()]).then(x=>x[0]).catch(e=>{delete LITE[sid];throw e});
   return LITE[sid];
@@ -1114,11 +1136,11 @@ function litePage(L){
     <p class="lead"><span class="num ${cls(L.chg)}" style="font-size:20px;font-weight:700">${nf(L.px)}</span> <span class="num ${cls(L.chg)}">${spct(L.chg,2)}</span>　${esc(L.mkt)}${L.ind?'・'+esc(L.ind):''}・${esc(L.day)} 收盤</p>
     <p class="small mut">簡易頁：這檔不在自選股，只有分數、走勢和基本數字。</p>
     <div style="max-width:760px">${v}
-    <p>${held?`<a href="#" data-lhold="${esc(L.sid)}">這檔已經在持股健檢裡，去看</a>`:`<button class="ghost" data-lhold="${esc(L.sid)}">我有這檔：加到持股健檢</button>`}</p>
+    <p style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">${followBtn(L.sid)}${held?`<a href="#" data-lhold="${esc(L.sid)}">這檔已經在持股健檢裡，去看</a>`:`<button class="ghost" data-lhold="${esc(L.sid)}">我有這檔：加到持股健檢</button>`}</p>
     <div class="card"><h3>近一年走勢</h3>${liteChart(L)}<ul class="small" style="padding-left:18px;margin:6px 0">${tl}</ul></div>
     <div class="card"><h3>基本數字</h3>${kv}</div>
     ${why?`<details class="card more"><summary><b>分數為什麼是 ${sc}</b></summary>${why}</details>`:''}
-    <details class="card more"><summary><b>簡易頁沒有的東西</b></summary><p class="small">沒有 K 線型態統計、估值河流圖、短線計畫和模擬交易：這些要替每一檔另外算很多東西，目前只有自選股有。想看完整分析，跟 Claude 說一聲就能把這檔加進自選股。</p></details>
+    <details class="card more"><summary><b>簡易頁沒有的東西</b></summary><p class="small">沒有 K 線型態統計、估值河流圖、短線計畫和模擬交易：這些要替每一檔另外算很多東西，目前只有自選股有。按「追蹤」可以把這檔放進你自己的清單（只有你看得到）；想要完整分析，跟 Claude 說一聲加進自選股（大家都看得到）。</p></details>
     <div class="notice">照固定規則和歷史統計算出來的，不是投資建議，買賣由你決定。</div></div>`;
 }
 async function openLite(sid){
@@ -1126,10 +1148,11 @@ async function openLite(sid){
   try{history.pushState({v:'lite'},'')}catch(e){}
   setView('lite');scrollTo(0,0);
   const el=$('#p-lite');el.innerHTML='<p class="small" style="padding:16px">載入中…</p>';
-  let L;try{L=await loadLite(sid)}catch(e){el.innerHTML=`<div class="card"><p>${esc(sid)} 沒有資料：可能已經下市、停止交易，或不是上市櫃普通股。</p></div>`;return}
+  let L;try{L=await loadLite(sid)}catch(e){el.innerHTML=`<div class="card"><p>${esc(sid)} 沒有資料：可能已經下市、停止交易，或不是上市櫃普通股。</p>${prefs.follow.includes(sid)?followBtn(sid):''}</div>`;return}
   if(st.view==='lite')el.innerHTML=litePage(L);
 }
-$('#p-lite').addEventListener('click',async e=>{const b=e.target.closest('[data-lhold]');if(!b)return;e.preventDefault();
+$('#p-lite').addEventListener('click',async e=>{const f=e.target.closest('[data-follow]');if(f){toggleFollow(f.dataset.follow);const L=LITE[f.dataset.follow];if(L)L.then(x=>{if(st.view==='lite')$('#p-lite').innerHTML=litePage(x)}).catch(()=>{$('#p-lite .card').innerHTML='<p>已取消追蹤。</p>'});return}
+  const b=e.target.closest('[data-lhold]');if(!b)return;e.preventDefault();
   const sid=b.dataset.lhold;let nm='';try{nm=(await loadLite(sid)).name}catch(x){}
   holdPrefill=holds.items.some(x=>x.sid===sid)?null:(sid+' '+nm).trim();setView('hold')});
 
@@ -1562,7 +1585,7 @@ function pageData(){
 function pageHelp(){
   $('#p-help').innerHTML=`<h2>怎麼讀這個工具</h2><p class="lead">這是第一版。它不會告訴你明天漲跌，而是把每檔股票跟其他股票比，排出「之後 20 天比較可能贏過大家」的順序，並告訴你這種排法過去實際有多準。</p>
   <section><h3>綜合分數（最主要的依據）</h3><ul><li>每天收盤後，把 ${D.model&&D.model.universe_kind==='market'?`全市場成交量夠的 ${D.score_n} 檔`:`${D.universe} 檔`}股票的 ${D.model&&D.model.version?D.model.version.n_feats:29} 項資料（動能、均線距離、波動、成交量、外資投信買賣超、月營收成長、本益比、淨值比、殖利率、大盤離年線多遠、型態和 KD 訊號）丟進一個機器學習模型（梯度提升樹），預測每檔之後 20 個交易日的漲幅在全部股票裡排第幾，再換成 0–100 的分數。（原本是預測多漲幾 %，2026-12 錯誤分析後改成預測排名，比較不會被少數暴漲股帶著走。）</li><li>80 分以上 = 相對強、20 分以下 = 相對弱、中間 = 普通。<b>分數是排名，不是機率</b>：每天一定有約 20% 的股票在 80 分以上。大盤全跌時，80 分的股票也可能跌，只是通常跌得比較少；20 分以下也不代表會跌，2017 年後它們之後 20 天平均還是漲的，只是漲得比別人少。</li><li>月營收在次月 11 日才算「已知」，所有資料都只用當天收盤前拿得到的，避免偷看答案。</li><li>回測方式：每一年只用那一年以前的資料訓練，去預測那一年（2017 起逐年往前滾），訓練資料的答案（之後 20 個交易日的報酬）必須在測試期開始前就結束，再多空 5 個交易日，避免偷看到測試期。</li><li>上線後每天把所有分數存起來，20 個交易日後自動對答案，結果放在「統計」頁最上面。</li></ul></section>
-  <section><h3>自選股以外的股票（簡易頁）</h3><ul><li>上面的搜尋框可以找任何上市櫃普通股（代號、名稱或產業，例如「半導體」）。自選股以外的會列在「全市場」底下，按分數排。</li><li>點進去是簡易頁：綜合分數和排名、近一年走勢和均線、本益比、殖利率、月營收、法人買賣超。分數跟自選股是同一個模型、同一個排名。</li><li>簡易頁沒有 K 線型態、估值、短線計畫；想看完整分析，跟 Claude 說一聲加進自選股。</li><li>持股健檢可以加任何上市櫃普通股，用同一套規則（年線＋分數）判斷。自選股以外的 ETF 目前沒有資料。</li></ul></section>
+  <section><h3>自選股以外的股票（簡易頁）</h3><ul><li>上面的搜尋框可以找任何上市櫃普通股（代號、名稱或產業，例如「半導體」）。自選股以外的會列在「全市場」底下，按分數排。</li><li>點進去是簡易頁：綜合分數和排名、近一年走勢和均線、本益比、殖利率、月營收、法人買賣超。分數跟自選股是同一個模型、同一個排名。</li><li>簡易頁沒有 K 線型態、估值、短線計畫；想看完整分析，跟 Claude 說一聲加進自選股。</li><li>在簡易頁按「☆ 追蹤」，這檔會出現在總覽和左邊清單的「我追蹤的」。追蹤清單只有你自己看得到，登入的話跨裝置同步；不會改到大家共用的自選股。</li><li>持股健檢可以加任何上市櫃普通股，用同一套規則（年線＋分數）判斷。自選股以外的 ETF 目前沒有資料。</li></ul></section>
   <section><h3>圖上的記號</h3><ul><li>紅色向上箭頭是偏多訊號，綠色向下箭頭是偏空訊號（紅漲綠跌）。</li><li>黑色粗線連起型態的轉折點，紅圈標出左峰、右峰、頭、肩；藍線是頸線。</li><li>淡藍色直線是判斷日：系統只用這條線左邊的資料做判斷，線右邊是當時不知道的未來，用來驗證它有沒有偷看答案。</li><li>K 線是除權息還原價，最新價格與實際成交價相同；更早的價格會比當時實際成交價低一些，十字線移到那天會顯示實際成交價。</li></ul></section>
   <section><h3>型態怎麼判斷</h3><ul><li>轉折點：價格反向走超過門檻才算一個高點或低點。門檻是 4% 和 3 倍 ATR（14 日平均真實波幅）取大的，波動大的股票門檻也大。</li><li>M 頭／W 底：兩個高點（低點）差距 5% 以內、相隔 10 到 150 天；收盤跌破（突破）頸線超過 1% 才確認。</li><li>頭肩頂／底：頭部比兩肩突出 3% 以上、兩肩差距 10% 以內；收盤跌破（突破）頸線超過 1% 才確認。</li><li>RSI 背離：連續兩個轉折低點，股價創新低但 RSI 沒有（頂背離相反）。</li><li>KD 交叉：台灣常用的 KD(9,3,3)，低檔是 20 以下，高檔是 80 以上。</li><li>單根 K 棒：照你提供的 16 種定義，依實體和上下影線比例分類，另外加上十字線。</li></ul></section>
   <section><h3>統計怎麼算</h3><ul><li>成功的定義：多方訊號是持有期滿扣掉買賣成本（手續費 0.1425%×2、證交稅 0.3%）後賺錢；空方訊號是之後股價下跌。</li><li>每個訊號都跟「隨便哪天進場」比，差距才是訊號真正的價值。</li><li>樣本少於 30 次不採用；2014–2020 年和 2021 年以後兩段時間的成功率差超過 10 個百分點，就標成不穩定。</li></ul></section>
@@ -1645,6 +1668,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('#sh button');if(
   $('#gen').textContent=D.generated;$('#uni').textContent=D.universe;showStale();
   if(D.model&&D.model.universe_kind==='market')$('#unitxt').innerHTML=`分數：全市場 <b class="num">${D.score_n}</b> 檔一起排名`;
   loadLocal();initCharts();renderWatch();pageHome();$('#loading').remove();
+  if((prefs.follow||[]).length)loadMarketList().then(()=>{renderWatch();if(st.view==='home')pageHome()});
   try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
   firstRun();loadNews();
   addEventListener('online',()=>{if(ACC.uid&&ACC.status==='err')pushCloud()});

@@ -575,7 +575,7 @@ def write_lite(mres):
     lst = []
     for sid, L in sorted(mres["lite"].items()):
         dump(os.path.join(d, f"{sid}.json"), L)
-        lst.append([sid, L["name"], L["mkt"], L.get("score"), L.get("ind")])
+        lst.append([sid, L["name"], L["mkt"], L.get("score"), L.get("ind"), L.get("px"), L.get("chg")])
     dump(os.path.join(d, "list.json"), {"day": mres["day"], "rows": lst})
     dump(os.path.join(d, "cal.json"), mres["cal"])
     print("lite pages", len(lst))
