@@ -690,6 +690,20 @@ def main():
     b0050, _ = clean_and_check("0050", cal)
     model_sum = M.summary(oos, pd.Series(b0050["close"].values, index=b0050["date"].values))
     model_sum["n_stocks"] = int(oos["sid"].nunique())
+    # 全市場驗證（研究報告 P0-2b 的固定結果；只用價格特徵，跟網站模型不完全相同）
+    try:
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "research", "reports", "p02b_results.json"), encoding="utf-8") as fh:
+            vb = json.load(fh)
+        b, a_ = vb["B"], vb["A"]
+        model_sum["full_market"] = {
+            "report": "2026-12-06_P0-2b_universe.md", "start": min(b["ic_year"]), "end": max(b["ic_year"]),
+            "stocks_per_day": b["stocks_per_day"], "stocks": b["stocks"], "ic": b["ic"], "ic_ci": b["ic_ci"],
+            "q5_ex": b["quintile_excess"]["q"]["5"][0], "q5_ci": b["quintile_excess"]["q"]["5"][1:],
+            "q5_years_pos": b["quintile_excess"]["q5_years_pos"], "years": len(b["ic_year"]),
+            "top10_excess": b["excess_med"], "top10_excess_lo": b["excess_lo"], "top10_excess_hi": b["excess_hi"],
+            "top10_years_pos": b["excess_years_pos"], "ew_cagr": b["ew_med"], "a119_ew_cagr": a_["ew_med"]}
+    except Exception as ex:
+        print("full-market validation not loaded", ex)
     try:
         lt = fdf[fdf["date"] == fdf["date"].max()][["mkt_ma200", "mkt_r20"]].dropna()
         errors = M.error_analysis(oos, tuple(lt.iloc[0]) if len(lt) else None)

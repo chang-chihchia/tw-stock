@@ -181,6 +181,15 @@ def summary(oos, bench, top=10, step=20):
     o["q"] = o.groupby("date")["pred"].transform(lambda x: pd.qcut(x.rank(method="first"), 5, labels=False) if len(x) >= 20 else np.nan)
     qret = {int(k): float(v) for k, v in o.groupby("q")["fwd"].mean().items()}
     qwin = {int(k): float(v) for k, v in o.groupby("q")["ex"].apply(lambda x: (x > 0).mean()).items()}
+    # 分數最高 20% 比同一天全部平均多賺多少（每 20 日）：每天一個值，月區塊 bootstrap 信賴區間（P0-2b：比「前 10 名」穩）
+    q5 = o[o["q"] == 4].groupby("date")["ex"].mean().dropna()
+    mo = q5.groupby(q5.index.str[:7])
+    sums, cnts = mo.sum().values, mo.size().values
+    idx = np.random.default_rng(0).integers(0, len(sums), size=(2000, len(sums)))
+    est = sums[idx].sum(1) / cnts[idx].sum(1)
+    q5y = q5.groupby(q5.index.str[:4]).mean()
+    q5ex = {"mean": float(q5.mean()), "ci": [float(np.percentile(est, 2.5)), float(np.percentile(est, 97.5))],
+            "years_pos": int((q5y > 0).sum()), "years": int(len(q5y)), "by_year": {k: float(v) for k, v in q5y.items()}}
     by = {d: g for d, g in o.groupby("date")}
     alld = sorted(by)
     mdd = lambda x: float((np.asarray(x) / np.maximum.accumulate(np.asarray(x)) - 1).min())
@@ -217,7 +226,7 @@ def summary(oos, bench, top=10, step=20):
     cv, bcur, _ = runs[int(np.argmin(np.abs(pc - np.median(pc))))]   # 圖用最接近中位數的那一種
     return {"ic": float(ic.mean()), "ic_pos": float((ic > 0).mean()),
             "ic_year": {k: float(v) for k, v in ic.groupby(ic.index.str[:4]).mean().items()},
-            "q_ret": qret, "q_win": qwin, "periods": len(cv), "start": alld[0], "end": alld[-1],
+            "q_ret": qret, "q_win": qwin, "q5_ex": q5ex, "periods": len(cv), "start": alld[0], "end": alld[-1],
             "port_cagr": med("port_cagr"), "port_cagr_lo": float(pc.min()), "port_cagr_hi": float(pc.max()),
             "eq_cagr": med("eq_cagr"), "bench_cagr": med("bench_cagr"),
             "port_mdd": med("port_mdd"), "port_mdd_worst": float(min(x[2]["port_mdd"] for x in runs)),
