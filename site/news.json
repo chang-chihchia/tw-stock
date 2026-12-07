@@ -1,29 +1,88 @@
 {
- "updated": "2026-12-07 07:25",
+ "updated": "2026-12-07 18:25",
  "items": [
   {
-   "date": "2026-12-04",
+   "date": "2026-12-09",
+   "level": "注意",
+   "title": "聯準會 12/9 決議，市場幾乎確定升息",
+   "what": "美國聯準會 12/8～9 開今年最後一次利率會議，台灣時間 12/10 凌晨 3 點公布。期貨市場幾乎百分之百押升息一碼（0.25 個百分點），利率會從 3.75%～4.00% 升到 4.00%～4.25%。雖然 11 月就業意外減少 6,000 個工作，但通膨還在 3% 以上，市場認為不會改變升息；隔天（美國 12/10）還有 11 月消費者物價（CPI）。",
+   "why": "升息讓借錢變貴，通常對股市不利，尤其是本益比高的科技股。除了這次升息，市場更在意主席華許的談話和明年還要升幾次；如果暗示明年升息超過兩次，台股可能再受壓。",
+   "themes": [
+    "全市場"
+   ],
+   "markets": "",
+   "sources": [
+    {
+     "name": "Kalshi",
+     "url": "https://kalshi.com/economics/fed-rate-odds"
+    },
+    {
+     "name": "FedRateCalc",
+     "url": "https://fedratecalc.com/fomc-meeting-schedule/december-2026/"
+    },
+    {
+     "name": "The Motley Fool",
+     "url": "https://www.fool.com/coverage/stock-market-today/2026/12/03/stock-market-today-dec-3-cybersecurity-stocks-soar-as-nvidia-faces-congress-and-the-dow-slips/"
+    },
+    {
+     "name": "Yahoo Finance",
+     "url": "https://finance.yahoo.com/markets/live/stock-market-today-friday-december-4-dow-sp-500-nasdaq-openai-jobs-090432413.html"
+    },
+    {
+     "name": "Axios",
+     "url": "https://www.axios.com/2026/12/04/payrolls-fed-rates-inflation-immigration"
+    },
+    {
+     "name": "Kitco（路透）",
+     "url": "https://www.kitco.com/news/off-the-wire/2026-12-04/wall-st-week-ahead-fed-interest-rate-outlook-set-test-us-stock-markets"
+    },
+    {
+     "name": "路透（Business Recorder 轉載）",
+     "url": "https://www.brecorder.com/news/40452403/asia-shares-edge-down-with-wary-eye-on-nvidia"
+    }
+   ]
+  },
+  {
+   "date": "2026-12-07",
    "level": "重磅",
-   "title": "輝達傳延後交季報，美國晶片股全面重挫",
-   "what": "12/4 美股盤中傳出輝達可能延後提交季報（10-Q），打破它過去財報當天就交的慣例，加上 OpenAI 營收不如預期的消息，輝達收盤大跌 7.8%，AMD、博通也跌近 8%，費城半導體指數單日跌 6.4%。",
-   "why": "輝達是台灣 AI 供應鏈最大的客戶，它一出狀況，台積電、伺服器、散熱、封測等族群都會被連帶賣出。台指期夜盤雖然勉強收平，但週一開盤 AI 相關股仍可能承壓，要看輝達後續有沒有說明延後原因。",
+   "title": "輝達內控出包延交季報，台股暴跌 2077 點",
+   "what": "輝達 12/4 向美國證管會表示，內部財務控管有「重大缺陷」，季報（10-Q）要延到 12/9 才交，並正在重新檢查部分經台灣出貨的管制晶片是否違反美國規定。美國晶片股當天大跌；台灣政府 12/6 也證實正配合美方調查 AI 伺服器疑似轉運到中國。12/7 台股開盤就被大賣，收盤跌 2,077 點（−5.07%），史上第 4 大跌點，收在當天最低，跌破年線。",
+   "why": "輝達最近一季約四分之一營收來自台灣客戶，台股又有七成以上是科技股，所以輝達一出事，台積電、伺服器、PCB、散熱、封測等 AI 供應鏈會一起被賣。12/9（台灣 12/10 凌晨）輝達交季報的期限和聯準會升息決議同一天，兩件事都過了才比較明朗；在那之前股價可能還會大幅震盪。",
    "themes": [
     "全市場",
     "晶圓代工",
     "伺服器／電腦代工",
-    "封裝測試",
+    "PCB／載板／銅箔基板",
     "散熱",
-    "IC 設計／矽智財"
+    "封裝測試",
+    "IC 設計／矽智財",
+    "電源／電力"
    ],
-   "markets": "費半 −6.4%、輝達 −7.8%、那斯達克 −2.4%、標普 −1.5%、台積電 ADR −4.7%、VIX +17%、台指期夜盤 +0.04%",
+   "markets": "12/4 美股：費半 −6.4%、輝達 −7.8%、那斯達克 −2.4%、標普 −1.5%、台積電 ADR −4.7%、VIX +17%；12/7 台股 −5.07%（−2,077 點）、台積電 −5.31%、三大法人賣超 207 億元；亞股僅小跌（日經 −0.5%）",
    "sources": [
     {
-     "name": "ETtoday",
-     "url": "https://finance.ettoday.net/news/3283728"
+     "name": "中央社",
+     "url": "https://www.cna.com.tw/news/afe/202612070113.aspx"
     },
     {
-     "name": "今周刊",
-     "url": "https://www.businesstoday.com.tw/article/category/183008/post/202612050002/"
+     "name": "自由時報",
+     "url": "https://ec.ltn.com.tw/article/breakingnews/5665465"
+    },
+    {
+     "name": "聯合新聞網",
+     "url": "https://udn.com/news/story/7251/9924916"
+    },
+    {
+     "name": "中時新聞網",
+     "url": "https://www.chinatimes.com/realtimenews/20261207002919-260410"
+    },
+    {
+     "name": "Taipei Times（彭博）",
+     "url": "https://taipeitimes.com/News/front/archives/2026/12/06/2003868960"
+    },
+    {
+     "name": "路透（Business Recorder 轉載）",
+     "url": "https://www.brecorder.com/news/40452403/asia-shares-edge-down-with-wary-eye-on-nvidia"
     },
     {
      "name": "AP（ADN 轉載）",
@@ -97,43 +156,6 @@
     {
      "name": "Yahoo Finance",
      "url": "https://finance.yahoo.com/markets/live/stock-market-today-thursday-december-3-dow-sp-500-nasdaq-crypto-encryption-nvidia-ceo-jensen-huang-173424234.html"
-    }
-   ]
-  },
-  {
-   "date": "2026-12-09",
-   "level": "注意",
-   "title": "聯準會 12/9 決議，市場幾乎確定升息",
-   "what": "美國聯準會 12/8～9 開今年最後一次利率會議，台灣時間 12/10 凌晨 3 點公布。市場幾乎確定升息一碼（0.25 個百分點），利率會從 3.75%～4.00% 升到 4.00%～4.25%。12/4 公布的 11 月就業數據意外減少 6,000 個工作（預期增加約 9 萬），但因為通膨還在 3% 以上，市場認為不會改變升息。",
-   "why": "升息讓借錢變貴，通常對股市不利，尤其是本益比高的科技股。除了這次升息，市場更在意主席華許的談話和明年還要升幾次；如果暗示明年升息超過兩次，台股可能再受壓。",
-   "themes": [
-    "全市場"
-   ],
-   "markets": "",
-   "sources": [
-    {
-     "name": "Kalshi",
-     "url": "https://kalshi.com/economics/fed-rate-odds"
-    },
-    {
-     "name": "FedRateCalc",
-     "url": "https://fedratecalc.com/fomc-meeting-schedule/december-2026/"
-    },
-    {
-     "name": "The Motley Fool",
-     "url": "https://www.fool.com/coverage/stock-market-today/2026/12/03/stock-market-today-dec-3-cybersecurity-stocks-soar-as-nvidia-faces-congress-and-the-dow-slips/"
-    },
-    {
-     "name": "Yahoo Finance",
-     "url": "https://finance.yahoo.com/markets/live/stock-market-today-friday-december-4-dow-sp-500-nasdaq-openai-jobs-090432413.html"
-    },
-    {
-     "name": "Axios",
-     "url": "https://www.axios.com/2026/12/04/payrolls-fed-rates-inflation-immigration"
-    },
-    {
-     "name": "Kitco（路透）",
-     "url": "https://www.kitco.com/news/off-the-wire/2026-12-04/wall-st-week-ahead-fed-interest-rate-outlook-set-test-us-stock-markets"
     }
    ]
   }
