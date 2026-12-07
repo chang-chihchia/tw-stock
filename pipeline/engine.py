@@ -638,16 +638,22 @@ def write_lite(mres):
 
 def screen_rows(mres):
     """選股頁：今天有交易的股票，一檔一列
-    [代號, 名稱, 上市/上櫃, 產業, 分數, 收盤, 漲跌, 平均成交金額, 近60日比大盤, 近20日漲跌, 離年線, 本益比, 殖利率, 月營收年增, 分數排名]"""
+    [代號, 名稱, 上市/上櫃, 產業, 分數, 收盤, 漲跌, 平均成交金額, 近60日比大盤, 近20日漲跌, 離年線, 本益比, 殖利率, 月營收年增, 分數排名, 上一個交易日分數, 上一個交易日離年線]"""
     r4 = lambda x: None if x is None or not np.isfinite(x) else round(float(x), 4)
     by = {r["sid"]: r for r in mres["rows"]}
+    prev = {}                                       # 上一個交易日的分數（總覽的「分數升到／掉出 80」）
+    d = os.path.join(RAW, "log_m")
+    days = sorted(f[:-5] for f in os.listdir(d) if f.endswith(".json") and f[:-5] < mres["day"]) if os.path.isdir(d) else []
+    if days:
+        prev = json.load(open(os.path.join(d, days[-1] + ".json")))
     out = []
     for sid, L in sorted(mres["lite"].items()):
         r = by.get(sid, {})
         out.append([sid, L["name"], L["mkt"], L.get("ind"), L.get("score"), L.get("px"), L.get("chg"),
                     None if L.get("liq") is None else round(L["liq"] / 1e4), r4(r.get("rs60")), r4(r.get("r20")),
-                    r4(r.get("d_ma200")), L.get("pe"), L.get("dy"), (L.get("rev") or {}).get("yoy"), L.get("rank")])
-    return {"day": mres["day"], "rows": out}
+                    r4(r.get("d_ma200")), L.get("pe"), L.get("dy"), (L.get("rev") or {}).get("yoy"), L.get("rank"),
+                    prev.get(sid), r4(r.get("prev_d_ma200"))])
+    return {"day": mres["day"], "prev_day": days[-1] if days else None, "rows": out}
 
 
 def load_info():

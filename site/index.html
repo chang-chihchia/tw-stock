@@ -429,7 +429,7 @@ function renderWatch(){
   const hit=s=>!q||s.includes(q)||D.ov[s].name.includes(q);
   let n=0,html='';
   if((prefs.follow||[]).length&&!ML)loadMarketList().then(()=>{if(ML)renderWatch()});
-  const fl=follows().filter(s=>{const r=mlRow(s);return!q||s.includes(q)||(r&&(r[1].includes(q)||(r[4]||'').includes(q)))});
+  const fl=personalFollows().filter(s=>{const r=mlRow(s);return!q||s.includes(q)||(r&&(r[1].includes(q)||(r[4]||'').includes(q)))});
   if(fl.length){n+=fl.length;html+=`<li class="gh">我追蹤的 <span>${fl.length}</span></li>`+fl.map(s=>{const r=mlRow(s);
     return r?`<li class="sr">${starBtn(s)}<button data-lite="${s}" aria-current="false"><span><span class="nm">${esc(r[1])}</span> <span class="cd">${s}</span></span><span class="pr num ${cls(r[6])}">${nf(r[5])}</span><span></span><span class="ch num ${cls(r[6])}">${spct(r[6],2)}</span><span class="tag ${r[3]!=null&&r[3]>=80?'b':'f'}">${r[3]!=null?'分數 '+r[3]:'沒有分數'}</span></button></li>`
       :`<li><button data-lite="${s}"><span><span class="nm">${s}</span></span><span class="small">${ML?'沒有資料':'載入中'}</span></button></li>`}).join('')}
@@ -682,7 +682,7 @@ function normSim(s){
 }
 function applyData(d){
   d=d||{};store=normSim(d.sim);holds=d.hold&&d.hold.items?{...d.hold,items:d.hold.items,cash:d.hold.cash||0}:{items:[],cash:0};
-  const p=d.plan||{};prefs={...defPrefs(),...p,mode:{...(p.mode||{})},follow:[...(p.follow||[])]};dataT=d.t||0;
+  const p=d.plan||{};prefs={...defPrefs(),...p,mode:{...(p.mode||{})},follow:[...(p.follow||[])],unfollow:[...(p.unfollow||[])]};dataT=d.t||0;
 }
 function snapshot(){return{v:1,t:dataT,sim:store,hold:holds,plan:prefs}}
 const LS={get(k){try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
@@ -767,6 +767,7 @@ function mergeIn(d){
   for(const k of['orders','positions','history']){const have=new Set(store[k].map(key));g[k].forEach(x=>{if(!have.has(key(x)))store[k].push(x)})}
   ((d.hold&&d.hold.items)||[]).forEach(it=>{if(!holds.items.some(x=>x.sid===it.sid))holds.items.push(it)});
   ((d.plan&&d.plan.follow)||[]).forEach(s=>{if(!prefs.follow.includes(s))prefs.follow.push(s)});
+  ((d.plan&&d.plan.unfollow)||[]).forEach(s=>{if(!prefs.unfollow.includes(s))prefs.unfollow.push(s)});
   saveData();rerenderAll();
 }
 async function signIn(){
@@ -891,7 +892,7 @@ function newsCard(){
 function briefHTML(){return`<div class="sumgrid" style="margin-bottom:12px">${ovCard()}${newsCard()}</div>`}
 
 /* ---------- 交易計畫 ---------- */
-const defPrefs=()=>({cap:1000000,risk:2,inv:0,mode:{},follow:[]});
+const defPrefs=()=>({cap:1000000,risk:2,inv:0,mode:{},follow:[],unfollow:[]});
 let prefs=defPrefs(),homeMode='default';
 function savePrefs(){saveData()}
 const modeFor=sid=>prefs.mode[sid]||D.ov[sid].mode;
@@ -1038,17 +1039,48 @@ function pageHome(){
   const cnt=(m,v)=>ovs.filter(o=>!o.pending&&!o.thin&&mOf(o)===m&&val(o)===v).length;
   const ok=ovs.filter(o=>!o.pending&&!o.thin);
   const bl=D.bt_short.long;
-  $('#p-home').innerHTML=marketNote()+`<h2>今天的總結</h2><p class="lead">資料到 ${esc(D.generated)} 收盤。每檔依它的模式給一個判斷；點任何一檔，會打開它的交易計畫：停損、停利、最晚出場日，以及用你的本金算出能買多少。</p>
+  const M_=D.model||{};
+  $('#p-home').innerHTML=marketNote()+`<h2>今天要知道的事</h2><p class="lead">資料到 ${esc(D.generated)} 收盤。這裡只放今天要注意的；全部股票在「追蹤」和「選股」頁。</p>
   <div id="brief">${briefHTML()}</div>
-  <div class="seg" style="margin-bottom:6px">${[['default','各檔預設模式'],['short','全部看分數'],['long','全部看長期']].map(([k,t])=>`<button data-om="${k}" aria-pressed="${homeMode===k}">${t}</button>`).join('')}</div>
   <div class="sumgrid">
-    <div class="card"><h3>依分數</h3><p>${vd('short',1)} <b class="num">${cnt('short',1)}</b>　${vd('short',0)} <b class="num">${cnt('short',0)}</b>　${vd('short',-1)} <b class="num">${cnt('short',-1)}</b></p></div>
-    <div class="card"><h3>長期</h3><p>${vd('long',1)} <b class="num">${cnt('long',1)}</b>　${vd('long',0)} <b class="num">${cnt('long',0)}</b>　${vd('long',-1)} <b class="num">${cnt('long',-1)}</b></p></div>
-    <div class="card"><h3>這些判斷可信嗎</h3><p class="small">「依分數」的判斷用<b>綜合分數</b>。逐年回測（每年只用以前的資料）：分數最高的 20% 股票之後 20 天平均漲 <b class="num">${spct(D.model.q_ret[4],1)}</b>，最低的 20% 是 <span class="num">${spct(D.model.q_ret[0],1)}</span>，10 年裡 ${Object.values(D.model.ic_year).filter(x=>x>0).length} 年有效。小幅但穩定，不是保證。放空平均是虧的。詳細在「統計」頁。</p></div>
+    <div class="card"><h3>你的持股</h3><div id="hm-hold">${holds.items.length?'<p class="small">檢查中…</p>':'<p>還沒有填持股。到「持股」頁加上去，網站每天收盤後幫你檢查要不要換股。</p><p><button class="ghost" data-goview="hold">去加持股</button></p>'}</div></div>
+    <div class="card"><h3>你追蹤的有什麼變化</h3><div id="hm-fol"><p class="small">載入中…</p></div></div>
   </div>
-  ${D.groups.map(g=>`<h3 style="margin:22px 0 6px">${esc(g.name)} <span class="small">${g.sids.length} 檔</span></h3><ul class="ov">${g.sids.map(s=>row(D.ov[s])).join('')}</ul>`).join('')}
+  <div class="card"><h3>全市場今天分數最高</h3><div id="hm-top"><p class="small">載入中…</p></div></div>
+  ${M_.q5_ex?`<p class="small">分數可信嗎：回測（每年只用以前的資料），全市場分數最高的 20% 股票，之後 20 天平均贏全部股票 <b class="num">${spct(M_.q5_ex.mean,1)}</b>；單一檔差很多，不是穩賺。<a href="#" data-goview="stats">看統計</a></p>`:''}
   ${D.pending.length?`<p class="small" style="margin-top:12px">${D.pending.length} 檔新股票的歷史資料還在補，補齊後會自動出現判斷。</p>`:''}
   <div class="notice">這是照固定規則算出來的結果，不是投資建議，買賣由你決定。</div>`;
+  homeFill();
+  if(holds.items.length)pageHold().then(homeHold).catch(()=>{const h=$('#hm-hold');if(h)h.innerHTML='<p class="small">持股檢查失敗，請到「持股」頁看。</p>'});
+}
+/* 總覽：持股今天要處理的（用持股健檢同一套判定） */
+function homeHold(){
+  const h=$('#hm-hold');if(!h||st.view!=='home')return;
+  const V=Object.entries(holdInfo),bad=V.filter(([,v])=>v.cls==='bad');
+  const why=v=>v.trailHit?'收盤跌破移動停利線，賣出保住獲利':v.sell?'跌破年線，出場換股':'單一檔太集中，減碼到 30% 以下';
+  h.innerHTML=(bad.length?`<p><b>${bad.length} 檔要處理：</b></p><ul style="padding-left:18px;margin:4px 0">${bad.map(([s,v])=>`<li><a href="#" data-gochart="${s}">${esc(v.name)}</a>：${why(v)}</li>`).join('')}</ul>`:
+    `<p>持股 ${V.length} 檔，<b>今天不用動作</b>。都在可以續抱的狀況，守住各自的停損／停利線就好。</p>`)+`<p><button class="ghost" data-goview="hold">看持股健檢</button></p>`;
+}
+/* 總覽：追蹤的股票今天有什麼變化（分數升到／掉出 80、站回／跌破年線）＋全市場分數最高 */
+async function homeFill(){
+  await loadScreen();if(st.view!=='home')return;
+  const f=$('#hm-fol'),t=$('#hm-top');if(!f||!t)return;
+  if(!SCRN){f.innerHTML=t.innerHTML='<p class="small">資料載入失敗，請稍後再試。</p>';return}
+  const by={};SCRN.rows.forEach(r=>by[r[0]]=r);
+  const fl=follows(),ev=[];
+  if(SCRN.prev_day)fl.forEach(s=>{const r=by[s];if(!r)return;const a=r[15],b=r[4],ma0=r[16],ma1=r[10],nm=`<a href="#" data-go="${s}">${esc(r[1])}</a>`;
+    if(a!=null&&a<80&&b!=null&&b>=80)ev.push([0,`${nm} 分數 ${a} → <b class="up">${b}</b>：升到 80 以上`]);
+    if(a!=null&&a>=80&&(b==null||b<80))ev.push([1,`${nm} 分數 ${a} → <b class="dn">${b??'沒有分數'}</b>：掉到 80 以下`]);
+    if(ma0!=null&&ma1!=null&&ma0>=0&&ma1<0)ev.push([2,`${nm} <b class="dn">跌破年線</b>${holds.items.some(x=>x.sid===s)?'（你有持股，看持股健檢）':''}`]);
+    if(ma0!=null&&ma1!=null&&ma0<0&&ma1>=0)ev.push([3,`${nm} <b class="up">站回年線</b>`]);});
+  ev.sort((a,b)=>a[0]-b[0]);
+  f.innerHTML=!fl.length?'<p>沒有追蹤任何股票。在搜尋或選股頁按 ☆ 追蹤。</p>':
+    !SCRN.prev_day?'<p class="small">明天開始會顯示變化（要跟上一個交易日比）。</p>':
+    (ev.length?`<p class="small" style="margin:0 0 4px">跟 ${esc(SCRN.prev_day)} 比：</p><ul style="padding-left:18px;margin:0">${ev.slice(0,10).map(e=>`<li>${e[1]}</li>`).join('')}</ul>${ev.length>10?`<p class="small">還有 ${ev.length-10} 項。</p>`:''}`:
+      `<p>追蹤的 ${fl.length} 檔，跟 ${esc(SCRN.prev_day)} 比<b>沒有大變化</b>（沒有分數升到或掉出 80、也沒有跌破或站回年線）。</p>`)+
+    `<p><button class="ghost" data-goview="fol">看全部追蹤（${fl.length} 檔）</button></p>`;
+  const top=SCRN.rows.filter(r=>r[4]!=null&&r[7]!=null&&r[7]>=5000).sort((a,b)=>(a[14]??1e9)-(b[14]??1e9)).slice(0,5);
+  t.innerHTML=`<ul class="ov pk">${top.map(pickRow).join('')}</ul><p class="small">每天成交 5,000 萬以上的股票裡排名最前面的 5 檔。分數 80 以上不代表一定會漲；回測過的做法是分散買 10 檔左右、抱約 3 個月。</p><p><button class="ghost" data-goview="pick">看選股頁</button></p>`;
 }
 
 /* ---------- 右側面板切換 ---------- */
@@ -1076,13 +1108,17 @@ function marketHits(q){
 /* 個人追蹤：存在自己的資料（登入就跟持股一樣同步），只看簡易頁 */
 let MLI=null;
 function mlRow(s){if(!ML)return null;if(!MLI||MLI.src!==ML){MLI={src:ML,m:{}};ML.rows.forEach(r=>MLI.m[r[0]]=r)}return MLI.m[s]||null}
-function follows(){return(prefs.follow||[]).filter(s=>!(D.ov[s]&&!D.ov[s].lite))}
-function toggleFollow(sid){const f=prefs.follow||(prefs.follow=[]),i=f.indexOf(sid);if(i>=0)f.splice(i,1);else f.push(sid);saveData();renderWatch();
-  toast(i>=0?'已取消追蹤。':'已加到「追蹤」頁。');
-  if(st.view==='pick')pagePick();if(st.view==='fol')pageFol();}
+/* 追蹤＝自選股（預設都追蹤，prefs.unfollow 記你取消的）＋你自己加的（prefs.follow） */
+function isOwn(s){return!!(D.ov[s]&&!D.ov[s].lite&&!D.ov[s].index)}
+function isFol(s){return isOwn(s)?!(prefs.unfollow||[]).includes(s):(prefs.follow||[]).includes(s)}
+function personalFollows(){return(prefs.follow||[]).filter(s=>!isOwn(s))}
+function follows(){const u=new Set(prefs.unfollow||[]);return[...D.order.filter(s=>isOwn(s)&&!D.ov[s].pending&&!u.has(s)),...personalFollows()]}
+function toggleFollow(sid){const key=isOwn(sid)?'unfollow':'follow',f=prefs[key]||(prefs[key]=[]),i=f.indexOf(sid);if(i>=0)f.splice(i,1);else f.push(sid);saveData();renderWatch();
+  toast(isFol(sid)?'已加到「追蹤」頁。':'已取消追蹤。');
+  if(st.view==='pick')pagePick();if(st.view==='fol')pageFol();if(st.view==='home')homeFill();}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-star]');if(!b)return;e.preventDefault();e.stopPropagation();toggleFollow(b.dataset.star)},true);
-function starBtn(sid){const on=(prefs.follow||[]).includes(sid);return`<button class="star${on?' on':''}" data-star="${esc(sid)}" aria-label="${on?'取消追蹤':'追蹤'}" title="${on?'取消追蹤':'追蹤'}">${on?'★':'☆'}</button>`}
-function followBtn(sid){return prefs.follow.includes(sid)?`<button class="ghost" data-follow="${esc(sid)}">★ 已追蹤・取消</button>`:`<button class="ghost" data-follow="${esc(sid)}" style="border-color:var(--blue);color:var(--blue)">☆ 追蹤這檔</button>`}
+function starBtn(sid){const on=isFol(sid);return`<button class="star${on?' on':''}" data-star="${esc(sid)}" aria-label="${on?'取消追蹤':'追蹤'}" title="${on?'取消追蹤':'追蹤'}">${on?'★':'☆'}</button>`}
+function followBtn(sid){return isFol(sid)?`<button class="ghost" data-follow="${esc(sid)}">★ 已追蹤・取消</button>`:`<button class="ghost" data-follow="${esc(sid)}" style="border-color:var(--blue);color:var(--blue)">☆ 追蹤這檔</button>`}
 function loadLite(sid){
   if(!LITE[sid])LITE[sid]=Promise.all([fetch('m/'+sid+'.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw 0;return r.json()}),loadCal()]).then(x=>x[0]).catch(e=>{delete LITE[sid];throw e});
   return LITE[sid];
@@ -1157,7 +1193,7 @@ async function openLite(sid){
   try{history.pushState({v:'lite'},'')}catch(e){}
   setView('lite');scrollTo(0,0);
   const el=$('#p-lite');el.innerHTML='<p class="small" style="padding:16px">載入中…</p>';
-  let L;try{L=await loadLite(sid)}catch(e){el.innerHTML=`<div class="card"><p>${esc(sid)} 沒有資料：可能已經下市、停止交易，或不是上市櫃普通股。</p>${prefs.follow.includes(sid)?followBtn(sid):''}</div>`;return}
+  let L;try{L=await loadLite(sid)}catch(e){el.innerHTML=`<div class="card"><p>${esc(sid)} 沒有資料：可能已經下市、停止交易，或不是上市櫃普通股。</p>${isFol(sid)?followBtn(sid):''}</div>`;return}
   if(st.view==='lite')el.innerHTML=litePage(L);
 }
 $('#p-lite').addEventListener('click',async e=>{const f=e.target.closest('[data-follow]');if(f){toggleFollow(f.dataset.follow);const L=LITE[f.dataset.follow];if(L)L.then(x=>{if(st.view==='lite')$('#p-lite').innerHTML=litePage(x)}).catch(()=>{$('#p-lite .card').innerHTML='<p>已取消追蹤。</p>'});return}
@@ -1197,7 +1233,8 @@ function pickRow(r){
   const sg=x=>x==null?'—':`<span class="${cls(x)}">${spct(x,0)}</span>`;
   const amt=v=>v==null?'—':v>=1e4?(v/1e4).toFixed(1)+' 億':money(v)+' 萬';
   const row=r=>{const sc=r[4],v=sc==null?['沒有分數','n']:sc>=80?['分數 '+sc,'l']:sc<=20?['分數 '+sc,'s']:['分數 '+sc,'n'];
-    return`<li>${own(r[0])?'<span class="star" title="自選股有完整頁，不用追蹤"></span>':starBtn(r[0])}<button data-go="${r[0]}"><span><b>${esc(r[1])}</b> <span class="mut">${r[0]}</span>${own(r[0])?'<span class="tg">自選股</span>':''}<br><span class="small mut">${esc(r[2])}${r[3]?'・'+esc(r[3]):''}</span></span>
+    const lv=own(r[0])&&D.ov[r[0]].lstat!=null&&LV[D.ov[r[0]].lstat]?'・長期 '+LV[D.ov[r[0]].lstat][0]:'';
+    return`<li>${starBtn(r[0])}<button data-go="${r[0]}"><span><b>${esc(r[1])}</b> <span class="mut">${r[0]}</span>${own(r[0])?'<span class="tg">自選股・完整頁</span>':''}<br><span class="small mut">${esc(r[2])}${r[3]?'・'+esc(r[3]):''}${lv}</span></span>
       <span class="px2"><span class="num ${cls(r[6])}">${nf(r[5])}</span><br><span class="num small ${cls(r[6])}">${spct(r[6],2)}</span></span><span><span class="vd ${v[1]}">${v[0]}</span></span>
       <span class="why">${r[14]?`全市場第 ${r[14]} 名・`:''}成交 ${amt(r[7])}・60 日比大盤 ${sg(r[8])}・離年線 ${sg(r[10])}・殖利率 ${r[12]!=null?r[12].toFixed(1)+'%':'—'}・本益比 ${r[11]!=null?nf(r[11]):'—'}・營收年增 ${sg(r[13])}</span></button></li>`};
   return row(r);
@@ -1212,7 +1249,7 @@ function pickHead(rows,n80,nsc,inds,sel){
     <label>年線${sel('ma',[['all','不限'],['up','站上年線'],['down','跌破年線']])}</label>
     <label>排序${sel('sort',Object.entries(PKS).map(([k,v])=>[k,v[0]]))}</label>
     <button class="ghost" data-pkreset style="align-self:flex-end">清除條件</button></div>
-    <p class="small" style="margin:10px 0 0">符合 <b class="num">${rows.length}</b> 檔${rows.length>PKN?`，先顯示前 ${PKN} 檔`:''}。點任何一檔看它的頁面（自選股是完整頁，其他是簡易頁）；按 ☆ 加到「追蹤」頁。</p></div>
+    <p class="small" style="margin:10px 0 0">符合 <b class="num">${rows.length}</b> 檔${rows.length>PKN?`，先顯示前 ${PKN} 檔`:''}。點任何一檔看它的頁面（自選股是完整頁，其他是簡易頁）；按 ☆ 加到「追蹤」頁，自選股預設已經追蹤。</p></div>
   <details class="card more"><summary><b>怎麼用這一頁</b></summary><ul class="small" style="padding-left:18px">
     <li>回測過的做法是：<b>分散買分數最高的 10 檔左右</b>、每檔約總資金的十分之一，<b>抱約 3 個月</b>，到期時分數還在 80 以上就續抱，掉下來就換成當時分數高的股票。單買一檔差很多，不是穩賺。</li>
     <li>分數每天收盤後重算，是「跟今天全部股票比」的排名，不是漲跌預測的百分比。</li>
@@ -1228,26 +1265,42 @@ $('#p-pick').addEventListener('click',e=>{
   const b=e.target.closest('button[data-go]');if(b)openStock(b.dataset.go);
 });
 
-/* ---------- 頁面：追蹤（自選股以外、自己追蹤的股票） ---------- */
+/* ---------- 頁面：追蹤（自選股預設都在，加上自己追蹤的） ---------- */
 let FOLS=LS.get('tw-fol-sort')||'score';
+function folOther(o){const L=LV[o.lstat];
+  return`<li>${starBtn(o.sid)}<button data-go="${o.sid}"><span><b>${esc(o.name)}</b> <span class="mut">${o.sid}</span><span class="tg">自選股・完整頁</span><br><span class="small mut">${o.etf?'ETF':esc(o.market||'')}${o.group?'・'+esc(o.group):''}</span></span>
+    <span class="px2"><span class="num ${cls(o.chg)}">${nf(o.price)}</span><br><span class="num small ${cls(o.chg)}">${spct(o.chg,2)}</span></span><span>${L?`<span class="vd n">長期 ${L[0]}</span>`:''}</span>
+    <span class="why">${o.etf?'ETF 沒有綜合分數，看長期判斷':'沒有綜合分數，看長期判斷'}</span></button></li>`}
 async function pageFol(){
   const el=$('#p-fol'),f=follows();
-  const head=`<h2>追蹤</h2><p class="lead">自選股以外、你自己追蹤的股票。只有你看得到，登入的話跨裝置同步；不會改到大家共用的自選股。</p>`;
-  if(!f.length){el.innerHTML=head+`<div class="card"><h3>還沒有追蹤任何股票</h3><p>在上面的搜尋框或「選股」頁，每檔股票旁邊有 <b>☆</b>，按一下就會加到這裡；點進簡易頁按「☆ 追蹤這檔」也可以。</p><p class="small">自選股本身已經有完整頁，在總覽和分析頁就看得到，不用追蹤。</p><p><button class="ghost" data-goview="pick">去選股頁找股票</button></p></div>`;return}
+  const head=`<h2>追蹤</h2><p class="lead">自選股（完整頁）預設都在這裡，加上你自己追蹤的股票（簡易頁）。按 ★ 可以取消；只有你看得到，登入的話跨裝置同步。</p>`;
+  if(!f.length){el.innerHTML=head+`<div class="card"><h3>沒有追蹤任何股票</h3><p>在上面的搜尋框或「選股」頁，每檔股票旁邊有 <b>☆</b>，按一下就會加到這裡。</p>${(prefs.unfollow||[]).length?`<p><button class="ghost" data-fol-reset>把自選股全部加回來</button></p>`:''}<p><button class="ghost" data-goview="pick">去選股頁找股票</button></p></div>`;return}
   if(!SCRN){el.innerHTML=head+'<p class="small">載入中…</p>';await loadScreen();if(st.view!=='fol')return;if(!SCRN){el.innerHTML=head+'<div class="card"><p>資料載入失敗，請稍後再試。</p></div>';return}}
   const by={};SCRN.rows.forEach(r=>by[r[0]]=r);
-  const have=f.filter(s=>by[s]).map(s=>by[s]),miss=f.filter(s=>!by[s]);
-  const key={score:r=>r[14]!=null?-r[14]:-1e9,chg:r=>r[6],added:r=>-f.indexOf(r[0])}[FOLS]||(r=>-r[14]);
-  have.sort((a,b)=>{const x=key(a),y=key(b);return(y??-1e9)-(x??-1e9)});
-  const n80=have.filter(r=>r[4]!=null&&r[4]>=80).length;
-  el.innerHTML=head+`<div class="card"><p style="margin:0">追蹤 <b class="num">${f.length}</b> 檔，其中 80 分以上（可列入候選）<b class="num">${n80}</b> 檔。資料到 ${esc(SCRN.day)} 收盤。</p>
-    <div class="seg" style="margin-top:10px">${[['score','分數高到低'],['chg','今天漲最多'],['added','最近加入的']].map(([k,t])=>`<button data-fsort="${k}" aria-pressed="${FOLS===k}">${t}</button>`).join('')}</div></div>
-    <ul class="ov pk">${have.map(pickRow).join('')}${miss.map(s=>`<li>${starBtn(s)}<button data-go="${s}"><span><b>${esc(s)}</b></span><span></span><span><span class="vd n">沒有資料</span></span><span class="why">可能已經下市、停止交易，或不是上市櫃普通股；按左邊的 ★ 取消追蹤</span></button></li>`).join('')}</ul>
-    <p class="small">按左邊的 ★ 可以取消追蹤。回測過的做法：分散買分數最高的 10 檔左右、抱約 3 個月；單買一檔差很多，不是穩賺。</p>
+  const it=f.map((s,i)=>({s,i,r:by[s],o:D.ov[s]}));
+  const key={score:x=>x.r&&x.r[14]!=null?-x.r[14]:-1e9,chg:x=>x.r?x.r[6]:x.o?x.o.chg:null,added:x=>x.i}[FOLS];
+  const html=x=>x.r?pickRow(x.r):x.o&&isOwn(x.s)?folOther(x.o):`<li>${starBtn(x.s)}<button data-go="${x.s}"><span><b>${esc(x.s)}</b></span><span></span><span><span class="vd n">沒有資料</span></span><span class="why">可能已經下市、停止交易，或不是上市櫃普通股；按左邊的 ★ 取消追蹤</span></button></li>`;
+  let list;
+  if(FOLS==='group'){
+    const gk=x=>isOwn(x.s)?(x.o.group||'其他'):((x.r&&x.r[3])||'其他'),G={};it.forEach(x=>(G[gk(x)]=G[gk(x)]||[]).push(x));
+    const order=[...D.groups.map(g=>g.name).filter(n=>G[n]),...Object.keys(G).filter(n=>!D.groups.some(g=>g.name===n)).sort()];
+    list=order.map(n=>`<h3 style="margin:18px 0 6px">${esc(n)} <span class="small">${G[n].length} 檔</span></h3><ul class="ov pk">${G[n].sort((a,b)=>((b.r&&b.r[4])??-1)-((a.r&&a.r[4])??-1)).map(html).join('')}</ul>`).join('');
+  }else{
+    it.sort((a,b)=>FOLS==='added'?b.i-a.i:((key(b)??-1e9)-(key(a)??-1e9)));
+    list=`<ul class="ov pk">${it.map(html).join('')}</ul>`;
+  }
+  const sc=it.filter(x=>x.r&&x.r[4]!=null),n80=sc.filter(x=>x.r[4]>=80).length,up=it.filter(x=>x.r&&x.r[10]!=null&&x.r[10]>=0).length,dn=it.filter(x=>x.r&&x.r[10]!=null&&x.r[10]<0).length;
+  const own=it.filter(x=>isOwn(x.s)&&x.o&&x.o.lstat!=null),lc=v=>own.filter(x=>String(x.o.lstat)===String(v)).length;
+  el.innerHTML=head+`<div class="card"><p style="margin:0">追蹤 <b class="num">${f.length}</b> 檔（自選股 ${it.filter(x=>isOwn(x.s)).length}、你加的 ${personalFollows().length}）。分數 80 以上（可列入候選）<b class="num">${n80}</b> 檔；站上年線 ${up} 檔、跌破年線 ${dn} 檔。資料到 ${esc(SCRN.day)} 收盤。</p>
+    ${own.length?`<p class="small" style="margin:6px 0 0">自選股的長期判斷：${LV[1][0]} ${lc(1)} 檔、${LV[0][0]} ${lc(0)} 檔、${LV[-1][0]} ${lc(-1)} 檔。</p>`:''}
+    <div class="seg" style="margin-top:10px">${[['score','分數高到低'],['chg','今天漲最多'],['group','依族群'],['added','最近加入的']].map(([k,t])=>`<button data-fsort="${k}" aria-pressed="${FOLS===k}">${t}</button>`).join('')}</div></div>
+    ${list}
+    <p class="small">按左邊的 ★ 可以取消追蹤${(prefs.unfollow||[]).length?`（已取消 ${prefs.unfollow.length} 檔自選股・<a href="#" data-fol-reset>全部加回來</a>）`:''}。回測過的做法：分散買分數最高的 10 檔左右、抱約 3 個月；單買一檔差很多，不是穩賺。</p>
     <div class="notice">照固定規則和歷史統計算出來的，不是投資建議，買賣由你決定。</div>`;
 }
 $('#p-fol').addEventListener('click',e=>{
   const s_=e.target.closest('[data-fsort]');if(s_){FOLS=s_.dataset.fsort;LS.set('tw-fol-sort',FOLS);pageFol();return}
+  if(e.target.closest('[data-fol-reset]')){e.preventDefault();prefs.unfollow=[];saveData();renderWatch();pageFol();toast('自選股已經全部加回「追蹤」。');return}
   const g=e.target.closest('[data-goview]');if(g){setView(g.dataset.goview);return}
   const b=e.target.closest('button[data-go]');if(b)openStock(b.dataset.go);
 });
@@ -1746,7 +1799,7 @@ function openStock(sid){
 addEventListener('popstate',()=>{if((st.view==='chart'||st.view==='lite')&&st.back)setView(st.back)});
 $('.rail').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setView(b.dataset.view)});
 $('#wl').addEventListener('click',e=>{const l=e.target.closest('button[data-lite]');if(l){openLite(l.dataset.lite);return}const b=e.target.closest('button[data-sid]');if(b)selectStock(b.dataset.sid)});
-$('#p-home').addEventListener('click',e=>{const b=e.target.closest('button[data-go]');if(b){openStock(b.dataset.go);return}const m=e.target.closest('button[data-om]');if(m){homeMode=m.dataset.om;pageHome()}});
+$('#p-home').addEventListener('click',e=>{const g=e.target.closest('[data-goview]');if(g){e.preventDefault();setView(g.dataset.goview);return}const b=e.target.closest('[data-go]');if(b){e.preventDefault();openStock(b.dataset.go);return}const m=e.target.closest('button[data-om]');if(m){homeMode=m.dataset.om;pageHome()}});
 $('#q').addEventListener('input',()=>{if(st.view!=='chart')setView('chart');if(!ML)loadMarketList().then(renderWatch);renderWatch()});
 $('#latest').addEventListener('click',toLatest);
 $('#chart').addEventListener('dblclick',toLatest);

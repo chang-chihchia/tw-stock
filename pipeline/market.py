@@ -386,8 +386,10 @@ def _run(bench_close, key):
     lites, inds, recs = names.pop("_lite", {}), names.pop("_ind", {}), names.pop("_rec", {})
     keep = ["date", "sid", "fwd", "lend", "excl", "kind", "fwd60", "b60", "dd"] + M.FCOLS
     u = universe(fdf)[keep].sort_values(["date", "sid"]).reset_index(drop=True)
-    last = fdf.sort_values("date").groupby("sid").tail(1)
-    del fdf
+    fs = fdf.sort_values("date")
+    last = fs.groupby("sid").tail(1)
+    prev_ma = fs.groupby("sid").nth(-2).set_index("sid")["d_ma200"].to_dict()    # 前一個交易日離年線多遠（總覽的「站回／跌破年線」）
+    del fdf, fs
     import gc
     gc.collect()
     oos = M.walk_forward(u, feats=M.FCOLS)
@@ -435,7 +437,8 @@ def _run(bench_close, key):
                      "close": None if pd.isna(r.close) else float(r.close), "score": None if r.sid not in sc.index else int(sc[r.sid]),
                      "noscore": reason if r.sid not in sc.index else None, "liq": None if pd.isna(r.liq) else float(r.liq),
                      "r20": None if pd.isna(r.r20) else float(r.r20), "rs20": None if pd.isna(r.rs20) else float(r.rs20),
-                     "rs60": None if pd.isna(r.rs60) else float(r.rs60), "d_ma200": None if pd.isna(r.d_ma200) else float(r.d_ma200)})
+                     "rs60": None if pd.isna(r.rs60) else float(r.rs60), "d_ma200": None if pd.isna(r.d_ma200) else float(r.d_ma200),
+                     "prev_d_ma200": None if pd.isna(prev_ma.get(r.sid, np.nan)) else float(prev_ma[r.sid])})
     # 簡易個股頁：分數、排名、影響最大的幾項指標在今天全部股票裡的百分位（跟自選股完整頁同一套）
     srt = scores.sort_values("pred", ascending=False).reset_index(drop=True)
     rank = {s_: i + 1 for i, s_ in enumerate(srt["sid"])}
