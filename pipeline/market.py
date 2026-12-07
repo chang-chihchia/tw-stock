@@ -340,6 +340,18 @@ def run(bench_close=None):
         log("use cache", key)
         with open(key, "rb") as fh:
             return pickle.load(fh)
+    fail = key + ".failed"
+    if os.path.exists(fail):          # 同一份資料這次工作已經失敗過（第二次執行 engine 不要再花十幾分鐘重試）
+        log("skip: failed before on same data", fail)
+        return None
+    try:
+        return _run(bench_close, key)
+    except Exception:
+        open(fail, "w").close()
+        raise
+
+
+def _run(bench_close, key):
     t0 = time.time()
     fdf, names, mkt_of, cal = build()
     lites, inds = names.pop("_lite", {}), names.pop("_ind", {})

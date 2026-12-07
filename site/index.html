@@ -1021,6 +1021,13 @@ function calcPlan(){
 }
 
 /* ---------- 頁面：總覽 ---------- */
+/* 全市場分數沒有今天的：沿用前幾天的（標日期），或退回只在自選股裡排名（寫明） */
+function marketNote(){
+  const M_=D.model||{};
+  if(M_.universe_kind==='market'&&M_.stale_day)return`<div class="notice" style="border-left:3px solid #d97706;margin-bottom:12px">今天的全市場資料沒抓到，<b>分數沿用 ${esc(M_.stale_day)} 收盤後算的</b>（股價是今天的）。資料補上後會自動恢復。</div>`;
+  if(M_.market_fail)return`<div class="notice" style="border-left:3px solid #d97706;margin-bottom:12px">全市場資料暫時抓不到，<b>今天的分數只在自選股 ${D.universe} 檔裡排名</b>，跟平常的全市場分數不能直接比。資料補上後會自動恢復。</div>`;
+  return'';
+}
 function pageHome(){
   const ovs=D.order.map(s=>D.ov[s]);
   const row=o=>{if(o.pending)return`<li><button data-go="${o.sid}" style="opacity:.55"><span><b>${esc(o.name)}</b> <span class="mut">${o.sid}</span></span><span></span><span class="vd n">補齊中</span><span class="why">新加入的股票，歷史資料正在下載，通常幾個小時內補齊</span></button></li>`;
@@ -1031,7 +1038,7 @@ function pageHome(){
   const cnt=(m,v)=>ovs.filter(o=>!o.pending&&!o.thin&&mOf(o)===m&&val(o)===v).length;
   const ok=ovs.filter(o=>!o.pending&&!o.thin);
   const bl=D.bt_short.long;
-  $('#p-home').innerHTML=`<h2>今天的總結</h2><p class="lead">資料到 ${esc(D.generated)} 收盤。每檔依它的模式給一個判斷；點任何一檔，會打開它的交易計畫：停損、停利、最晚出場日，以及用你的本金算出能買多少。</p>
+  $('#p-home').innerHTML=marketNote()+`<h2>今天的總結</h2><p class="lead">資料到 ${esc(D.generated)} 收盤。每檔依它的模式給一個判斷；點任何一檔，會打開它的交易計畫：停損、停利、最晚出場日，以及用你的本金算出能買多少。</p>
   <div id="brief">${briefHTML()}</div>
   <div class="seg" style="margin-bottom:6px">${[['default','各檔預設模式'],['short','全部看分數'],['long','全部看長期']].map(([k,t])=>`<button data-om="${k}" aria-pressed="${homeMode===k}">${t}</button>`).join('')}</div>
   <div class="sumgrid">
@@ -1757,7 +1764,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('#sh button');if(
   catch(err){$('#loading').innerHTML='<div>資料載入失敗，請重新整理頁面。</div>';return}
   D.stocks={};D.ov={};D.overview.forEach(o=>D.ov[o.sid]=o);
   $('#gen').textContent=D.generated;$('#uni').textContent=D.universe;showStale();
-  if(D.model&&D.model.universe_kind==='market')$('#unitxt').innerHTML=`分數：全市場 <b class="num">${D.score_n}</b> 檔一起排名`;
+  if(D.model&&D.model.universe_kind==='market')$('#unitxt').innerHTML=`分數：全市場 <b class="num">${D.score_n}</b> 檔一起排名`+(D.model.stale_day?`<span style="color:#b45309">（沿用 ${esc(D.model.stale_day)}）</span>`:'');
+  else if(D.model&&D.model.market_fail)$('#unitxt').innerHTML=`<span style="color:#b45309">分數：只在自選股 ${D.universe} 檔裡排名（全市場資料暫時抓不到）</span>`;
   loadLocal();initCharts();renderWatch();pageHome();$('#loading').remove();
   if((prefs.follow||[]).length)loadMarketList().then(()=>{renderWatch();if(st.view==='home')pageHome()});
   try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}

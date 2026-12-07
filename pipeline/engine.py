@@ -565,6 +565,60 @@ def dump(path, obj):
         json.dump(obj, f, ensure_ascii=False, separators=(",", ":"), default=lambda o: o.item() if isinstance(o, np.generic) else None)
 
 
+MSNAP = os.path.join(RAW, "market")
+SNAP_KEYS = ("day", "scores", "importance", "summary", "rows", "n_stocks", "n_universe_today", "last_label")
+
+
+def save_market_snapshot(mres):
+    """最近一次成功的全市場結果存進 data 分支（raw/market/），下次抓不到資料時沿用"""
+    import pickle, tarfile
+    os.makedirs(MSNAP, exist_ok=True)
+    with open(os.path.join(MSNAP, "last.pkl"), "wb") as fh:
+        pickle.dump({k: mres.get(k) for k in SNAP_KEYS}, fh)
+    with tarfile.open(os.path.join(MSNAP, "m.tar.gz"), "w:gz") as tf:
+        tf.add(os.path.join(OUT, "m"), arcname="m")
+    print("market snapshot saved", mres["day"])
+
+
+def load_market_snapshot():
+    import pickle
+    try:
+        with open(os.path.join(MSNAP, "last.pkl"), "rb") as fh:
+            snap = pickle.load(fh)
+        snap["_from_snap"] = True
+        snap["summary"] = dict(snap["summary"])
+        return snap
+    except Exception as ex:
+        print("no market snapshot", ex)
+        return None
+
+
+def restore_lite(snap):
+    import tarfile, shutil
+    d = os.path.join(OUT, "m")
+    shutil.rmtree(d, ignore_errors=True)
+    try:
+        with tarfile.open(os.path.join(MSNAP, "m.tar.gz"), "r:gz") as tf:
+            tf.extractall(OUT, filter="data")
+        print("lite pages restored from snapshot", snap["day"])
+    except Exception as ex:
+        print("restore lite failed", ex)
+
+
+def pick_market(mres, snap, last_day, cal, max_gap=5):
+    """回傳 (要用的全市場結果, 沿用的日期或 None)。今天的優先；否則用最近的一份，跟今天差不超過 max_gap 個交易日"""
+    cands = [x for x in (mres, snap) if x and x.get("summary") and x.get("day")]
+    for x in cands:
+        if x["day"] == last_day:
+            return x, None
+    cands = [x for x in cands if x["day"] < last_day]
+    if not cands:
+        return None, None
+    x = max(cands, key=lambda c: c["day"])
+    gap = sum(1 for d in cal if x["day"] < d <= last_day)
+    return (x, x["day"]) if gap <= max_gap else (None, None)
+
+
 def write_lite(mres):
     """自選股以外的簡易個股頁：site/m/{代號}.json、搜尋清單 site/m/list.json、日期 site/m/cal.json"""
     d = os.path.join(OUT, "m")
@@ -800,24 +854,40 @@ def main():
         import traceback
         traceback.print_exc()
         print("market failed, keep watchlist model", ex)
-    if mres and mres.get("summary") and mres["day"] == last_day:
+    # 全市場這次沒算出今天的分數（官方資料抓不到等）：沿用最近一次成功的全市場分數並標示日期，
+    # 不要悄悄換回只在自選股裡排名；超過 5 個交易日才退回自選股模型，網站也會寫明
+    snap = load_market_snapshot()
+    use, mstale = pick_market(mres, snap, last_day, cal)
+    if use is not None and mres is not use:
+        mres = use
+    if use is not None:
         ms = mres["summary"]
         ms.update({"n_stocks": mres["n_stocks"], "n_today": mres["n_universe_today"], "universe_kind": "market",
                    "hold_period": model_sum.get("hold_period"),
                    "version": {**model_sum["version"], "last_label": mres["last_label"], "data": mres["day"]},
                    "compare119": {"n": model_sum.get("n_stocks"), "ic": model_sum.get("ic"),
                                   "q5": (model_sum.get("q5_ex") or {}).get("mean")}})
+        ms.pop("stale_day", None)
+        if mstale:
+            ms["stale_day"] = mstale
+            print("market: use scores of", mstale, "(today", last_day, ")")
         model_sum = ms
         scores, importance = mres["scores"], mres["importance"]
         noscore = {r["sid"]: r["noscore"] for r in mres["rows"] if r["noscore"]}
-        os.makedirs(os.path.join(RAW, "log_m"), exist_ok=True)
-        with open(os.path.join(RAW, "log_m", f"{last_day}.json"), "w", encoding="utf-8") as fh:
-            json.dump({r.sid: int(r.score) for r in scores.itertuples()}, fh, separators=(",", ":"))
+        if not mstale:                  # 上線紀錄只記當天真的算出來的分數
+            os.makedirs(os.path.join(RAW, "log_m"), exist_ok=True)
+            with open(os.path.join(RAW, "log_m", f"{mres['day']}.json"), "w", encoding="utf-8") as fh:
+                json.dump({r.sid: int(r.score) for r in scores.itertuples()}, fh, separators=(",", ":"))
         dump(os.path.join(OUT, "market.json"), {"day": mres["day"], "rows": mres["rows"]})
-    elif mres:
-        print("market day", mres.get("day"), "!= watchlist day", last_day, "→ keep watchlist model today")
-    if mres and mres.get("lite"):
+    else:
+        model_sum["market_fail"] = True
+        print("market unavailable (no result within 5 trading days) → watchlist model, labelled on site")
+    if mres and mres.get("lite") and use is mres:
         write_lite(mres)
+        if not mstale and not (snap and snap.get("day") == mres["day"] and snap.get("_from_snap")):
+            save_market_snapshot(mres)
+    elif snap:                          # 沿用、或全市場整個不能用時：至少把上次的簡易頁、選股頁放回去（頁面上有日期）
+        restore_lite(snap)
     score_of = {r.sid: r for r in scores.itertuples()}
     print("backtest short…", len(uni_short))
     bt_short = PL.backtest_short([(d, o, h, l, c, a, {"dir": np.array([mdir.get(s, {}).get(x, 0) for x in d])}, ex)
