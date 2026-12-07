@@ -145,6 +145,7 @@ body.v-fol #p-fol,body.v-pick #p-pick,body.v-lite #p-lite,body.v-home #p-home,bo
 .pk li,.wl li.sr{display:flex;align-items:stretch}.pk li>button[data-go],.wl li.sr>button[data-lite]{flex:1;min-width:0}
 .star{flex:none;width:44px;border:0;border-bottom:1px solid var(--line);background:none;color:#9aa1ab;font-size:20px;cursor:pointer;padding:0}.star.on{color:#f5a623}.ov li>.star{width:40px;flex:none;display:flex;align-items:center;justify-content:center;padding:0 0 0 2px;border-bottom:1px solid var(--line)}.ov li>button[data-go]{width:auto}.wl .star{width:38px;display:block;padding:0;border-left:0;border-bottom:0;text-align:center}
 .pk button[data-go]{grid-template-columns:minmax(0,1.4fr) minmax(0,.7fr) auto}.pk .tg{font-size:11px;padding:0 5px;border-radius:4px;background:var(--soft);color:var(--mut);margin-left:4px;white-space:nowrap}
+.rhtml{font-size:14px;line-height:1.7}.rhtml table{display:block;overflow-x:auto;font-size:13px}.rhtml h2{font-size:16px;margin:16px 0 6px}.rhtml h3{font-size:15px}.rhtml code{font-size:12px;background:var(--soft);padding:0 3px;border-radius:3px}
 .lchart{width:100%;height:auto;display:block}.lleg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--mut);margin:4px 0}.lleg i{display:inline-block;width:14px;height:3px;border-radius:2px;vertical-align:middle;margin-right:4px}
 .mres li button{opacity:.95}.mres .gh{background:var(--blue2)}
 .why2{list-style:none;margin:4px 0;padding:0}.why2 li{display:grid;grid-template-columns:10em minmax(0,1fr) 2.5em;gap:8px;align-items:center;font-size:12px;margin:3px 0}.why2 i{display:block;height:8px;border-radius:4px;background:var(--blue)}.why2 b{text-align:right}
@@ -1730,7 +1731,35 @@ function calibCard(m){
   <p class="small">同期全部股票之後上漲的比例是 ${pct(c.all_up,0)}。「贏過一半股票」的基準是 50%：80 分以上每一年在 ${pct(Math.min(...ys),0)}～${pct(Math.max(...ys),0)} 之間，${ys.length} 年裡 ${ok} 年超過 50%。<b>分數越高越好是穩定的，但差距是幾個百分點，不是穩賺。</b></p>
   ${fb?`<p class="small"><b>全市場驗證</b>（只用價格類指標、每天約 ${Math.round(m.full_market.stocks_per_day)} 檔）：80 分以上贏過一半股票 ${pct(fb[1].win,0)}、上漲 ${pct(fb[1].up,0)}；20 分以下 ${pct(fb[0].win,0)}、${pct(fb[0].up,0)}。</p>`:''}</div>`;
 }
-function modelSection(){
+function liveSection(){
+  const m=D.model;if(!m)return'';const L=D.live;
+  return`<section>${liveMarketCard(m)}
+  ${healthCard(m)}
+  ${versionCard(m)}
+  <details class="more"><summary>舊模型（只在自選股裡排名）的上線紀錄</summary>
+  <div class="card" style="margin-top:8px">${L&&L.days?`<p>從 ${esc(L.since)} 開始、已經對答案 ${L.days} 天：分數 80 以上的股票之後 20 天平均 <b class="num">${spct(L.top_fwd)}</b>，20 以下 <span class="num">${spct(L.bot_fwd)}</span>，全部平均 <span class="num">${spct(L.all_fwd)}</span>。</p>`:`<p class="small">系統從 ${esc(L&&L.since||D.generated)} 開始每天存下所有股票的分數，存滿 20 個交易日後會自動對答案，結果顯示在這裡。這是唯一不受回測偏差影響的成績。（目前已記錄 ${L?L.logs:0} 天）</p>`}</div>
+  <p class="small">2026-12-07 以前網站用的是只在自選股裡排名的模型，這份紀錄繼續保留做對照。</p></details></section>`;
+}
+function liveMarketCard(m){
+  const L=D.live_m;
+  const head='<div class="card"><h3>全市場分數上線後的真實成績</h3>';
+  if(!L)return head+'<p>還沒有上線紀錄。</p></div>';
+  if(!L.checked)return head+`<p>全市場分數從 <b>${esc(L.since)}</b> 開始每天收盤後記下來（已經記了 ${L.logged} 天）。分數要等 20 個交易日後才能對答案，第一次大約是 <b>${esc(L.due_hint||'一個月後')}</b>，到時候這裡會自動出現結果。</p><p class="small">回測的成績（「分數準不準」那一頁）是用過去的資料算的；這裡是真的事先給了分數、再看之後的結果，比較可信。</p></div>`;
+  return head+`<p>從 ${esc(L.since)} 開始、已經對答案 <b>${L.checked}</b> 天：分數 80 以上的股票之後 20 天平均 <b class="num ${cls(L.top)}">${spct(L.top,1)}</b>，全部股票平均 <span class="num">${spct(L.all,1)}</span>，20 以下 <span class="num">${spct(L.bot,1)}</span>。</p>
+    <p>高分組贏過平均的天數：<b>${L.win_days}／${L.checked}</b>。回測說每 20 天平均贏 ${m.q5_ex?spct(m.q5_ex.mean,1):'—'}。${L.checked<60?'天數還少（而且連續幾天的結果高度重疊），先看方向，不要看數字大小。':''}</p></div>`;
+}
+/* 模型實際看重哪些指標：樣本外（每一年模型沒看過的資料）打亂一項指標後，預測準度掉多少 */
+function impCard(){
+  const O=D.oos_importance;
+  const ins=`<ol class="small">${(D.importance||[]).slice(0,10).map(x=>`<li>${esc(x.name)}</li>`).join('')}</ol>`;
+  if(!O)return`<details class="more"><summary>模型最看重哪些指標</summary>${ins}<p class="small">依「把這項資料打亂後，模型變差多少」排序（用訓練資料算的）。</p></details>`;
+  const top=O.rows.slice(0,10),mx=Math.max(...top.map(r=>r.drop),1e-9);
+  return`<div class="card"><h3>模型實際看重哪些指標</h3><p class="small">用每一年「模型沒看過的資料」（${O.start}–${O.end} 年）檢查：把一項指標打亂後，分數跟之後實際漲跌的關係少了多少。少越多，代表這項指標在實際預測時越有用。</p>
+    ${top.map(r=>`<div class="cbar" style="grid-template-columns:11em minmax(0,1fr) 9em"><span>${esc(r.name)}</span><i style="width:${Math.max(2,r.drop/mx*100).toFixed(0)}%"></i><b class="num small">少 ${pct(Math.max(0,r.drop)/O.base,0)}・${r.pos_years}/${r.years} 年</b></div>`).join('')}
+    <p class="small">「少 x%」＝打亂這一項後，準度少掉的比例；「幾/幾 年」＝有幾年打亂後真的變差。單一指標少得不多是正常的：很多指標彼此相關，打亂一個，模型還能從別的看到類似的資訊。「大盤」的指標每檔都一樣，它的作用是讓模型在大盤好壞不同時，看重不同的東西（例如大盤弱的時候，波動小的股票比較抗跌）。</p>
+    <details class="more"><summary>跟「訓練時」的排名比</summary>${ins}<p class="small">這是用最後一次訓練的資料算的（模型看過），容易高估；上面樣本外的比較可信。</p></details></div>`;
+}
+function modelSection(part){
   const m=D.model;if(!m)return'';
   const q=[0,1,2,3,4].map(k=>m.q_ret[k]),qmax=Math.max(...q.map(Math.abs));
   const yrs=Object.entries(m.ic_year),good=yrs.filter(([,v])=>v>0).length,imax=Math.max(...yrs.map(([,v])=>Math.abs(v)));
@@ -1742,9 +1771,8 @@ function modelSection(){
     <div class="card"><h3>每一年都有效嗎</h3>${yrs.map(([y,v])=>`<div class="cbar"><span>${y}</span><i style="width:${(Math.abs(v)/imax*100).toFixed(0)}%;background:${v>0?'var(--blue)':'var(--warn)'}"></i><b class="num">${v>0?'有效':'無效'}</b></div>`).join('')}<p class="small"><b>${yrs.length} 年裡 ${good} 年有效</b>（分數高的股票之後平均表現比分數低的好）。效果不大但很穩定。</p></div>
     <div class="card"><h3>分數最高的 20% 贏平均多少</h3>${m.q5_ex?`<p class="big-v num">${spct(m.q5_ex.mean,1)}</p><p class="small">每 20 個交易日（約一個月），分數最高 20% 的股票比同一天全部股票的平均多漲這麼多。95% 信賴區間 ${spct(m.q5_ex.ci[0],1)} ～ ${spct(m.q5_ex.ci[1],1)}，<b>${m.q5_ex.years} 年裡 ${m.q5_ex.years_pos} 年贏平均</b>。${m.universe_kind==='market'?`股票池是<b>當時</b>全市場成交量夠的股票（包含後來下市的），沒有事後挑股票的偏差。`:`股票池是目前的 ${m.n_stocks||'約 120'} 檔。`}</p>`:''}${m.compare119&&m.compare119.q5!=null?`<p class="small">對照：同一個模型只在自選股 ${m.compare119.n} 檔裡排名時是 ${spct(m.compare119.q5,1)}。</p>`:''}${m.full_market?`<p class="small"><b>全市場驗證</b>：同一套方法（只用價格類指標）放到 ${esc(m.full_market.start)}–${esc(m.full_market.end)} 當時所有上市櫃、成交量夠的股票（每天約 ${Math.round(m.full_market.stocks_per_day)} 檔，包含後來下市的），分數最高 20% 每 20 個交易日贏平均 <b class="num">${spct(m.full_market.q5_ex,1)}</b>（${spct(m.full_market.q5_ci[0],1)} ～ ${spct(m.full_market.q5_ci[1],1)}），${m.full_market.years} 年裡 ${m.full_market.q5_years_pos} 年成立。<b>分數的排序能力是真的，但幅度不大。</b></p>`:''}</div>
   </div>
-  ${healthCard(m)}
-  ${calibCard(m)}
-  ${holdCardStats(m)}
+  ${part==='live'?'':calibCard(m)}
+  ${part==='live'?'':holdCardStats(m)}
   <details class="more"><summary>只買分數前 10 名會怎樣（結果不穩定，僅供參考）</summary>
     <table><thead><tr><th></th><th>年化報酬</th><th>最大回檔</th></tr></thead><tbody><tr><td>分數前 10 名</td><td class="num">${spct(m.port_cagr,0)}</td><td class="num">${pct(m.port_mdd,0)}</td></tr><tr><td>全部平均買</td><td class="num">${spct(m.eq_cagr,0)}</td><td class="num">${pct(m.eq_mdd,0)}</td></tr><tr><td>0050</td><td class="num">${spct(m.bench_cagr,0)}</td><td class="num">${pct(m.bench_mdd,0)}</td></tr></tbody></table>
     <p class="small">${m.universe_kind==='market'?'全市場':`目前 ${m.n_stocks||'約 120'} 檔`}，${esc(m.start)} 到 ${esc(m.end)}，每 20 個交易日換一次股，已扣手續費和稅。${m.port_cagr_lo!=null?`從哪一天開始換股會影響結果：${m.starts} 種起始日從 ${spct(m.port_cagr_lo,0)} 到 ${spct(m.port_cagr_hi,0)}，上面是中位數；最差的起始日最大回檔 ${pct(m.port_mdd_worst,0)}。`:''}</p>
@@ -1752,11 +1780,23 @@ function modelSection(){
     <div class="card mc">${curveSVG(m.curve)}</div>
   </details>
   ${m.universe_kind==='market'?`<div class="verdict"><b>這些成績怎麼來的</b>：用<b>當時</b>全市場成交量夠的股票回測（2017 年起每年只用之前的資料訓練，包含後來下市的公司），沒有「事後挑贏家」的偏差。但它仍是回測：沒有算買賣價差，也不保證未來一樣。真正的成績要看下面的上線後紀錄。</div>`:`<div class="verdict bad"><b>一定要知道的偏差</b>：這些股票是你「現在」關注的，很多是這幾年漲最多的 AI 股，等於事後挑出贏家。${m.full_market?`同一段期間每天平均買這批股票，年化約 ${spct(m.full_market.a119_ew_cagr,0)}；平均買當時全市場成交量夠的股票只有約 ${spct(m.full_market.ew_cagr,0)}。`:''}所以這批股票的報酬數字一定被高估，要看的是「分數高的比同一批平均多多少」。真正的成績要看下面的上線後紀錄。</div>`}
-  <div class="card"><h3>上線後的真實成績</h3>${L&&L.days?`<p>從 ${esc(L.since)} 開始、已經對答案 ${L.days} 天：分數 80 以上的股票之後 20 天平均 <b class="num">${spct(L.top_fwd)}</b>，20 以下 <span class="num">${spct(L.bot_fwd)}</span>，全部平均 <span class="num">${spct(L.all_fwd)}</span>。</p>`:`<p class="small">系統從 ${esc(L&&L.since||D.generated)} 開始每天存下所有股票的分數，存滿 20 個交易日後會自動對答案，結果顯示在這裡。這是唯一不受回測偏差影響的成績。（目前已記錄 ${L?L.logs:0} 天）</p>`}</div>
-  ${versionCard(m)}
-  <details class="more"><summary>模型最看重哪些指標</summary><ol class="small">${D.importance.slice(0,10).map(x=>`<li>${esc(x.name)}</li>`).join('')}</ol><p class="small">依「把這項資料打亂後，模型變差多少」排序。</p></details></section>${errSection()}`;
+  ${impCard()}
+  </summary><ol class="small">${D.importance.slice(0,10).map(x=>`<li>${esc(x.name)}</li>`).join('')}</ol><p class="small">依「把這項資料打亂後，模型變差多少」排序。</p></details></section>${errSection()}`;
+}
+let stab=LS.get('tw-stab')||'score',RSJ=null;
+function statTabs(){return`<div class="seg" style="margin:0 0 14px">${[['score','分數準不準'],['live','上線後'],['kline','K 線訊號'],['research','研究紀錄']].map(([k,t])=>`<button data-stab="${k}" aria-pressed="${stab===k}">${t}</button>`).join('')}</div>`}
+async function researchPage(){
+  const el=$('#p-stats'),head=`<h2>研究紀錄</h2>${statTabs()}<p class="lead">每一次改網站的規則以前做的研究和驗證。做法是先寫好「怎樣才算有效」，再看結果決定改不改；報告也給 ChatGPT 審查過。沒通過的也留著。</p>`;
+  if(!RSJ){el.innerHTML=head+'<p class="small">載入中…</p>';try{RSJ=await fetch('research.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw 0;return r.json()})}catch(e){RSJ=null}
+    if(st.view!=='stats'||stab!=='research')return}
+  if(!RSJ){el.innerHTML=head+'<div class="card"><p>研究紀錄載入失敗，請稍後再試。</p></div>';return}
+  el.innerHTML=head+RSJ.map(r=>`<details class="card more"><summary><b>${esc(r.title)}</b><br><span class="small mut">${esc(r.date)}・${esc(r.kind)}</span></summary><div class="rhtml">${r.html}</div></details>`).join('')+
+    '<p class="small">原始檔在 GitHub 的 research/ 資料夾，每個數字都能用裡面的程式重算。</p>';
 }
 function pageStats(){
+  if(stab==='research'){researchPage();return}
+  if(stab==='score'){$('#p-stats').innerHTML=`<h2>分數準不準：回測</h2>${statTabs()}${modelSection('score')}`;return}
+  if(stab==='live'){$('#p-stats').innerHTML=`<h2>上線後：真的事先給分數，再看結果</h2>${statTabs()}${liveSection()}`;return}
   const C=TFC[stf],types=Object.keys(stf==='W'?D.stats_w:D.stats),one='隨便挑一'+(stf==='W'?'週':'天');
   const J=types.map(t=>({t,...judge(t,sh,stf)})).filter(x=>x.s);
   const lo=Math.min(...J.map(x=>x.x.win)),hi=Math.max(...J.map(x=>x.x.win));
@@ -1768,7 +1808,7 @@ function pageStats(){
   const cg=cells.filter(c=>c.ed>=0.03);if(stf!=='D')cells.length=0;
   const heat=ct.sort().map(t=>`<tr><td>${esc(t)}</td>${zs.map(z=>{const x=D.candle_stats[t][z]&&D.candle_stats[t][z][sh];if(!x||!x.n)return'<td class="cell mut">—</td>';const ed=x.win-bu,a=Math.min(1,Math.abs(ed)/0.08);
     return`<td class="cell" style="background:${ed>=0?`rgba(229,56,59,${(a*.35).toFixed(2)})`:`rgba(14,159,110,${(a*.35).toFixed(2)})`}"><b class="num">${pct(x.win,0)}</b><br><span class="mut num">${x.n} 次</span></td>`}).join('')}</tr>`).join('');
-  $('#p-stats').innerHTML=`<h2>重點：綜合分數小幅但穩定有效；單一 K 線訊號只能當參考</h2>${modelSection()}
+  $('#p-stats').innerHTML=`<h2>K 線訊號：單一訊號只能當參考</h2>${statTabs()}
   <p class="lead">我們用 ${D.universe} 檔台股、2014 年到現在的資料，檢查每個常見的 K 線訊號出現之後，股票真的照書上說的方向走的機率有多高，再跟「${one}買」比較。</p>
   <div class="seg" id="stf" style="margin-bottom:12px"><button data-tf="D" aria-pressed="${stf==='D'}">日 K 型態</button><button data-tf="W" aria-pressed="${stf==='W'}">週 K 型態</button></div>
   <div class="sumgrid">
@@ -1786,6 +1826,7 @@ function pageStats(){
   <details class="more"><summary>給想深入的人：所有訊號的詳細數字</summary><div class="scroll"><table><thead><tr><th>訊號</th><th>次數</th><th>成功率</th><th>隨便挑一天</th><th>差幾個百分點</th><th>平均漲跌</th><th>2014–20／2021 後</th></tr></thead><tbody>${J.map(x=>`<tr><td>${esc(x.t)}</td><td class="num">${x.x.n}</td><td class="num">${pct(x.x.win)}</td><td class="num mut">${pct(x.base)}</td><td class="num">${(x.ed>=0?'+':'')+(x.ed*100).toFixed(1)}</td><td class="num ${cls(x.x.avg)}">${spct(x.x.avg)}</td><td class="num">${pct(x.x.win_a,0)}／${pct(x.x.win_b,0)}</td></tr>`).join('')}</tbody></table></div><p class="small">成功的定義：看漲訊號是扣掉買賣成本（約 ${pct(D.cost_round,2)}）後有賺，看跌訊號是之後股價下跌。樣本少於 ${D.min_n} 次算「樣本太少」；前後兩段時間成功率差超過 10 個百分點算「不一致」。</p></details>`;
 }
 
+$('#p-stats').addEventListener('click',e=>{const b=e.target.closest('[data-stab]');if(!b)return;stab=b.dataset.stab;LS.set('tw-stab',stab);pageStats();scrollTo(0,0)});
 /* ---------- 頁面：資料檢核 ---------- */
 function pageData(){
   const rows=D.order.map(s=>[s,D.ov[s]]).filter(([s,S])=>S.report).map(([s,S])=>{const r=S.report,x=r.cross;

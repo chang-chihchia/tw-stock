@@ -356,6 +356,34 @@ def universe(fdf):
     return fdf[(fdf["liq"] >= LIQ) & fdf["r120"].notna()]
 
 
+def live_market(u, cal):
+    """全市場分數的上線紀錄：raw/log_m/{日期}.json 是當天收盤後真的給出的分數；20 個交易日後用同一份官方資料對答案"""
+    d = os.path.join(ROOT, "raw", "log_m")
+    days = sorted(f[:-5] for f in os.listdir(d) if f.endswith(".json")) if os.path.isdir(d) else []
+    if not days:
+        return None
+    fw = u[u["date"].isin(days)][["date", "sid", "fwd"]].dropna()
+    out = []
+    for day in days:
+        sc = json.load(open(os.path.join(d, day + ".json")))
+        t = fw[fw["date"] == day]
+        t = t[t["sid"].isin(sc.keys())]
+        if len(t) < 100:
+            continue
+        s_ = t["sid"].map(sc).astype(float)
+        out.append({"day": day, "n": int(len(t)), "top": float(t.loc[s_ >= 80, "fwd"].mean()), "bot": float(t.loc[s_ <= 20, "fwd"].mean()),
+                    "all": float(t["fwd"].mean()), "ic": float(s_.rank().corr(t["fwd"].rank()))})
+    pos = {x: i for i, x in enumerate(cal)}
+    first = days[0]
+    due = cal[pos[first] + 20] if first in pos and pos[first] + 20 < len(cal) else str(np.busday_offset(first, 20, roll="forward"))   # 還沒到：用工作天估（不含國定假日）
+    res = {"since": first, "logged": len(days), "checked": len(out), "due_hint": due, "days": out[-250:]}
+    if out:
+        res.update(top=float(np.mean([x["top"] for x in out])), bot=float(np.mean([x["bot"] for x in out])),
+                   all=float(np.mean([x["all"] for x in out])), ic=float(np.mean([x["ic"] for x in out])),
+                   win_days=int(sum(x["top"] > x["all"] for x in out)))
+    return res
+
+
 def run(bench_close=None):
     """回傳 dict：day、scores（DataFrame，跟 model.final_scores 同格式）、importance、oos、summary、universe 統計、rows（全市場每檔最新資料）"""
     if not os.path.isdir(os.path.join(HIST, "tw")) and not ensure_hist():
@@ -392,8 +420,11 @@ def _run(bench_close, key):
     del fdf, fs
     import gc
     gc.collect()
-    oos = M.walk_forward(u, feats=M.FCOLS)
+    imp = {}
+    oos = M.walk_forward(u, feats=M.FCOLS, imp=imp)
     log(f"walk-forward {time.time()-t0:.0f}s")
+    oos_imp = M.oos_importance(imp)
+    live_m = live_market(u, cal)
     oos = oos[["date", "sid", "pred", "fwd"]]          # 只留需要的欄位，省記憶體
     gc.collect()
     # 持股健檢的統計（P2）：樣本外分數的當天百分位 × 60 日後報酬、0050、年線、離高點
@@ -456,7 +487,7 @@ def _run(bench_close, key):
     for r in rows:
         r["ind"] = inds.get(r["sid"])
     res = {"day": day, "scores": scores, "lite": lites, "cal": [str(x) for x in cal[-LITE_DAYS:]], "importance": importance, "oos": oos,
-           "summary": summ, "rows": rows, "hold_rules": hold_rules, "recovery": recovery, "n_universe_today": int(len(scores)), "n_stocks": int(u["sid"].nunique()),
+           "summary": summ, "rows": rows, "hold_rules": hold_rules, "recovery": recovery, "oos_importance": oos_imp, "live_m": live_m, "n_universe_today": int(len(scores)), "n_stocks": int(u["sid"].nunique()),
            "n_listed_today": int((last["date"] == day).sum()), "last_label": str(u.loc[u["fwd"].notna(), "date"].max()),
            "seconds": round(time.time() - t0)}
     try:

@@ -566,7 +566,8 @@ def dump(path, obj):
 
 
 MSNAP = os.path.join(RAW, "market")
-SNAP_KEYS = ("day", "scores", "importance", "summary", "rows", "n_stocks", "n_universe_today", "last_label", "hold_rules", "recovery")
+SNAP_KEYS = ("day", "scores", "importance", "summary", "rows", "n_stocks", "n_universe_today", "last_label", "hold_rules", "recovery",
+             "oos_importance", "live_m")
 
 
 def save_market_snapshot(mres):
@@ -617,6 +618,40 @@ def pick_market(mres, snap, last_day, cal, max_gap=5):
     x = max(cands, key=lambda c: c["day"])
     gap = sum(1 for d in cal if x["day"] < d <= last_day)
     return (x, x["day"]) if gap <= max_gap else (None, None)
+
+
+def write_research():
+    """研究紀錄頁：research/reports、research/design 的報告轉成 HTML（site/research.json），網站上照日期列出"""
+    import glob
+    import re
+    try:
+        import markdown
+    except ImportError:
+        print("markdown not installed, skip research log")
+        return
+    out = []
+    for kind, pat in (("報告", "reports"), ("設計", "design")):
+        for fp in glob.glob(os.path.join(ROOT, "research", pat, "*.md")):
+            txt = open(fp, encoding="utf-8").read()
+            fn = os.path.basename(fp)
+            m = re.match(r"(\d{4}-\d{2}-\d{2})_(.+)\.md$", fn)
+            if not m:
+                continue
+            title = next((l[2:].strip() for l in txt.splitlines() if l.startswith("# ")), m.group(2))
+            body = re.sub(r"^# .*\n", "", txt, count=1)
+            # Python-Markdown 要求清單、表格前面有空行；報告常常直接接在段落後面，補上
+            lines, fixed = body.split("\n"), []
+            blk = re.compile(r"^\s*([-*] |\d+\. |\|)")
+            for i, l in enumerate(lines):
+                if blk.match(l) and fixed and fixed[-1].strip() and not blk.match(fixed[-1]) and not fixed[-1].startswith("  "):
+                    fixed.append("")
+                fixed.append(l)
+            body = "\n".join(fixed)
+            out.append({"date": m.group(1), "kind": kind, "file": fn, "title": title,
+                        "html": markdown.markdown(body, extensions=["tables"])})
+    out.sort(key=lambda r: (r["date"], r["file"]), reverse=True)
+    dump(os.path.join(OUT, "research.json"), out)
+    print("research log", len(out))
 
 
 def write_lite(mres):
@@ -862,6 +897,7 @@ def main():
         print("market failed, keep watchlist model", ex)
     # 全市場這次沒算出今天的分數（官方資料抓不到等）：沿用最近一次成功的全市場分數並標示日期，
     # 不要悄悄換回只在自選股裡排名；超過 5 個交易日才退回自選股模型，網站也會寫明
+    oos_imp = live_m = None
     snap = load_market_snapshot()
     use, mstale = pick_market(mres, snap, last_day, cal)
     if use is not None and mres is not use:
@@ -874,6 +910,7 @@ def main():
                    "compare119": {"n": model_sum.get("n_stocks"), "ic": model_sum.get("ic"),
                                   "q5": (model_sum.get("q5_ex") or {}).get("mean")}})
         ms.pop("stale_day", None)
+        oos_imp, live_m = mres.get("oos_importance"), mres.get("live_m")
         if mres.get("hold_rules"):           # 持股健檢的統計也換成全市場（P2）
             hold_rules = mres["hold_rules"]
         if mres.get("recovery"):
@@ -892,6 +929,7 @@ def main():
     else:
         model_sum["market_fail"] = True
         print("market unavailable (no result within 5 trading days) → watchlist model, labelled on site")
+    write_research()
     if mres and mres.get("lite") and use is mres:
         write_lite(mres)
         if not mstale and not (snap and snap.get("day") == mres["day"] and snap.get("_from_snap")):
@@ -1016,6 +1054,7 @@ def main():
           "score_n": model_sum.get("n_today") if model_sum.get("universe_kind") == "market" else len(uni_short), "order": [o["sid"] for o in overview], "groups": groups,
           "pending": pending, "official_days": len(official()), "baseline": baseline,
           "model": model_sum, "importance": [{"k": k, "name": M.FEATS[k], "v": v} for k, v in importance], "live": live,
+          "oos_importance": oos_imp, "live_m": live_m,
           "stats": stats, "candle_stats": cstats, "stats_w": stats_w, "baseline_w": baseline_w, "hw": HW, "hm": HM, "bt_short": bt_short, "errors": errors, "hold_rules": hold_rules, "portfolio": port, "overnight": ovn, "recovery": rec, "bt_long": bt_long, "overview": overview})
     old = os.path.join(OUT, "data.json")
     if os.path.exists(old):

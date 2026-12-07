@@ -125,7 +125,7 @@ def _model(early_stopping=False, seed=0):
                                          l2_regularization=1.0, early_stopping=early_stopping, random_state=seed)
 
 
-def walk_forward(df, first_year=2017, make=None, frac=1.0, seed=0, feats=None, verbose=True):
+def walk_forward(df, first_year=2017, make=None, frac=1.0, seed=0, feats=None, verbose=True, imp=None):
     """df: 全部股票的特徵（含 sid, date, fwd）。回傳每一筆的樣本外預測。
     make/frac/seed/feats 給研究比較用（research/compare.py）：換模型、每年訓練資料只抽 frac 比例、換特徵"""
     make = make or _model
@@ -157,12 +157,46 @@ def walk_forward(df, first_year=2017, make=None, frac=1.0, seed=0, feats=None, v
             tr = tr.sample(frac=frac, random_state=seed * 1000 + y)
         m = make().fit(tr[fc], tr["tg"])
         te = te.assign(pred=m.predict(te[fc]))
+        if imp is not None:
+            imp[y] = _oos_perm(m, te, fc, y)
         preds.append(te)
         if verbose:
             print("  walk-forward", y, "train", len(tr), "test", len(te))
     if verbose:
         print("  訓練標籤結束到測試開始的交易日間隔:", gap)
     return pd.concat(preds) if preds else pd.DataFrame()
+
+
+def _oos_perm(m, te, fc, y, n=30000):
+    """樣本外的指標重要度：這一年的測試資料（模型沒看過）裡，把一項指標打亂後，預測跟實際排名的相關掉多少"""
+    t = te[te["tg"].notna()]
+    if len(t) < 2000:
+        return None
+    t = t.sample(min(n, len(t)), random_state=y)
+    X, yv = t[fc].copy(), t["tg"].values
+    base = float(np.corrcoef(m.predict(X), yv)[0, 1])
+    rng = np.random.default_rng(y)
+    out = {}
+    for c in fc:
+        keep = X[c].values.copy()
+        X[c] = rng.permutation(keep)
+        out[c] = base - float(np.corrcoef(m.predict(X), yv)[0, 1])
+        X[c] = keep
+    return {"base": base, "drop": out}
+
+
+def oos_importance(imp):
+    """把每一年的樣本外重要度整理成：平均掉多少、幾年是正的"""
+    years = {y: v for y, v in imp.items() if v}
+    if not years:
+        return None
+    feats = list(next(iter(years.values()))["drop"])
+    rows = []
+    for k in feats:
+        d = [v["drop"][k] for v in years.values()]
+        rows.append({"k": k, "name": FEATS.get(k, k), "drop": float(np.mean(d)), "pos_years": int(sum(x > 0 for x in d)), "years": len(d)})
+    rows.sort(key=lambda r: -r["drop"])
+    return {"rows": rows, "base": float(np.mean([v["base"] for v in years.values()])), "start": min(years), "end": max(years)}
 
 
 def final_scores(df):
