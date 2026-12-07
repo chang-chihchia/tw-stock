@@ -409,6 +409,87 @@ def hold_rules(oos, closes, bench):
     return out
 
 
+HOLD_SELL = ("switch", "deep_hi", "deep", "hi_below")   # 年線下：網站建議出場換股（P2 全市場重驗後，2026-12-07）
+COST_STK = 0.001425 * 2 + 0.003                          # 換成別的個股：賣（手續費＋證交稅）＋買（手續費）
+
+
+def hold_class(up, deep, rk):
+    """持股健檢的 6 種狀況（numpy 陣列版）"""
+    return np.where(up, np.where(rk >= 0.8, "hold_hi", "hold"),
+                    np.where(deep, np.where(rk >= 0.5, "deep_hi", "deep"), np.where(rk >= 0.8, "hi_below", "switch")))
+
+
+def _boot_q(daily, rng, n=2000):
+    """季區塊 bootstrap（60 日報酬彼此重疊，用季當區塊），回傳平均的 95% 區間"""
+    q = daily.index.str[:4] + "Q" + ((daily.index.str[5:7].astype(int) - 1) // 3).astype(str)
+    g = daily.groupby(q)
+    sums, cnts = g.sum().values, g.size().values
+    idx = rng.integers(0, len(sums), size=(n, len(sums)))
+    est = sums[idx].sum(1) / cnts[idx].sum(1)
+    return float(np.percentile(est, 2.5)), float(np.percentile(est, 97.5))
+
+
+def hold_rules_market(x, n_stocks):
+    """P2 的方法（research/p2_hold_market.py）每天重算：x 要有 date、sid、rk、fwd60、b60、dd、d_ma200。
+    判定（事先定好）：每天平均 adv 的季區塊 95% 區間下限 > 0 或 ≥7 年為正 → 續抱較好；上限 < 0 或 ≥7 年為負 → 換股較好；其他差不多"""
+    x = x.dropna(subset=["fwd60", "b60", "dd", "d_ma200"]).copy()
+    if x.empty:
+        return None
+    top = x[x["rk"] >= 0.8].groupby("date")["fwd60"].mean().rename("top60")
+    x = x.join(top, on="date")
+    x["adv"] = x["fwd60"] - (x["b60"] - HOLD_SWITCH_COST)
+    x["adv_top"] = x["fwd60"] - (x["top60"] - COST_STK)
+    x["k"] = hold_class((x["d_ma200"] > 0).values, (x["dd"] < -0.4).values, x["rk"].values)
+    rng = np.random.default_rng(0)
+    out = {}
+    for k, name in HOLD_RULES:
+        t = x[x["k"] == k]
+        if len(t) < 300:
+            continue
+        daily = t.groupby("date")["adv"].mean()
+        lo, hi = _boot_q(daily, rng)
+        yy = t.groupby(t["date"].str[:4])["adv"].mean()
+        pos, neg, m = int((yy > 0).sum()), int((yy < 0).sum()), float(daily.mean())
+        v = "hold" if (lo > 0 or pos >= 7) and m > 0 else "switch" if (hi < 0 or neg >= 7) and m < 0 else "same"
+        out[k] = {"name": name, "n": int(len(t)), "stocks": int(t["sid"].nunique()), "hold": float(t["fwd60"].mean()),
+                  "hold_med": float(t["fwd60"].median()), "etf": float((t["b60"] - HOLD_SWITCH_COST).mean()),
+                  "adv": m, "ci": [lo, hi], "adv_top": float(t.groupby("date")["adv_top"].mean().mean()),
+                  "pwin": float((t["adv"] > 0).mean()), "worst10": float(np.percentile(t["fwd60"], 10)),
+                  "years": int(len(yy)), "neg_years": neg, "pos_years": pos, "verdict": v,
+                  "start": t["date"].min()[:4], "end": t["date"].max()[:4]}
+    out["_meta"] = {"universe": "market", "stocks": int(n_stocks), "rule": "P2"}
+    return out
+
+
+def recovery_market(recs, cls, bench):
+    """回本試算（全市場版）：recs＝{代號: (起點日期, 第一次漲到各幅度的天數, 1 年內最低)}；cls＝DataFrame(sid, date, k, top)。
+    全市場一批（含下市），所以只有一組數字（放在 cons）"""
+    acc = {}
+    for sid, g in cls.groupby("sid"):
+        r = recs.get(sid)
+        if r is None:
+            continue
+        at = {d: i for i, d in enumerate(r[0])}
+        for d, k, top in zip(g["date"].values, g["k"].values, g["top"].values):
+            i = at.get(d)
+            if i is None:
+                continue
+            for key in (k, "top" if top else None):
+                if key:
+                    a = acc.setdefault(key, ([], []))
+                    a[0].append(r[1][i])
+                    a[1].append(r[2][i])
+    stocks = {}
+    for key, (f, l) in acc.items():
+        s = _rec_summary(np.array(f, dtype=float), np.array(l, dtype=float))
+        if s:
+            stocks[key] = {"cons": s}
+    b = bench.astype(float).values
+    f, l = _passage(b, list(range(0, len(b) - 751, 3)))
+    return {"g": REC_G, "h": REC_H, "etf": _rec_summary(f, l), "stocks": stocks, "universe": "market",
+            "start": str(bench.index[0])[:4], "cost": 0.0044 + 0.001425 + 0.001}
+
+
 CASH_REGIMES = [
     ("crash", "大盤近 20 天急跌超過 5%"),
     ("deep", "大盤在年線下超過 8%"),

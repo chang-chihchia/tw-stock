@@ -566,7 +566,7 @@ def dump(path, obj):
 
 
 MSNAP = os.path.join(RAW, "market")
-SNAP_KEYS = ("day", "scores", "importance", "summary", "rows", "n_stocks", "n_universe_today", "last_label")
+SNAP_KEYS = ("day", "scores", "importance", "summary", "rows", "n_stocks", "n_universe_today", "last_label", "hold_rules", "recovery")
 
 
 def save_market_snapshot(mres):
@@ -868,6 +868,10 @@ def main():
                    "compare119": {"n": model_sum.get("n_stocks"), "ic": model_sum.get("ic"),
                                   "q5": (model_sum.get("q5_ex") or {}).get("mean")}})
         ms.pop("stale_day", None)
+        if mres.get("hold_rules"):           # 持股健檢的統計也換成全市場（P2）
+            hold_rules = mres["hold_rules"]
+        if mres.get("recovery"):
+            rec = mres["recovery"]
         if mstale:
             ms["stale_day"] = mstale
             print("market: use scores of", mstale, "(today", last_day, ")")

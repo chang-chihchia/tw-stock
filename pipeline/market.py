@@ -233,13 +233,37 @@ def _one(sid):
         ui = pos[u]
         ex |= (di - LOOK < ui) & (ui <= np.where(valid, ei, len(cal) - 1))
     f["excl"] = ex
+    # 持股健檢（P2）：60 個交易日後的含息報酬（同樣的下市處理）、同期 0050、離一年最高收盤多遠
+    ei60 = di + 60
+    v60 = ei60 < len(cal)
+    end60 = np.where(v60, np.array(cal)[np.minimum(ei60, len(cal) - 1)], None)
+    bench = G["bench"]
+    f["fwd60"] = np.array([tr_all.get(e) / trs.iloc[k] - 1 if v60[k] else np.nan for k, e in enumerate(end60)], dtype="float32")
+    f["b60"] = np.array([bench[e] / bench[d] - 1 if v60[k] and e in bench and d in bench else np.nan
+                         for k, (d, e) in enumerate(zip(f["date"], end60))], dtype="float32")
+    ex60 = np.zeros(len(f), dtype=bool)
+    for u in unk:
+        ui = pos[u]
+        ex60 |= (di - LOOK < ui) & (ui <= np.where(v60, ei60, len(cal) - 1))
+    f.loc[ex60, ["fwd60", "b60"]] = np.nan
+    f["dd"] = (trs / trs.rolling(252, min_periods=120).max() - 1).values.astype("float32")
     f["liq"] = [liq_by_date.get(d, np.nan) for d in f["date"]]
     f["ndays"] = np.arange(len(f)) + 1
     f["close"] = t.set_index("date")["c"].reindex(f["date"]).values     # 實際收盤（顯示用）
     f["listed_last"] = listed_last
     f[M.FCOLS] = f[M.FCOLS].astype("float32")
     lite = _lite(sid, t, tr, p, piv, cal, pos) if listed_last == cal[-1] else None
-    return f[["date", "sid", "fwd", "lend", "excl", "kind", "liq", "ndays", "close", "listed_last"] + M.FCOLS], lite
+    # 回本試算的起點：每 5 個交易日取一次（上市滿一年後），看之後 3 年。用市場日曆，下市後當現金（價格不再變），不會丟掉下市的股票
+    rec = None
+    j0 = pos[p["date"].iloc[0]]
+    samp = [(k, pos[d] - j0) for k, d in enumerate(p["date"].values) if k >= 250 and k % 5 == 0]
+    samp = [(k, j) for k, j in samp if j + 750 < len(tr_all) and not ex[k]]
+    if samp:
+        first, low = M._passage(tr_all.values, [j for _, j in samp])
+        if first is not None:
+            rec = ([p["date"].iloc[k] for k, _ in samp], first.astype("float32"), low.astype("float32"))
+    return f[["date", "sid", "fwd", "lend", "excl", "kind", "liq", "ndays", "close", "listed_last",
+              "fwd60", "b60", "dd"] + M.FCOLS], lite, rec
 
 
 LITE_DAYS = 460          # 簡易頁走勢：近一年（250 天）＋算年線需要的前 200 天
@@ -282,7 +306,7 @@ def _lite(sid, t, tr, p, piv, cal, pos):
     return out
 
 
-def build(procs=None):
+def build(procs=None, bench=None):
     import engine as E
     t0 = time.time()
     dev = os.environ.get("TW_MARKET_DEVCACHE")                         # 開發用：把讀好的資料存起來，重跑比較快
@@ -301,26 +325,30 @@ def build(procs=None):
              cal=cal, pos={d: i for i, d in enumerate(cal)}, mk=pd.DataFrame({"date": mkp["date"], "mc": mkp["close"]}),
              unk=df[df["ref_unknown"]].groupby("sid")["date"].apply(list).to_dict(),
              inst=inst, per=per, rev=rev, last_inst=last_inst,
-             first_mkt=df.sort_values("date").groupby("sid")["mkt"].first().to_dict())
+             first_mkt=df.sort_values("date").groupby("sid")["mkt"].first().to_dict(),
+             bench=bench or {})
     sids = sorted(G["by"])
     if os.environ.get("TW_MARKET_LIMIT"):                                # 測試用：只算前 N 檔
         sids = sids[:int(os.environ["TW_MARKET_LIMIT"])]
     del df
     with Pool(procs or int(os.environ.get("TW_MARKET_PROCS", 2))) as pool:
-        parts, lites = [], {}
+        parts, lites, recs = [], {}, {}
         for res in pool.imap_unordered(_one, sids, chunksize=16):
             if res is None:
                 continue
             parts.append(res[0])
+            sid_ = res[0]["sid"].iloc[0]
             if res[1]:
-                lites[res[0]["sid"].iloc[0]] = res[1]
+                lites[sid_] = res[1]
+            if res[2] is not None:
+                recs[sid_] = res[2]
     mkt_of = {s: g["mkt"].iloc[-1] for s, g in G["by"].items()}
     G.clear()
     fdf = pd.concat(parts, ignore_index=True)
     del parts
     fdf[M.FCOLS] = fdf[M.FCOLS].astype("float32")
     log(f"features {len(fdf)} rows in {time.time()-t0:.0f}s")
-    names = dict(names, _lite=lites, _ind=_industry())
+    names = dict(names, _lite=lites, _ind=_industry(), _rec=recs)
     return fdf, names, mkt_of, cal
 
 
@@ -353,9 +381,10 @@ def run(bench_close=None):
 
 def _run(bench_close, key):
     t0 = time.time()
-    fdf, names, mkt_of, cal = build()
-    lites, inds = names.pop("_lite", {}), names.pop("_ind", {})
-    keep = ["date", "sid", "fwd", "lend", "excl", "kind"] + M.FCOLS
+    bench = {} if bench_close is None else {str(d): float(v) for d, v in bench_close.items()}
+    fdf, names, mkt_of, cal = build(bench=bench)
+    lites, inds, recs = names.pop("_lite", {}), names.pop("_ind", {}), names.pop("_rec", {})
+    keep = ["date", "sid", "fwd", "lend", "excl", "kind", "fwd60", "b60", "dd"] + M.FCOLS
     u = universe(fdf)[keep].sort_values(["date", "sid"]).reset_index(drop=True)
     last = fdf.sort_values("date").groupby("sid").tail(1)
     del fdf
@@ -363,9 +392,33 @@ def _run(bench_close, key):
     gc.collect()
     oos = M.walk_forward(u, feats=M.FCOLS)
     log(f"walk-forward {time.time()-t0:.0f}s")
+    oos = oos[["date", "sid", "pred", "fwd"]]          # 只留需要的欄位，省記憶體
+    gc.collect()
+    # 持股健檢的統計（P2）：樣本外分數的當天百分位 × 60 日後報酬、0050、年線、離高點
+    hold_rules = recovery = None
+    try:
+        x = oos[["date", "sid", "pred"]].copy()
+        x["rk"] = x.groupby("date")["pred"].rank(pct=True)
+        x = x.merge(u[["date", "sid", "fwd60", "b60", "dd", "d_ma200"]], on=["date", "sid"], how="left")
+        if bench:
+            hold_rules = M.hold_rules_market(x, u["sid"].nunique())
+            keys = pd.DataFrame([(s_, d_) for s_, r_ in recs.items() for d_ in r_[0]], columns=["sid", "date"])
+            y = keys.merge(x[["sid", "date", "rk", "dd", "d_ma200"]].dropna(), on=["sid", "date"])
+            y["k"] = M.hold_class((y["d_ma200"] > 0).values, (y["dd"] < -0.4).values, y["rk"].values)
+            y["top"] = y["rk"] >= 0.8
+            recovery = M.recovery_market(recs, y[["sid", "date", "k", "top"]], bench_close)
+            del y, keys
+        del x
+        log(f"hold rules {time.time()-t0:.0f}s")
+    except Exception as ex:
+        import traceback
+        traceback.print_exc()
+        log(f"hold rules failed {ex}")
+    del recs
+    gc.collect()
     day, scores, importance = M.final_scores(u)
     log(f"final scores {len(scores)} on {day}")
-    summ = M.summary(oos[["date", "sid", "pred", "fwd"]], bench_close) if bench_close is not None else None
+    summ = M.summary(oos, bench_close) if bench_close is not None else None
     sc = scores.set_index("sid")["score"]
     rows = []
     for r in last.itertuples():
@@ -399,8 +452,8 @@ def _run(bench_close, key):
                         for k, _ in [x for x in importance if not x[0].startswith("mkt_")][:8] if np.isfinite(b["p_" + k])]
     for r in rows:
         r["ind"] = inds.get(r["sid"])
-    res = {"day": day, "scores": scores, "lite": lites, "cal": [str(x) for x in cal[-LITE_DAYS:]], "importance": importance, "oos": oos[["date", "sid", "pred", "fwd"]],
-           "summary": summ, "rows": rows, "n_universe_today": int(len(scores)), "n_stocks": int(u["sid"].nunique()),
+    res = {"day": day, "scores": scores, "lite": lites, "cal": [str(x) for x in cal[-LITE_DAYS:]], "importance": importance, "oos": oos,
+           "summary": summ, "rows": rows, "hold_rules": hold_rules, "recovery": recovery, "n_universe_today": int(len(scores)), "n_stocks": int(u["sid"].nunique()),
            "n_listed_today": int((last["date"] == day).sum()), "last_label": str(u.loc[u["fwd"].notna(), "date"].max()),
            "seconds": round(time.time() - t0)}
     try:
