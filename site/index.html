@@ -118,8 +118,8 @@ label.f input,label.f select{height:40px;border:1px solid var(--line);border-rad
 #loading .bar{width:220px;height:6px;background:var(--soft);border-radius:3px;overflow:hidden}
 #loading .bar i{display:block;height:100%;width:0;background:var(--blue);transition:width .2s}
 body.v-home .center,body.v-home .side,body.v-home .watch,body.v-hold .center,body.v-hold .side,body.v-hold .watch,body.v-stats .center,body.v-stats .side,body.v-stats .watch,body.v-data .center,body.v-data .side,body.v-data .watch,body.v-help .center,body.v-help .side,body.v-help .watch{display:none}
-body.v-lite .center,body.v-lite .side,body.v-lite .watch{display:none}
-body.v-lite #p-lite,body.v-home #p-home,body.v-hold #p-hold,body.v-stats #p-stats,body.v-data #p-data,body.v-help #p-help{display:block}
+body.v-lite .center,body.v-lite .side,body.v-lite .watch,body.v-pick .center,body.v-pick .side,body.v-pick .watch{display:none}
+body.v-pick #p-pick,body.v-lite #p-lite,body.v-home #p-home,body.v-hold #p-hold,body.v-stats #p-stats,body.v-data #p-data,body.v-help #p-help{display:block}
 .ov{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
 .ov button{width:100%;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,.8fr) auto;gap:2px 12px;align-items:center;border:0;border-bottom:1px solid var(--line);background:none;padding:10px 4px;text-align:left}
 .ov button:hover{background:var(--soft)}
@@ -141,6 +141,8 @@ body.v-lite #p-lite,body.v-home #p-home,body.v-hold #p-hold,body.v-stats #p-stat
 .hold .sh{display:flex;justify-content:space-between;align-items:center}
 .opts{display:grid;gap:8px;margin-top:6px}.opts>div{background:var(--soft);border-radius:8px;padding:8px 10px}.opts p{margin:4px 0 0}
 .cbar{display:grid;grid-template-columns:8em minmax(0,1fr) 3em;gap:8px;align-items:center;font-size:12px;margin:4px 0}.cbar i{display:block;height:10px;border-radius:5px;background:var(--blue)}.cbar b{text-align:right}
+.pkf{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:flex-end}.pkf label{display:flex;flex-direction:column;font-size:12px;color:var(--mut);gap:3px}.pkf select{font-size:14px;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:#fff;max-width:200px}
+.pk button{grid-template-columns:minmax(0,1.4fr) minmax(0,.7fr) auto}.pk .tg{font-size:11px;padding:0 5px;border-radius:4px;background:var(--soft);color:var(--mut);margin-left:4px;white-space:nowrap}
 .lchart{width:100%;height:auto;display:block}.lleg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--mut);margin:4px 0}.lleg i{display:inline-block;width:14px;height:3px;border-radius:2px;vertical-align:middle;margin-right:4px}
 .mres li button{opacity:.95}.mres .gh{background:var(--blue2)}
 .why2{list-style:none;margin:4px 0;padding:0}.why2 li{display:grid;grid-template-columns:10em minmax(0,1fr) 2.5em;gap:8px;align-items:center;font-size:12px;margin:3px 0}.why2 i{display:block;height:8px;border-radius:4px;background:var(--blue)}.why2 b{text-align:right}
@@ -248,6 +250,7 @@ details.card>summary::after{content:' ▸';color:var(--mut)}details.card[open]>s
   <nav class="rail" aria-label="功能">
     <button data-view="home" aria-current="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 5h16M4 12h16M4 19h10"/><circle cx="19" cy="19" r="2"/></svg>總覽</button>
     <button data-view="hold" aria-current="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M3 13h18"/></svg>持股</button>
+    <button data-view="pick" aria-current="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 5h16l-6 7.5V19l-4 1.5v-8z"/></svg>選股</button>
     <button data-view="chart" aria-current="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 4v16M12 7v11M18 3v14"/><rect x="4" y="8" width="4" height="7"/><rect x="10" y="10" width="4" height="5"/><rect x="16" y="6" width="4" height="7"/></svg>分析</button>
     <button data-view="stats"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 20h16M7 16V10M12 16V5M17 16v-8"/></svg>統計</button>
     <button data-view="data"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg>檢核</button>
@@ -276,6 +279,7 @@ details.card>summary::after{content:' ▸';color:var(--mut)}details.card[open]>s
   <div class="page" id="p-data"></div>
   <div class="page" id="p-help"></div>
   <div class="page" id="p-lite"></div>
+  <div class="page" id="p-pick"></div>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
 <script>
@@ -1156,6 +1160,63 @@ $('#p-lite').addEventListener('click',async e=>{const f=e.target.closest('[data-
   const sid=b.dataset.lhold;let nm='';try{nm=(await loadLite(sid)).name}catch(x){}
   holdPrefill=holds.items.some(x=>x.sid===sid)?null:(sid+' '+nm).trim();setView('hold')});
 
+/* ---------- 頁面：選股（全市場依分數排序＋篩選） ---------- */
+let SCRN=null,SCRNp=null;
+const PKD={mkt:'all',ind:'',liq:0,sc:'scored',ma:'all',sort:'score'};
+let PK={...PKD,...(LS.get('tw-pick')||{})},PKN=50;
+function loadScreen(){if(SCRN)return Promise.resolve(SCRN);
+  if(!SCRNp)SCRNp=fetch('m/screen.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{SCRN=j;return j}).catch(()=>{SCRNp=null;return null});return SCRNp}
+/* 欄位：0代號 1名稱 2市場 3產業 4分數 5收盤 6漲跌 7成交金額(萬) 8近60日比大盤 9近20日 10離年線 11本益比 12殖利率 13營收年增 14分數排名 */
+const PKS={score:['分數高到低',r=>r[14]!=null?-r[14]:r[4]],rs60:['近 60 日比大盤強',r=>r[8]],r20:['近 20 日漲最多',r=>r[9]],liq:['成交金額大到小',r=>r[7]],dy:['殖利率高到低',r=>r[12]],yoy:['月營收年增最多',r=>r[13]],pe:['本益比低到高',r=>r[11]==null?null:-r[11]]};
+function pickRows(){
+  const R=SCRN.rows.filter(r=>(PK.mkt==='all'||r[2]===PK.mkt)&&(!PK.ind||r[3]===PK.ind)&&(!PK.liq||(r[7]!=null&&r[7]>=PK.liq))&&
+    (PK.sc==='all'||(PK.sc==='scored'?r[4]!=null:PK.sc==='80'?r[4]!=null&&r[4]>=80:PK.sc==='50'?r[4]!=null&&r[4]>=50:PK.sc==='low'?r[4]!=null&&r[4]<=20:r[4]==null))&&
+    (PK.ma==='all'||(r[10]!=null&&(PK.ma==='up'?r[10]>=0:r[10]<0))));
+  const f=PKS[PK.sort][1];
+  return R.sort((a,b)=>{const x=f(a),y=f(b);if(x==null&&y==null)return(b[4]??-1)-(a[4]??-1);if(x==null)return 1;if(y==null)return-1;return y-x||(b[4]??-1)-(a[4]??-1)});
+}
+async function pagePick(){
+  const el=$('#p-pick');
+  if(!SCRN){el.innerHTML='<p class="small" style="padding:16px">載入全市場資料…</p>';await loadScreen();if(st.view!=='pick')return;
+    if(!SCRN){el.innerHTML='<div class="card"><p>全市場資料載入失敗，請稍後再試。</p></div>';return}}
+  const inds={};SCRN.rows.forEach(r=>{if(r[3])inds[r[3]]=(inds[r[3]]||0)+1});
+  if(PK.ind&&!inds[PK.ind])PK.ind='';
+  const sel=(k,opts)=>`<select data-pk="${k}">${opts.map(([v,t])=>`<option value="${v}"${String(PK[k])===String(v)?' selected':''}>${esc(t)}</option>`).join('')}</select>`;
+  const rows=pickRows(),n80=SCRN.rows.filter(r=>r[4]!=null&&r[4]>=80).length,nsc=SCRN.rows.filter(r=>r[4]!=null).length;
+  const own=s=>D.ov[s]&&!D.ov[s].lite,fol=s=>(prefs.follow||[]).includes(s);
+  const sg=x=>x==null?'—':`<span class="${cls(x)}">${spct(x,0)}</span>`;
+  const amt=v=>v==null?'—':v>=1e4?(v/1e4).toFixed(1)+' 億':money(v)+' 萬';
+  const row=r=>{const sc=r[4],v=sc==null?['沒有分數','n']:sc>=80?['分數 '+sc,'l']:sc<=20?['分數 '+sc,'s']:['分數 '+sc,'n'];
+    return`<li><button data-go="${r[0]}"><span><b>${esc(r[1])}</b> <span class="mut">${r[0]}</span>${own(r[0])?'<span class="tg">自選股</span>':''}${fol(r[0])?'<span class="tg">★ 追蹤</span>':''}<br><span class="small mut">${esc(r[2])}${r[3]?'・'+esc(r[3]):''}</span></span>
+      <span class="px2"><span class="num ${cls(r[6])}">${nf(r[5])}</span><br><span class="num small ${cls(r[6])}">${spct(r[6],2)}</span></span><span><span class="vd ${v[1]}">${v[0]}</span></span>
+      <span class="why">${r[14]?`全市場第 ${r[14]} 名・`:''}成交 ${amt(r[7])}・60 日比大盤 ${sg(r[8])}・離年線 ${sg(r[10])}・殖利率 ${r[12]!=null?r[12].toFixed(1)+'%':'—'}・本益比 ${r[11]!=null?nf(r[11]):'—'}・營收年增 ${sg(r[13])}</span></button></li>`};
+  el.innerHTML=`<h2>選股</h2><p class="lead">全市場 ${SCRN.rows.length} 檔上市櫃普通股，資料到 ${esc(SCRN.day)} 收盤。有綜合分數的 ${nsc} 檔，其中 80 分以上（前 20%）${n80} 檔。</p>
+  <div class="card"><div class="pkf">
+    <label>市場${sel('mkt',[['all','全部'],['上市','上市'],['上櫃','上櫃']])}</label>
+    <label>產業${sel('ind',[['','全部產業'],...Object.keys(inds).sort((a,b)=>inds[b]-inds[a]).map(k=>[k,`${k}（${inds[k]}）`])])}</label>
+    <label>分數${sel('sc',[['scored','有分數的'],['80','80 以上（可列入候選）'],['50','50 以上'],['low','20 以下（相對弱）'],['none','沒有分數的'],['all','全部']])}</label>
+    <label>每天成交金額${sel('liq',[[0,'不限'],[5000,'5,000 萬以上'],[10000,'1 億以上'],[50000,'5 億以上']])}</label>
+    <label>年線${sel('ma',[['all','不限'],['up','站上年線'],['down','跌破年線']])}</label>
+    <label>排序${sel('sort',Object.entries(PKS).map(([k,v])=>[k,v[0]]))}</label>
+    <button class="ghost" data-pkreset style="align-self:flex-end">清除條件</button></div>
+    <p class="small" style="margin:10px 0 0">符合 <b class="num">${rows.length}</b> 檔${rows.length>PKN?`，先顯示前 ${PKN} 檔`:''}。點任何一檔看它的頁面（自選股是完整頁，其他是簡易頁）。</p></div>
+  <details class="card more"><summary><b>怎麼用這一頁</b></summary><ul class="small" style="padding-left:18px">
+    <li>回測過的做法是：<b>分散買分數最高的 10 檔左右</b>、每檔約總資金的十分之一，<b>抱約 3 個月</b>，到期時分數還在 80 以上就續抱，掉下來就換成當時分數高的股票。單買一檔差很多，不是穩賺。</li>
+    <li>分數每天收盤後重算，是「跟今天全部股票比」的排名，不是漲跌預測的百分比。</li>
+    <li>每天成交金額小的股票（例如不到 5,000 萬），買賣價差和滑價會吃掉一部分報酬，大筆買賣也不容易成交。想照做的話，可以先把「每天成交金額」設成 5,000 萬以上。</li>
+    <li>其他排序（比大盤強、殖利率、營收）只是方便找股票，<b>沒有回測過</b>；建議還是以分數為主。</li>
+    <li>沒有分數的股票：成交量太少、上市不到 120 個交易日，或有特殊事件，模型沒驗證過。</li></ul></details>
+  <ul class="ov pk">${rows.slice(0,PKN).map(row).join('')||'<li class="small" style="padding:12px">沒有符合條件的股票，放寬一點條件試試。</li>'}</ul>
+  ${rows.length>PKN?`<p style="text-align:center"><button class="ghost" data-pkmore>再顯示 50 檔（還有 ${rows.length-PKN} 檔）</button></p>`:''}
+  <div class="notice">照固定規則和歷史統計算出來的，不是投資建議，買賣由你決定。</div>`;
+}
+$('#p-pick').addEventListener('change',e=>{const k=e.target.dataset.pk;if(!k)return;const v=e.target.value;PK[k]=k==='liq'?+v:v;PKN=50;LS.set('tw-pick',PK);pagePick()});
+$('#p-pick').addEventListener('click',e=>{
+  if(e.target.closest('[data-pkreset]')){PK={...PKD};PKN=50;LS.set('tw-pick',PK);pagePick();return}
+  if(e.target.closest('[data-pkmore]')){PKN+=50;pagePick();return}
+  const b=e.target.closest('button[data-go]');if(b)openStock(b.dataset.go);
+});
+
 /* ---------- 頁面：持股健檢 ---------- */
 let holds={items:[],cash:0};
 function saveHolds(){saveData()}
@@ -1585,6 +1646,7 @@ function pageData(){
 function pageHelp(){
   $('#p-help').innerHTML=`<h2>怎麼讀這個工具</h2><p class="lead">這是第一版。它不會告訴你明天漲跌，而是把每檔股票跟其他股票比，排出「之後 20 天比較可能贏過大家」的順序，並告訴你這種排法過去實際有多準。</p>
   <section><h3>綜合分數（最主要的依據）</h3><ul><li>每天收盤後，把 ${D.model&&D.model.universe_kind==='market'?`全市場成交量夠的 ${D.score_n} 檔`:`${D.universe} 檔`}股票的 ${D.model&&D.model.version?D.model.version.n_feats:29} 項資料（動能、均線距離、波動、成交量、外資投信買賣超、月營收成長、本益比、淨值比、殖利率、大盤離年線多遠、型態和 KD 訊號）丟進一個機器學習模型（梯度提升樹），預測每檔之後 20 個交易日的漲幅在全部股票裡排第幾，再換成 0–100 的分數。（原本是預測多漲幾 %，2026-12 錯誤分析後改成預測排名，比較不會被少數暴漲股帶著走。）</li><li>80 分以上 = 相對強、20 分以下 = 相對弱、中間 = 普通。<b>分數是排名，不是機率</b>：每天一定有約 20% 的股票在 80 分以上。大盤全跌時，80 分的股票也可能跌，只是通常跌得比較少；20 分以下也不代表會跌，2017 年後它們之後 20 天平均還是漲的，只是漲得比別人少。</li><li>月營收在次月 11 日才算「已知」，所有資料都只用當天收盤前拿得到的，避免偷看答案。</li><li>回測方式：每一年只用那一年以前的資料訓練，去預測那一年（2017 起逐年往前滾），訓練資料的答案（之後 20 個交易日的報酬）必須在測試期開始前就結束，再多空 5 個交易日，避免偷看到測試期。</li><li>上線後每天把所有分數存起來，20 個交易日後自動對答案，結果放在「統計」頁最上面。</li></ul></section>
+  <section><h3>選股頁</h3><ul><li>全部上市櫃普通股依綜合分數排序，可以篩市場、產業、分數、每天成交金額、站上或跌破年線。</li><li>回測過的做法是分散買分數最高的 10 檔左右、抱約 3 個月；其他排序（比大盤強、殖利率、營收）只是方便找股票，沒有回測過。</li><li>每天成交金額小的股票滑價大，建議篩 5,000 萬以上。</li></ul></section>
   <section><h3>自選股以外的股票（簡易頁）</h3><ul><li>上面的搜尋框可以找任何上市櫃普通股（代號、名稱或產業，例如「半導體」）。自選股以外的會列在「全市場」底下，按分數排。</li><li>點進去是簡易頁：綜合分數和排名、近一年走勢和均線、本益比、殖利率、月營收、法人買賣超。分數跟自選股是同一個模型、同一個排名。</li><li>簡易頁沒有 K 線型態、估值、短線計畫；想看完整分析，跟 Claude 說一聲加進自選股。</li><li>在簡易頁按「☆ 追蹤」，這檔會出現在總覽和左邊清單的「我追蹤的」。追蹤清單只有你自己看得到，登入的話跨裝置同步；不會改到大家共用的自選股。</li><li>持股健檢可以加任何上市櫃普通股，用同一套規則（年線＋分數）判斷。自選股以外的 ETF 目前沒有資料。</li></ul></section>
   <section><h3>圖上的記號</h3><ul><li>紅色向上箭頭是偏多訊號，綠色向下箭頭是偏空訊號（紅漲綠跌）。</li><li>黑色粗線連起型態的轉折點，紅圈標出左峰、右峰、頭、肩；藍線是頸線。</li><li>淡藍色直線是判斷日：系統只用這條線左邊的資料做判斷，線右邊是當時不知道的未來，用來驗證它有沒有偷看答案。</li><li>K 線是除權息還原價，最新價格與實際成交價相同；更早的價格會比當時實際成交價低一些，十字線移到那天會顯示實際成交價。</li></ul></section>
   <section><h3>型態怎麼判斷</h3><ul><li>轉折點：價格反向走超過門檻才算一個高點或低點。門檻是 4% 和 3 倍 ATR（14 日平均真實波幅）取大的，波動大的股票門檻也大。</li><li>M 頭／W 底：兩個高點（低點）差距 5% 以內、相隔 10 到 150 天；收盤跌破（突破）頸線超過 1% 才確認。</li><li>頭肩頂／底：頭部比兩肩突出 3% 以上、兩肩差距 10% 以內；收盤跌破（突破）頸線超過 1% 才確認。</li><li>RSI 背離：連續兩個轉折低點，股價創新低但 RSI 沒有（頂背離相反）。</li><li>KD 交叉：台灣常用的 KD(9,3,3)，低檔是 20 以下，高檔是 80 以上。</li><li>單根 K 棒：照你提供的 16 種定義，依實體和上下影線比例分類，另外加上十字線。</li></ul></section>
@@ -1607,6 +1669,7 @@ function setView(v){
   let pr=null;
   if(v==='home')pageHome();
   if(v==='hold')pr=pageHold();
+  if(v==='pick')pr=pagePick();
   if(v==='stats')pageStats();if(v==='data')pageData();if(v==='help')pageHelp();
   const s=SCR[v];
   if(v!=='chart'&&from!==v){const go=()=>requestAnimationFrame(()=>{scrollTo(0,s?s.w:0);const p=$('#p-'+v);if(p)p.scrollTop=s?s.p:0});go();if(pr)Promise.resolve(pr).then(go)}
