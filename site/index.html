@@ -1442,6 +1442,49 @@ function renderPlan(){
     <div class="card"><h3>組合診斷</h3>${mv?`<p>核心 ETF 佔持股 <b class="num">${pct(now,0)}</b>，你設定至少 <b>${Math.round(tgt*100)}%</b>。</p><div class="cbar"><span>核心</span><i style="width:${Math.round(now*100)}%"></i><b class="num">${pct(now,0)}</b></div><div class="cbar"><span>個股等</span><i style="width:${Math.round((1-now)*100)}%;background:#c9cdd4"></i><b class="num">${pct(1-now,0)}</b></div>`:'<p class="small">還沒有持股。</p>'}
       ${M.length?`<details class="more"><summary>為什麼要有核心（回測）</summary><p class="small">${P.start}–${P.end} 年，把錢分成「0050」和「隨機 3 檔自選股」，持有一年：</p><table><thead><tr><th>0050 佔</th><th>一般結果</th><th>最差 10%</th><th>一般最大回檔</th></tr></thead><tbody>${M.map(r=>`<tr${near&&r===near&&mv?' style="background:var(--blue2)"':''}><td>${Math.round(r.core*100)}%</td><td class="num">${spct(r.med,0)}</td><td class="num">${spct(r.p10,0)}</td><td class="num">${pct(r.mdd_med,0)}</td></tr>`).join('')}</tbody></table><p class="small">只買幾檔個股，一般結果比較差、跌起來也比較深；平均數字看起來高，是靠少數暴漲的股票，而且這批股票是事後挑的贏家，個股的數字還被高估。藍色那列最接近你現在的配置。</p></details>`:''}</div></div>`;
 }
+
+/* 持股的整體風險（P3）：估計值沒通過驗證，所以只放「照現在比例回推」的過去事實 */
+async function riskCard(){
+  const el=$('#hrisk');if(!el)return;
+  const items=holds.items.filter(it=>D.ov[it.sid]&&!D.ov[it.sid].index);
+  let B;try{B=await loadStock('0050')}catch(e){el.innerHTML='<h3>急跌時的風險</h3><p class="small">0050 的資料載入失敗，請稍後再試。</p>';return}
+  const ser={};
+  for(const it of items){const o=D.ov[it.sid];
+    try{if(o.lite){const L=await loadLite(it.sid),d=liteDates(L);if(d)ser[it.sid]=new Map(d.map((x,i)=>[x,L.c[i]]))}
+      else{const S=await loadStock(it.sid);if(S.series)ser[it.sid]=new Map(S.series.d.map((x,i)=>[x,S.series.c[i]]))}}catch(e){}}
+  if(!document.body.contains(el))return;
+  const ok=items.filter(it=>ser[it.sid]),mvOf=it=>lastPx(it.sid)*it.q,tot=ok.reduce((a,it)=>a+mvOf(it),0);
+  if(!ok.length||!tot){el.remove();return}
+  const w=ok.map(it=>mvOf(it)/tot),bd=B.series.d,bc=B.series.c;
+  let s0=0;ok.forEach(it=>{const m=ser[it.sid];const i=bd.findIndex(d=>m.has(d));if(i>s0)s0=i});
+  const dates=bd.slice(s0),n=dates.length;
+  // 產業分布（只顯示，不提醒）
+  const by={};if(SCRN)SCRN.rows.forEach(r=>by[r[0]]=r);
+  const indOf=sid=>{const o=D.ov[sid];return o&&o.etf?'ETF':(by[sid]&&by[sid][3])||(o&&(o.industry||o.group))||'其他'};
+  const ind={};items.forEach(it=>{const k=indOf(it.sid);ind[k]=(ind[k]||0)+mvOf(it)});
+  const itot=Object.values(ind).reduce((a,b)=>a+b,0);
+  const indHTML=Object.entries(ind).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div class="cbar"><span>${esc(k)}</span><i style="width:${Math.round(v/itot*100)}%"></i><b class="num">${pct(v/itot,0)}</b></div>`).join('');
+  const core=items.filter(it=>CORE.includes(it.sid)).reduce((a,it)=>a+mvOf(it),0)/itot,tgt=(holds.core||50)/100;
+  const remind=`<p class="small"><b>提醒（全市場回測，2015 年起 13 次急跌）：</b>只有 5 檔個股的組合，最差的十分之一跌到約 <span class="num dn">−29%</span>，0050 平均約 <span class="num dn">−15%</span>；產業分不分散，差別不大。想降低急跌時的風險，比較有用的是提高核心 ETF 的比例（現在 ${pct(core,0)}，你設定至少 ${Math.round(tgt*100)}%）。</p>`;
+  if(n<120){el.innerHTML=`<h3>急跌時的風險</h3><p class="small">持股裡有剛上市或資料很短的股票，共同的期間不到半年，先不回推走勢。</p>${remind}<details class="more"><summary>產業分布</summary>${indHTML}</details>`;return}
+  // 照現在的比例（固定比例，不含現金）回推每日報酬
+  const px=ok.map(it=>{const m=ser[it.sid],a=[];let last=null;dates.forEach(d=>{const v=m.get(d);if(v!=null)last=v;a.push(last)});return a});
+  const eq=[1];for(let t=1;t<n;t++){let r=0;ok.forEach((it,k)=>{const a=px[k];if(a[t-1]&&a[t])r+=w[k]*(a[t]/a[t-1]-1)});eq.push(eq[t-1]*(1+r))}
+  const be=bc.slice(s0).map(v=>v/bc[s0]);
+  const mdd=e=>{let pk=0,best={v:0,p:0,t:0};e.forEach((v,i)=>{if(v>e[pk])pk=i;const dd=v/e[pk]-1;if(dd<best.v)best={v:dd,p:pk,t:i}});return best};
+  const M1=mdd(eq),M0=mdd(be);
+  // 0050 急跌：20 個交易日內跌超過 8%（跟 P3 同一個定義），每一群取最深的一段
+  const eps=[];for(let i=0;i+20<n;i++){const f=be[i+20]/be[i]-1;if(f>-0.08)continue;const l=eps[eps.length-1];
+    if(l&&i-l.i<=20){if(f<l.f)eps[eps.length-1]={i,f}}else eps.push({i,f})}
+  const rows=eps.map(e=>`<tr><td>${esc(dates[e.i])} ～ ${esc(dates[e.i+20])}</td><td class="num dn">${spct(e.f,1)}</td><td class="num ${cls(eq[e.i+20]/eq[e.i]-1)}"><b>${spct(eq[e.i+20]/eq[e.i]-1,1)}</b></td></tr>`).join('');
+  const miss=items.length-ok.length;
+  el.innerHTML=`<h3>急跌時的風險</h3><p class="small">用你<b>現在的持股比例</b>（不含現金）回推 ${esc(dates[0])} 以來的走勢。這是過去發生的事，不代表未來會一樣。${miss?`（${miss} 檔沒有股價資料，沒算進去）`:''}</p>
+    <dl class="kv"><dt>最多從高點跌掉</dt><dd>你的組合 <b class="num dn">${spct(M1.v,1)}</b>（${esc(dates[M1.p])} → ${esc(dates[M1.t])}）<br>0050 同期 <span class="num dn">${spct(M0.v,1)}</span></dd></dl>
+    ${eps.length?`<p class="small" style="margin:8px 0 4px">這段期間 0050 有 ${eps.length} 次「20 個交易日內跌超過 8%」的急跌：</p><table><thead><tr><th>期間</th><th>0050</th><th>你的組合</th></tr></thead><tbody>${rows}</tbody></table>`:'<p class="small">這段期間 0050 沒有「20 個交易日內跌超過 8%」的急跌。</p>'}
+    ${remind}
+    <details class="more"><summary>產業分布</summary>${indHTML}<p class="small">只列出來給你參考，不另外提醒：全市場回測裡，急跌時同產業的組合並沒有比較會跌。</p></details>
+    <details class="more"><summary>為什麼沒有「估計會跌多少」</summary><p class="small">我們用全市場資料驗證過（P3）：用平常的連動程度估計急跌時的跌幅，一律太樂觀，0050 跌超過 15% 時實際跌幅大約是估計的兩倍；「哪兩檔常一起漲跌」換到下一段時間也不太成立。沒通過驗證的數字就不放上來。</p></details>`;
+}
 /* 持股健檢：依「年線、離一年高點、綜合分數」分到回測過的狀況，只給一個結論。
    P2（2026-12-07 全市場重驗）：年線下的四種狀況都是出場換股；年線上續抱。停損線、移動停利優先。 */
 const HOLD_SELL=['switch','deep_hi','deep','hi_below'];
@@ -1557,6 +1600,7 @@ async function pageHold(){
   const hs=$('#hsum');if(hs)hs.innerHTML=`<b>${holds.items.length} 檔</b>：${nb?`<span class="hb bad">${nb} 檔要處理</span> `:''}${nm?`<span class="hb meh">${nm} 檔注意</span> `:''}${ng?`<span class="hb good">${ng} 檔續抱</span>`:''}<span class="small mut">　點任一檔看原因和細節</span>`;
   const hc=$('#hcards');if(hc)hc.innerHTML=cards.map(c=>c.html).join('');
   renderPlan();
+  const hp=$('#hplan');if(hp&&holds.items.length){hp.insertAdjacentHTML('beforeend','<div class="card" id="hrisk"><h3>急跌時的風險</h3><p class="small">計算中…</p></div>');riskCard()}
 }
 $('#p-hold').addEventListener('click',e=>{
   const g=e.target.closest('[data-gochart]');if(g){e.preventDefault();openStock(g.dataset.gochart);return}
@@ -1765,7 +1809,7 @@ function pageHelp(){
   <section><h3>型態怎麼判斷</h3><ul><li>轉折點：價格反向走超過門檻才算一個高點或低點。門檻是 4% 和 3 倍 ATR（14 日平均真實波幅）取大的，波動大的股票門檻也大。</li><li>M 頭／W 底：兩個高點（低點）差距 5% 以內、相隔 10 到 150 天；收盤跌破（突破）頸線超過 1% 才確認。</li><li>頭肩頂／底：頭部比兩肩突出 3% 以上、兩肩差距 10% 以內；收盤跌破（突破）頸線超過 1% 才確認。</li><li>RSI 背離：連續兩個轉折低點，股價創新低但 RSI 沒有（頂背離相反）。</li><li>KD 交叉：台灣常用的 KD(9,3,3)，低檔是 20 以下，高檔是 80 以上。</li><li>單根 K 棒：照你提供的 16 種定義，依實體和上下影線比例分類，另外加上十字線。</li></ul></section>
   <section><h3>統計怎麼算</h3><ul><li>成功的定義：多方訊號是持有期滿扣掉買賣成本（手續費 0.1425%×2、證交稅 0.3%）後賺錢；空方訊號是之後股價下跌。</li><li>每個訊號都跟「隨便哪天進場」比，差距才是訊號真正的價值。</li><li>樣本少於 30 次不採用；2014–2020 年和 2021 年以後兩段時間的成功率差超過 10 個百分點，就標成不穩定。</li></ul></section>
   <section><h3>交易計畫的兩種模式</h3><ul><li><b>依分數（買了抱約 3 個月）</b>：綜合分數 80 以上（相對強）建議買，買了抱約 60 個交易日再看分數；20 以下相對弱，不買也不建議放空。回測（2017 年後、模型沒看過答案）同時買全部 80 分以上的股票、抱 60 天，比每 20 天換一次好（10 年裡 7 年），交易成本也少一半以上；細節在「統計」頁的「買了要抱多久」。</li><li><b>短線計畫（收在「其他做法」）</b>：分數剛進入前 20% 買進，有停損、最多抱 10 或 20 天。驗證後發現它跟隨便挑一天買差不多，所以不再當主要建議。只有自選股裡少數沒有足夠資料算分數的（ETF、新上市），才改用舊規則：趨勢（季線上方且上彎）、動能（月線上方且近 20 天上漲）、訊號（近 5 天出現多方型態），兩項以上偏多就偏多。回測顯示照分數做多有優勢，放空則是賠錢的。停損用 ATR（平均每天的波動幅度）的倍數，最寬 15%；停利是停損距離的倍數，也可以不設；另外有最多持有天數。這三個參數每年重挑一次：第 Y 年用的參數只用 Y 年以前的資料挑，所以 2021 年後的成績每一年都是「事先不知道答案」的；明天起用的參數則用到今天為止的全部資料挑。成績都和「隨便哪天照同樣方式進場」比較。目前做多挑出來的是：停損 ${D.bt_short.long.k} 倍 ATR、${D.bt_short.long.r?'停利 '+D.bt_short.long.r+' 倍':'不設停利'}、抱 ${D.bt_short.long.t} 個交易日。</li><li><b>可以買多少</b>：碰到停損時虧的錢 = 本金 × 你設定的 %。停損距離越大，買得越少，所以停損可以放寬，虧損還是控制得住。</li><li><b>長期（分批持有）</b>：看長期趨勢（200 日均線）和估值（本益比或淨值比在近 5 年的百分位；ETF 改看離一年高點的回檔幅度）。把錢分 4 批，依波動決定每跌多少加一批。</li></ul></section>
-  <section><h3>持股健檢怎麼判斷</h3><ul><li>每檔依三件事分組：在年線（200 日均線）上或下、離一年內最高點跌了多少、綜合分數。</li><li>對照 2017 年後全市場（約 2,000 檔，含已下市的）出現同樣狀況時，「續抱 60 個交易日」和「賣掉改買 0050」哪個比較好。統計每天重算。</li><li>判斷跟你的買進成本無關：已經虧的錢賣不賣都改變不了，要比的是這筆錢接下來放哪裡比較好。成本只用來算停損、停利、會虧多少。</li><li><b>年線下</b>（不管分數、跌多深）：出場換股。全市場回測裡，這四種狀況換成 0050 平均都比續抱好。換股標的是 0050，或分數 80 以上、每天成交 5,000 萬以上的股票。</li><li><b>年線上</b>：續抱。跟換 0050 的結果差不多，沒有非換不可的理由；分數高的換成別的高分股票反而比較差（多付一次成本），不要為了換而換。</li><li><b>停損線、移動停利優先</b>：續抱中的股票，收盤跌破移動停利線就賣，不等年線。</li><li>原本用自選股 119 檔算的結果比較樂觀（自選股是事後挑的贏家），2026-12-07 改用全市場重驗後改成現在的規則。這是過去資料支持的做法，不保證未來；2017 年以來 0050 特別強。</li><li>單一檔超過持股市值 40% 會提醒減碼到 30% 以下。</li></ul></section>
+  <section><h3>持股健檢怎麼判斷</h3><ul><li>每檔依三件事分組：在年線（200 日均線）上或下、離一年內最高點跌了多少、綜合分數。</li><li>對照 2017 年後全市場（約 2,000 檔，含已下市的）出現同樣狀況時，「續抱 60 個交易日」和「賣掉改買 0050」哪個比較好。統計每天重算。</li><li>判斷跟你的買進成本無關：已經虧的錢賣不賣都改變不了，要比的是這筆錢接下來放哪裡比較好。成本只用來算停損、停利、會虧多少。</li><li><b>年線下</b>（不管分數、跌多深）：出場換股。全市場回測裡，這四種狀況換成 0050 平均都比續抱好。換股標的是 0050，或分數 80 以上、每天成交 5,000 萬以上的股票。</li><li><b>年線上</b>：續抱。跟換 0050 的結果差不多，沒有非換不可的理由；分數高的換成別的高分股票反而比較差（多付一次成本），不要為了換而換。</li><li><b>停損線、移動停利優先</b>：續抱中的股票，收盤跌破移動停利線就賣，不等年線。</li><li>原本用自選股 119 檔算的結果比較樂觀（自選股是事後挑的贏家），2026-12-07 改用全市場重驗後改成現在的規則。這是過去資料支持的做法，不保證未來；2017 年以來 0050 特別強。</li><li>單一檔超過持股市值 40% 會提醒減碼到 30% 以下。</li><li>「急跌時的風險」：用你現在的持股比例回推過去一年多，最多從高點跌掉多少、0050 每次急跌時你的組合跌多少。都是過去發生的事；估計未來會跌多少的數字驗證沒過（P3），所以不放。</li></ul></section>
   <section><h3>要賣的時候怎麼賣、多久能回本</h3><ul><li><b>賣出計畫</b>：掛比最新收盤高半個 ATR（這檔一天平均波動的一半）的限價，有效 10 個交易日；到期沒成交就當天收盤賣；期間收盤比決定時再跌 2 個 ATR，就隔天開盤賣。回測 2015 年起約 10 萬次：73% 賣到比隔天開盤直接賣好的價格，平均跟直接賣差不多。等「收紅那天」或「分 3 批」都沒有比較好；沒有方法能預知高點。</li><li><b>買 0050 不等便宜</b>：等跌一點再買，過去平均反而貴 0.4%，所以分批、開盤就買。</li><li><b>回本試算</b>：賣不賣，要漲回成本的幅度幾乎一樣（只差手續費和稅），台股也沒有證所稅，所以實現虧損本身不會多虧錢。試算比較「續抱、換 0050、換分數高的個股」三條路，在過去同樣情況下 1～3 年內曾經漲回成本的機率、一般要多久、1 年內再虧 20% 的機率。個股的數字用全市場（含已下市的股票），沒有事後挑選的偏差。</li></ul></section>
   <section><h3>估值情境</h3><p>本益比（景氣循環股和金融股用股價淨值比）取近 5 年的歷史區間，乘上近四季 EPS（或每股淨值）和營收成長假設，得到目標價，再加上現金殖利率。這是一個「如果」的算式，不是預測。</p></section>
   <section><h3>第一版的限制</h3><ul><li>每個交易日晚上 6 點左右自動更新，目前資料到 ${esc(D.generated)} 收盤。</li><li>日 K、週 K 都有型態標註和統計；月 K 的型態太少，只標在圖上，不做統計。</li><li>自選股 ${D.order.length} 檔，${D.model&&D.model.universe_kind==='market'?`綜合分數用全市場（當天成交量夠的上市櫃股票，今天 ${D.score_n} 檔）一起排名、一起回測。K 線型態統計、持股健檢的分組統計、回本試算，目前還是用自選股 ${D.universe} 檔算的，這批多半是這幾年的贏家，那些數字偏樂觀。`:`統計母體 ${D.universe} 檔上市櫃股票（不含 ETF），是自選股清單加上 32 檔大型股，<b>不是全市場</b>：這些多半是這幾年的贏家，報酬數字偏高。全市場（當時所有成交量夠的上市櫃股票、包含後來下市的）的驗證結果放在「統計」頁。`}</li><li>沒有盤中資料，算不出當沖的出場時間。</li><li>模擬交易用每天的收盤資料檢查停損停利和限價單，盤中的實際成交順序無法得知：同一天同時碰到停損和停利時，一律保守算停損。</li><li>持股健檢、模擬交易和本金設定：沒登入時只存在這台裝置的這個瀏覽器；用 Google 登入後同步到雲端，每個人只看得到自己的。</li></ul></section>
