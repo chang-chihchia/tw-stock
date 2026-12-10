@@ -424,6 +424,7 @@ def _run(bench_close, key):
     oos = M.walk_forward(u, feats=M.FCOLS, imp=imp)
     log(f"walk-forward {time.time()-t0:.0f}s")
     oos_imp = M.oos_importance(imp)
+    oos = M.smooth(oos)              # 回測、統計、持股健檢都用跟網站一樣的 5 日平均分數（P4）
     live_m = live_market(u, cal)
     oos = oos[["date", "sid", "pred", "fwd"]]          # 只留需要的欄位，省記憶體
     gc.collect()
@@ -453,6 +454,7 @@ def _run(bench_close, key):
     log(f"final scores {len(scores)} on {day}")
     summ = M.summary(oos, bench_close) if bench_close is not None else None
     sc = scores.set_index("sid")["score"]
+    sx = scores.set_index("sid")
     rows = []
     for r in last.itertuples():
         reason = None
@@ -469,7 +471,10 @@ def _run(bench_close, key):
                      "noscore": reason if r.sid not in sc.index else None, "liq": None if pd.isna(r.liq) else float(r.liq),
                      "r20": None if pd.isna(r.r20) else float(r.r20), "rs20": None if pd.isna(r.rs20) else float(r.rs20),
                      "rs60": None if pd.isna(r.rs60) else float(r.rs60), "d_ma200": None if pd.isna(r.d_ma200) else float(r.d_ma200),
-                     "prev_d_ma200": None if pd.isna(prev_ma.get(r.sid, np.nan)) else float(prev_ma[r.sid])})
+                     "prev_d_ma200": None if pd.isna(prev_ma.get(r.sid, np.nan)) else float(prev_ma[r.sid]),
+                     "score1": None if r.sid not in sx.index else int(sx.at[r.sid, "score1"]),
+                     "score_prev": None if r.sid not in sx.index or pd.isna(sx.at[r.sid, "score_prev"]) else int(sx.at[r.sid, "score_prev"]),
+                     "ev": None if r.sid not in sx.index or pd.isna(sx.at[r.sid, "ev"]) else sx.at[r.sid, "ev"]})
     # 簡易個股頁：分數、排名、影響最大的幾項指標在今天全部股票裡的百分位（跟自選股完整頁同一套）
     srt = scores.sort_values("pred", ascending=False).reset_index(drop=True)
     rank = {s_: i + 1 for i, s_ in enumerate(srt["sid"])}
@@ -478,7 +483,7 @@ def _run(bench_close, key):
     for sid_, L in lites.items():
         r = reason_of.get(sid_, {})
         L.update(sid=sid_, name=names.get(sid_, sid_), mkt="上市" if mkt_of.get(sid_) == "tw" else "上櫃",
-                 ind=inds.get(sid_), day=cal[-1], score=r.get("score"), noscore=r.get("noscore"),
+                 ind=inds.get(sid_), day=cal[-1], score=r.get("score"), score1=r.get("score1"), noscore=r.get("noscore"),
                  rank=rank.get(sid_), n=int(len(scores)))
         if sid_ in by.index:
             b = by.loc[sid_]

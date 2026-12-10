@@ -199,23 +199,65 @@ def oos_importance(imp):
     return {"rows": rows, "base": float(np.mean([v["base"] for v in years.values()])), "start": min(years), "end": max(years)}
 
 
+SMOOTH = 5   # P4（2026-12-10）：網站分數＝最近 5 個交易日「當天百分位」的平均，再換回當天排名
+
+
+def smooth(o, k=SMOOTH):
+    """o 有 date、sid、pred → pred 換成「最近 k 個交易日當天百分位的平均」（只影響排序；P4 驗證過預測力沒有明顯變差、穩定很多）"""
+    o = o.sort_values(["sid", "date"]).copy()
+    o["_pc"] = o.groupby("date")["pred"].rank(pct=True)
+    o["pred"] = o.groupby("sid")["_pc"].transform(lambda x: x.rolling(k, min_periods=1).mean())
+    return o.drop(columns="_pc")
+
+
+def hyst_event(vals, lo=75, hi=85, th=80):
+    """P4 的緩衝區：從 75 以下升到 80 以上才算「升到 80」、從 85 以上掉到 80 以下才算「掉出 80」。回傳最後一天有沒有發生（"up"／"down"／None）"""
+    ev, state, mn, mx = None, None, None, None
+    for v in vals:
+        ev = None
+        if state is None:
+            state, mn, mx = v >= th, v, v
+            continue
+        mn, mx = min(mn, v), max(mx, v)
+        if not state and v >= th:
+            ev = "up" if mn < lo else None
+            state, mn, mx = True, v, v
+        elif state and v < th:
+            ev = "down" if mx >= hi else None
+            state, mn, mx = False, v, v
+    return ev
+
+
 def final_scores(df):
-    """用到目前為止全部有答案的資料訓練，替最新一天打分數（0–100，越高越好）"""
+    """用到目前為止全部有答案的資料訓練，替最新一天打分數（0–100，越高越好）。
+    分數用最近 5 個交易日的平均（P4）；另外給單日分數（score1）、上一個交易日的分數（score_prev）、跨過 80 的事件（ev）"""
     df = df[~df["excl"]].copy()
     df["ex"] = df["fwd"] - df.groupby("date")["fwd"].transform("mean")
     df["tg"] = _target(df)
     tr = df[df["ex"].notna()]
     m = _model().fit(tr[FCOLS], tr["tg"])
-    last = df["date"].max()
+    days = sorted(df["date"].unique())[-25:]
+    last = days[-1]
+    ta = df[df["date"].isin(days)][["date", "sid"] + FCOLS].copy()
+    ta["pred"] = m.predict(ta[FCOLS])
+    ta["s1"] = ta.groupby("date")["pred"].rank(pct=True) * 100
+    ta = smooth(ta)
+    ta["sc"] = ta.groupby("date")["pred"].rank(pct=True) * 100
+    ev = {sid: hyst_event(g["sc"].values) for sid, g in ta.groupby("sid") if g["date"].iloc[-1] == last}
+    prev = ta[ta["date"] == days[-2]].set_index("sid")["sc"] if len(days) > 1 else pd.Series(dtype=float)
     te = df[df["date"] == last].copy()
-    te["pred"] = m.predict(te[FCOLS])
-    te["score"] = (te["pred"].rank(pct=True) * 100).round().astype(int)
+    t_ = ta[ta["date"] == last].set_index("sid")
+    te["pred"] = te["sid"].map(t_["pred"])
+    te["score"] = te["sid"].map(t_["sc"]).round().astype(int)
+    te["score1"] = te["sid"].map(t_["s1"]).round().astype(int)
+    te["score_prev"] = te["sid"].map(prev).round()
+    te["ev"] = te["sid"].map(ev)
     samp = tr.sample(min(30000, len(tr)), random_state=0)
     imp = permutation_importance(m, samp[FCOLS], samp["tg"], n_repeats=3, random_state=0)
     importance = sorted(((FCOLS[i], float(imp.importances_mean[i])) for i in range(len(FCOLS))), key=lambda x: -x[1])
     # 每個特徵在今天全部股票裡的百分位（用來解釋分數）
     pct = te[FCOLS].rank(pct=True)
-    return last, te[["sid", "pred", "score"]].assign(**{f"p_{k}": pct[k] for k in FCOLS}), importance
+    return last, te[["sid", "pred", "score", "score1", "score_prev", "ev"]].assign(**{f"p_{k}": pct[k] for k in FCOLS}), importance
 
 
 def health(oos, fwd="fwd"):

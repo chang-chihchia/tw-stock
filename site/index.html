@@ -1070,8 +1070,9 @@ async function homeFill(){
   const by={};SCRN.rows.forEach(r=>by[r[0]]=r);
   const fl=follows(),ev=[];
   if(SCRN.prev_day)fl.forEach(s=>{const r=by[s];if(!r)return;const a=r[15],b=r[4],ma0=r[16],ma1=r[10],nm=`<a href="#" data-go="${s}">${esc(r[1])}</a>`;
-    if(a!=null&&a<80&&b!=null&&b>=80)ev.push([0,`${nm} 分數 ${a} → <b class="up">${b}</b>：升到 80 以上`]);
-    if(a!=null&&a>=80&&(b==null||b<80))ev.push([1,`${nm} 分數 ${a} → <b class="dn">${b??'沒有分數'}</b>：掉到 80 以下`]);
+    const e_=r.length>17?r[17]:(a!=null&&b!=null?(a<80&&b>=80?'up':a>=80&&b<80?'down':null):null);
+    if(e_==='up')ev.push([0,`${nm} 分數 ${a??'—'} → <b class="up">${b}</b>：升到 80 以上`]);
+    if(e_==='down')ev.push([1,`${nm} 分數 ${a??'—'} → <b class="dn">${b??'沒有分數'}</b>：掉到 80 以下`]);
     if(ma0!=null&&ma1!=null&&ma0>=0&&ma1<0)ev.push([2,`${nm} <b class="dn">跌破年線</b>${holds.items.some(x=>x.sid===s)?'（你有持股，看持股健檢）':''}`]);
     if(ma0!=null&&ma1!=null&&ma0<0&&ma1>=0)ev.push([3,`${nm} <b class="up">站回年線</b>`]);});
   ev.sort((a,b)=>a[0]-b[0]);
@@ -1079,6 +1080,7 @@ async function homeFill(){
     !SCRN.prev_day?'<p class="small">明天開始會顯示變化（要跟上一個交易日比）。</p>':
     (ev.length?`<p class="small" style="margin:0 0 4px">跟 ${esc(SCRN.prev_day)} 比：</p><ul style="padding-left:18px;margin:0">${ev.slice(0,10).map(e=>`<li>${e[1]}</li>`).join('')}</ul>${ev.length>10?`<p class="small">還有 ${ev.length-10} 項。</p>`:''}`:
       `<p>追蹤的 ${fl.length} 檔，跟 ${esc(SCRN.prev_day)} 比<b>沒有大變化</b>（沒有分數升到或掉出 80、也沒有跌破或站回年線）。</p>`)+
+    `<p class="small mut">分數是最近 5 個交易日的平均排名；在 80 分附近小幅晃動（例如 78→81）不會列出來，要從 75 以下升上來、或從 85 以上掉下來才算。分數是「未來一個月」的相對排名，不要因為每天的變化買賣。</p>`+
     `<p><button class="ghost" data-goview="fol">看全部追蹤（${fl.length} 檔）</button></p>`;
   const top=SCRN.rows.filter(r=>r[4]!=null&&r[7]!=null&&r[7]>=5000).sort((a,b)=>(a[14]??1e9)-(b[14]??1e9)).slice(0,5);
   t.innerHTML=`<ul class="ov pk">${top.map(pickRow).join('')}</ul><p class="small">每天成交 5,000 萬以上的股票裡排名最前面的 5 檔。分數 80 以上不代表一定會漲；回測過的做法是分散買 10 檔左右、抱約 3 個月。</p><p><button class="ghost" data-goview="pick">看選股頁</button></p>`;
@@ -1169,7 +1171,7 @@ function litePage(L){
   if(sc==null)v=box('meh','今天沒有綜合分數',`原因：${esc(L.noscore||'資料不足')}。模型只在「成交量夠、上市滿 120 個交易日」的股票驗證過，所以這檔不給買賣建議。`);
   else if(sc>=80)v=box('good',`分數 ${sc}：可以列入候選`,`全市場 <b>${L.n}</b> 檔裡排第 <b>${L.rank}</b> 名（前 20%）。回測過的做法是買了抱約 3 個月：到 <b class="num">${addTD(L.day,60)}</b> 左右再看，分數還在 80 以上就續抱，掉下來就換成當時分數高的股票。`+
     `<div class="small" style="margin-top:6px"><b>不要只買這一檔</b>：分散買 10 檔左右分數高的股票、每檔約總資金的十分之一。${M_.port_cagr!=null?`全市場回測「每次買分數最高的 10 檔」，每年比全部平均多約 ${spct(M_.port_cagr-M_.eq_cagr,1)}。`:''}${top?`單一檔差很多：80 分以上的股票，之後 20 天贏過一半股票的機率約 ${pct(top.win,0)}，不是穩賺。`:''}</div>`+thin);
-  else v=box('meh','先不要買',`綜合分數 <b>${sc}</b>，全市場 ${L.n} 檔裡排第 ${L.rank} 名。要到 80 以上（排進前 20%）才建議買。分數每天收盤後重算。`+thin);
+  else v=box('meh','先不要買',`綜合分數 <b>${sc}</b>${L.score1!=null?`（今天單日 ${L.score1}）`:''}，全市場 ${L.n} 檔裡排第 ${L.rank} 名。要到 80 以上（排進前 20%）才建議買。分數每天收盤後重算。`+thin);
   const why=sc!=null?`<div class="meter"><i style="left:calc(${sc}% - 1px)"></i></div><div class="small" style="display:flex;justify-content:space-between"><span>0 相對弱</span><span>20</span><span>普通</span><span>80</span><span>相對強 100</span></div>`+
     (L.why&&L.why.length?`<h4>影響最大的幾項指標，這檔排在哪</h4><ul class="why2">${L.why.map(w=>`<li><span>${esc(w.name)}</span><i style="width:${Math.round(w.pct*100)}%"></i><b class="num">${Math.round(w.pct*100)}</b></li>`).join('')}</ul><p class="small">數字是在今天全市場有分數的股票裡的百分位，越高代表這項數值越大，不是越大越好。</p>`:''):'';
   const tl=[T_.ma20&&['月線（20 日）',T_.ma20],T_.ma60&&['季線（60 日）',T_.ma60],T_.ma200&&['年線（200 日）',T_.ma200]].filter(Boolean).map(([n,x])=>`<li>${L.px>=x?'▲ 站在':'▼ 跌破'}${n} <span class="num">${nf(x)}</span></li>`).join('')+`<li>離一年最高點 <span class="num">${spct(T_.dd,0)}</span></li>`;
@@ -1843,7 +1845,7 @@ function pageData(){
 /* ---------- 頁面：說明 ---------- */
 function pageHelp(){
   $('#p-help').innerHTML=`<h2>怎麼讀這個工具</h2><p class="lead">這是第一版。它不會告訴你明天漲跌，而是把每檔股票跟其他股票比，排出「之後 20 天比較可能贏過大家」的順序，並告訴你這種排法過去實際有多準。</p>
-  <section><h3>綜合分數（最主要的依據）</h3><ul><li>每天收盤後，把 ${D.model&&D.model.universe_kind==='market'?`全市場成交量夠的 ${D.score_n} 檔`:`${D.universe} 檔`}股票的 ${D.model&&D.model.version?D.model.version.n_feats:29} 項資料（動能、均線距離、波動、成交量、外資投信買賣超、月營收成長、本益比、淨值比、殖利率、大盤離年線多遠、型態和 KD 訊號）丟進一個機器學習模型（梯度提升樹），預測每檔之後 20 個交易日的漲幅在全部股票裡排第幾，再換成 0–100 的分數。（原本是預測多漲幾 %，2026-12 錯誤分析後改成預測排名，比較不會被少數暴漲股帶著走。）</li><li>80 分以上 = 相對強、20 分以下 = 相對弱、中間 = 普通。<b>分數是排名，不是機率</b>：每天一定有約 20% 的股票在 80 分以上。大盤全跌時，80 分的股票也可能跌，只是通常跌得比較少；20 分以下也不代表會跌，2017 年後它們之後 20 天平均還是漲的，只是漲得比別人少。</li><li>月營收在次月 11 日才算「已知」，所有資料都只用當天收盤前拿得到的，避免偷看答案。</li><li>回測方式：每一年只用那一年以前的資料訓練，去預測那一年（2017 起逐年往前滾），訓練資料的答案（之後 20 個交易日的報酬）必須在測試期開始前就結束，再多空 5 個交易日，避免偷看到測試期。</li><li>上線後每天把所有分數存起來，20 個交易日後自動對答案，結果放在「統計」頁最上面。</li></ul></section>
+  <section><h3>綜合分數（最主要的依據）</h3><ul><li><b>網站上的分數是最近 5 個交易日的平均排名</b>（2026-12-10 起），比單日分數穩定很多，預測力幾乎一樣（P4 驗證）。分數是「未來一個月」的相對排名，一個月後大約只有一半的股票還在 80 以上，所以不要因為每天的小變化買賣：回測過的做法是 80 以上買、抱約 3 個月；已經持有的看年線。</li><li>每天收盤後，把 ${D.model&&D.model.universe_kind==='market'?`全市場成交量夠的 ${D.score_n} 檔`:`${D.universe} 檔`}股票的 ${D.model&&D.model.version?D.model.version.n_feats:29} 項資料（動能、均線距離、波動、成交量、外資投信買賣超、月營收成長、本益比、淨值比、殖利率、大盤離年線多遠、型態和 KD 訊號）丟進一個機器學習模型（梯度提升樹），預測每檔之後 20 個交易日的漲幅在全部股票裡排第幾，再換成 0–100 的分數。（原本是預測多漲幾 %，2026-12 錯誤分析後改成預測排名，比較不會被少數暴漲股帶著走。）</li><li>80 分以上 = 相對強、20 分以下 = 相對弱、中間 = 普通。<b>分數是排名，不是機率</b>：每天一定有約 20% 的股票在 80 分以上。大盤全跌時，80 分的股票也可能跌，只是通常跌得比較少；20 分以下也不代表會跌，2017 年後它們之後 20 天平均還是漲的，只是漲得比別人少。</li><li>月營收在次月 11 日才算「已知」，所有資料都只用當天收盤前拿得到的，避免偷看答案。</li><li>回測方式：每一年只用那一年以前的資料訓練，去預測那一年（2017 起逐年往前滾），訓練資料的答案（之後 20 個交易日的報酬）必須在測試期開始前就結束，再多空 5 個交易日，避免偷看到測試期。</li><li>上線後每天把所有分數存起來，20 個交易日後自動對答案，結果放在「統計」頁最上面。</li></ul></section>
   <section><h3>選股頁</h3><ul><li>全部上市櫃普通股依綜合分數排序，可以篩市場、產業、分數、每天成交金額、站上或跌破年線。</li><li>回測過的做法是分散買分數最高的 10 檔左右、抱約 3 個月；其他排序（比大盤強、殖利率、營收）只是方便找股票，沒有回測過。</li><li>每天成交金額小的股票滑價大，建議篩 5,000 萬以上。</li></ul></section>
   <section><h3>自選股以外的股票（簡易頁）</h3><ul><li>上面的搜尋框可以找任何上市櫃普通股（代號、名稱或產業，例如「半導體」）。自選股以外的會列在「全市場」底下，按分數排。</li><li>點進去是簡易頁：綜合分數和排名、近一年走勢和均線、本益比、殖利率、月營收、法人買賣超。分數跟自選股是同一個模型、同一個排名。</li><li>簡易頁沒有 K 線型態、估值、短線計畫；想看完整分析，跟 Claude 說一聲加進自選股。</li><li>搜尋結果、選股頁每檔旁邊的 ☆（或簡易頁的「☆ 追蹤這檔」）可以追蹤這檔，追蹤的股票集中在左邊的「追蹤」頁，分析頁左邊清單最上面也有。追蹤清單只有你自己看得到，登入的話跨裝置同步；不會改到大家共用的自選股。</li><li>持股健檢可以加任何上市櫃普通股，用同一套規則（年線＋分數）判斷。自選股以外的 ETF 目前沒有資料。</li></ul></section>
   <section><h3>圖上的記號</h3><ul><li>紅色向上箭頭是偏多訊號，綠色向下箭頭是偏空訊號（紅漲綠跌）。</li><li>黑色粗線連起型態的轉折點，紅圈標出左峰、右峰、頭、肩；藍線是頸線。</li><li>淡藍色直線是判斷日：系統只用這條線左邊的資料做判斷，線右邊是當時不知道的未來，用來驗證它有沒有偷看答案。</li><li>K 線是除權息還原價，最新價格與實際成交價相同；更早的價格會比當時實際成交價低一些，十字線移到那天會顯示實際成交價。</li></ul></section>
