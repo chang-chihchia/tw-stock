@@ -1,12 +1,12 @@
 {
- "updated": "2026-12-11 07:25",
+ "updated": "2026-12-11 18:26",
  "items": [
   {
    "date": "2026-12-10",
    "level": "重磅",
-   "title": "AI 融資疑慮加升息壓力，美股重挫近 3%",
-   "what": "美國時間 12/10 美股全面大跌，道瓊跌 1,586 點、標普和那斯達克都跌約 3%，費半跌近 5%，標普成分股將近 95% 收黑。導火線是英國雲端業者 Nscale 傳出暫停西維吉尼亞資料中心工程，市場擔心 AI 資料中心借錢蓋不下去；輝達季報也首度提醒 AI 合作夥伴籌資困難。同一天 11 月物價公布，雖然符合預期，但通膨仍高，加上聯準會剛暗示明年還要升息，賣壓一路擴大。",
-   "why": "台股權重最大的就是 AI 供應鏈，美國 AI 股一跌，台積電、伺服器、記憶體、PCB、散熱等通常最先被賣，台指期夜盤已先跌 1,273 點，今天開盤壓力很大。恐慌指數 VIX 升破 26，代表市場情緒緊張，短期可能大起大落。",
+   "title": "AI 融資疑慮加升息，美亞股連環重挫",
+   "what": "美國時間 12/10 美股全面大跌，標普和那斯達克都跌約 3%，費半跌近 5%。導火線是英國雲端業者 Nscale 逐步停工西維吉尼亞的資料中心（原本要租給 Anthropic，資金沒到位），市場擔心 AI 資料中心借錢蓋不下去；輝達也提醒合作夥伴籌資困難，加上通膨仍高、聯準會暗示明年還要升息。12/11 賣壓延燒到亞洲：台股重挫 2,065 點、創史上第 6 大收盤跌點，韓股跌逾 5% 並一度暫停程式交易，日股跌近 4%，歐股和美股期貨也續跌。",
+   "why": "台股權重最大的就是 AI 供應鏈，美國 AI 股一跌，台積電、伺服器、記憶體、PCB、散熱、電源等最先被賣，12/11 電子股跌幅比大盤還深，新台幣也同步走貶。恐慌指數 VIX 升到 26 以上，代表市場情緒緊張，短期可能持續大起大落；下週一甲骨文財報（見另一則）是下一個觀察點。",
    "themes": [
     "全市場",
     "晶圓代工",
@@ -16,9 +16,10 @@
     "PCB／載板／銅箔基板",
     "散熱",
     "半導體設備／檢測",
-    "封裝測試"
+    "封裝測試",
+    "電源／電力"
    ],
-   "markets": "標普 −2.91%、那斯達克 −3.03%、道瓊 −3.13%（−1,586 點）、費半 −4.69%、VIX 升破 26（單日漲約 26%）、輝達 −5.46%、台積電 ADR 約 −4.7%（收 324.26 美元）、美光 −3.97%、應材 −8.9%、AMD −6.9%、博通 +2%；台指期夜盤 −1,273 點",
+   "markets": "12/10 美股：標普 −2.91%、那斯達克 −3.03%、道瓊 −3.13%（−1,586 點）、費半 −4.69%、VIX 升到約 26（單日漲約 26%）、輝達 −5.46%、台積電 ADR −4.73%（收 324.26 美元）、美光 −3.97%、應材 −8.9%、AMD −6.9%；台指期夜盤 −1,273 點；12/11 台股 −5.31%（−2,065.73 點，收 36,814 點）、電子類 −5.74%、櫃買 −6.31%、台積電 −4.74%（收 2,010 元）、聯發科 −8.17%、台達電 −8.61%；韓股 KOSPI 約 −5.4%（三星 −5.9%、SK 海力士 −8.1%）、日經 −3.8%（−2,249 點）、澳股 −2.4%、恆生約 −1%；歐股 STOXX 600 約 −1.3%；12/11 美股期貨：那斯達克 100 期貨約 −1%、標普期貨約 −0.8%",
    "sources": [
     {
      "name": "AP（Spectrum News 轉載）",
@@ -43,15 +44,55 @@
     {
      "name": "Yahoo Finance",
      "url": "https://finance.yahoo.com/markets/live/stock-market-today-thursday-december-10-dow-sp-500-nasdaq-cpi-report-jensen-huang-135446470.html"
+    },
+    {
+     "name": "經濟日報",
+     "url": "https://money.udn.com/money/story/5607/9934349"
+    },
+    {
+     "name": "聯合報",
+     "url": "https://money.udn.com/money/story/5607/9934386"
+    },
+    {
+     "name": "經濟日報",
+     "url": "https://money.udn.com/money/story/5607/9934732"
+    },
+    {
+     "name": "芋傳媒（中央社）",
+     "url": "https://taronews.tw/2026/12/11/1212666/"
+    },
+    {
+     "name": "Al Jazeera",
+     "url": "https://www.aljazeera.com/economy/2026/12/11/asias-stock-markets-plunge-as-ai-interest-rate-fears-rattle-investors"
+    },
+    {
+     "name": "Startup Fortune",
+     "url": "https://startupfortune.com/kospi-falls-more-than-4-as-samsung-and-sk-hynix-lead-seouls-ai-selloff/"
+    },
+    {
+     "name": "Magica",
+     "url": "https://magica.com/news/nikkei-drops-ai-financing-fed-rate-bets"
+    },
+    {
+     "name": "Saxo",
+     "url": "https://www.home.saxo/en-mena/content/articles/macro/market-quick-take---nosedive-in-global-risk-sentiment-continues---11-december-2026-11122026"
+    },
+    {
+     "name": "PremarketDaily",
+     "url": "https://premarketdaily.com/2026/12/11/nscale-halts-ai-data-centre-build-as-nasdaq-futures-slide-1/"
+    },
+    {
+     "name": "Yahoo Finance",
+     "url": "https://finance.yahoo.com/markets/live/stock-market-today-friday-december-11-dow-sp-500-nasdaq-091820304.html"
     }
    ]
   },
   {
    "date": "2026-12-11",
    "level": "注意",
-   "title": "美國政府週五午夜前沒過預算就關門",
-   "what": "美國政府經費在美東時間 12/11 週五結束時到期（約台灣時間 12/12 下午 1 點）。眾議院 12/9 以 344 比 74 通過延長到明年 3/19 的短期預算，參議院必須原封不動通過、總統簽字才能避免關門；參議院最快週五才程序表決，最終表決可能拖到週末，因此有短暫關門的可能。",
-   "why": "多數觀察認為最後還是會延長預算，但時間很趕。如果政府關門，部分公務停擺、經濟數據可能延後，市場不確定性升高；剛好碰上美股大跌、聯準會升息、輝達調查等敏感時刻，可能讓震盪多一層。",
+   "title": "美國預算週五到期，參院可望放行短期預算",
+   "what": "美國政府經費在美東時間 12/11 週五午夜到期（約台灣時間 12/12 下午 1 點）。眾議院已通過延長到明年 3/19 的短期預算；參議院多數黨領袖改口同意週五直接表決這份法案，民主黨也表態支持，關門的機率明顯降低，但若程序拖到週末，仍可能短暫關門。",
+   "why": "多數報導認為這次應能避開政府關門，影響可能有限。但若真的關門，部分公務停擺、經濟數據延後，會在美股大跌、聯準會升息的敏感時刻多添一層不確定。另外國防法案（含晶片出口限制）和農業法案因此被擱置，之後還會再談。",
    "themes": [
     "全市場"
    ],
@@ -72,6 +113,64 @@
     {
      "name": "Political.org",
      "url": "https://political.org/2026/12/10/shutdown-looms-friday-as-house-passes-stopgap-344-74-and-senate-must-act-before-christmas/"
+    },
+    {
+     "name": "GV Wire（紐約時報）",
+     "url": "https://gvwire.com/2026/12/10/shutdown-threat-dims-as-senate-plans-vote-on-stopgap-spending-bill/"
+    },
+    {
+     "name": "Yahoo News（USA TODAY）",
+     "url": "https://www.yahoo.com/news/politics/articles/government-shut-down-friday-latest-145114489.html"
+    }
+   ]
+  },
+  {
+   "date": "2026-12-14",
+   "level": "注意",
+   "title": "甲骨文下週一公布財報，考驗 AI 燒錢疑慮",
+   "what": "美國雲端大廠甲骨文（Oracle）將在美東時間 12/14 週一收盤後公布季報（台灣時間 12/15 早上）。它為了蓋 AI 資料中心大舉花錢，上一季自由現金流是負 50 億美元，股價自上次財報以來已跌了四成多。",
+   "why": "甲骨文是 AI 資料中心的大買家，市場正擔心 AI 投資借錢蓋不下去，它的財報和資本支出計畫會被當成風向球。結果好壞都可能牽動台積電、伺服器、散熱、電源等 AI 供應鏈 12/15 的走勢。",
+   "themes": [
+    "全市場",
+    "晶圓代工",
+    "伺服器／電腦代工",
+    "PCB／載板／銅箔基板",
+    "散熱",
+    "電源／電力"
+   ],
+   "markets": "",
+   "sources": [
+    {
+     "name": "Finviz（Earnings Whispers）",
+     "url": "https://finviz.com/news/431409/oracles-cloud-surge-faces-cash-flow-test-after-stocks-42-plunge-since-last-report"
+    },
+    {
+     "name": "Saxo",
+     "url": "https://www.home.saxo/en-mena/content/articles/macro/market-quick-take---nosedive-in-global-risk-sentiment-continues---11-december-2026-11122026"
+    }
+   ]
+  },
+  {
+   "date": "2026-12-10",
+   "level": "注意",
+   "title": "川習下週會面，美中貿易休兵將延長",
+   "what": "川普 12/10 表示，原本明年 1/10 到期的美中貿易休兵會延長，預計下週在佛州主辦 G20 時和習近平會面敲定，但北京還沒證實細節。休兵內容主要是維持已調降的關稅、暫不加新的貿易限制，先進晶片出口管制不在其中。",
+   "why": "如果順利延長，關稅不會跳回高檔，稀土供應也較穩，對全球股市算是減少一個風險；但中國同一天也表態強烈反對美國國防法案裡的晶片條款，會面結果若不如預期，電子股可能再受衝擊。",
+   "themes": [
+    "全市場",
+    "晶圓代工",
+    "半導體設備／檢測",
+    "伺服器／電腦代工"
+   ],
+   "markets": "",
+   "sources": [
+    {
+     "name": "Startup Fortune（美聯社）",
+     "url": "https://startupfortune.com/trump-says-the-us-china-trade-truce-will-be-extended-before-xi-talks-in-florida/"
+    },
+    {
+     "name": "Saxo",
+     "url": "https://www.home.saxo/en-mena/content/articles/macro/market-quick-take---nosedive-in-global-risk-sentiment-continues---11-december-2026-11122026"
     }
    ]
   },
