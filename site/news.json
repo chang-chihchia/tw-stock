@@ -1,12 +1,90 @@
 {
- "updated": "2026-12-11 18:26",
+ "updated": "2026-12-14 07:25",
  "items": [
+  {
+   "date": "2026-12-11",
+   "level": "重大",
+   "title": "以色列換總理、美伊戰爭降溫預期，油價暴跌",
+   "what": "以色列國會 12/10 投票由艾森科特（Gadi Eisenkot）取代納坦雅胡出任總理，同一天美國眾議院也通過要求結束對伊朗戰爭的決議（還要參議院同意）。市場押注美伊戰事降溫，12/11 國際油價重挫約 6%，跌到 8 月以來最低；不過目前還沒有任何停火協議。",
+   "why": "油價大跌可以減輕通膨壓力，讓聯準會明年不必升息那麼多，對科技股和整體股市是好消息；但塑化等跟著油價走的產業會受壓。戰爭並未結束，荷莫茲海峽油輪遇襲的消息仍不斷，油價可能再大起大落。",
+   "themes": [
+    "全市場",
+    "塑化"
+   ],
+   "markets": "12/11：布蘭特原油約 −6%（約 84.8 美元）、WTI 約 −6%（約 77 美元），都是 8 月以來最低、單週約 −7%；美國 10 年期公債殖利率降到約 4.88%；能源股走弱（雪佛龍 −5.5%）、聯合航空 +10.8%",
+   "sources": [
+    {
+     "name": "FinanceFeeds（路透）",
+     "url": "https://financefeeds.com/oil-prices-today-netanyahu-ousted-iran-war-vote/"
+    },
+    {
+     "name": "Yahoo Finance",
+     "url": "https://finance.yahoo.com/markets/article/oil-prices-tank-5-to-lowest-level-since-august-153606999.html"
+    },
+    {
+     "name": "CEO Economy",
+     "url": "https://ceoeconomy.com/article/markets-wrap-2026-12-11"
+    },
+    {
+     "name": "Eurasia Business News",
+     "url": "https://eurasiabusinessnews.com/2026/12/12/stock-market-at-close-december-11-2026-nasdaq-rebounds-1-1-but-wall-street-ends-a-rough-week/"
+    },
+    {
+     "name": "The Motley Fool",
+     "url": "https://www.fool.com/coverage/stock-market-today/2026/12/11/stock-market-today-dec-11-broadcom-jumps-nearly-9-as-nasdaq-bounces-but-dow-slips/"
+    }
+   ]
+  },
+  {
+   "date": "2026-12-17",
+   "level": "注意",
+   "title": "歐、英、日央行本週接連公布利率決議",
+   "what": "歐洲央行和英國央行 12/17 公布利率決議，日本央行 12/17～18 開會、12/18 公布。市場普遍預期歐洲央行和日本央行升息，英國央行則是經濟學家看不升、市場押會升，看法分歧。",
+   "why": "繼聯準會之後，各大央行若一起升息，代表全球借錢成本持續變高，對本益比高的科技股是壓力；日本升息也可能讓日圓走強，牽動國際資金流向和亞洲股市。",
+   "themes": [
+    "全市場"
+   ],
+   "markets": "",
+   "sources": [
+    {
+     "name": "FinancialMarkets.com",
+     "url": "https://www.financialmarkets.com/article/three-central-banks-decide-next-week-britains-is-the-one-where-economists-and-ma"
+    },
+    {
+     "name": "Eurasia Business News",
+     "url": "https://eurasiabusinessnews.com/2026/12/12/stock-market-at-close-december-11-2026-nasdaq-rebounds-1-1-but-wall-street-ends-a-rough-week/"
+    }
+   ]
+  },
+  {
+   "date": "2026-12-17",
+   "level": "注意",
+   "title": "美光 12/17 公布財報，考驗記憶體景氣",
+   "what": "美國記憶體大廠美光預計在美國時間 12/17 公布財報。上週 AI 股大跌時美光也重挫，12/11 才反彈 6.6%。",
+   "why": "美光的營收展望是記憶體景氣的風向球，結果好壞會直接牽動台灣記憶體股，也會影響市場對 AI 需求是否降溫的判斷。",
+   "themes": [
+    "記憶體",
+    "IC 設計／矽智財",
+    "伺服器／電腦代工"
+   ],
+   "markets": "",
+   "sources": [
+    {
+     "name": "MLQ（CNBC）",
+     "url": "https://mlq.ai/news/us-stock-futures-rise-after-wall-streets-second-straight-weekly-loss/"
+    },
+    {
+     "name": "經濟日報",
+     "url": "https://money.udn.com/money/story/123398/9936695"
+    }
+   ]
+  },
   {
    "date": "2026-12-10",
    "level": "重磅",
    "title": "AI 融資疑慮加升息，美亞股連環重挫",
    "what": "美國時間 12/10 美股全面大跌，標普和那斯達克都跌約 3%，費半跌近 5%。導火線是英國雲端業者 Nscale 逐步停工西維吉尼亞的資料中心（原本要租給 Anthropic，資金沒到位），市場擔心 AI 資料中心借錢蓋不下去；輝達也提醒合作夥伴籌資困難，加上通膨仍高、聯準會暗示明年還要升息。12/11 賣壓延燒到亞洲：台股重挫 2,065 點、創史上第 6 大收盤跌點，韓股跌逾 5% 並一度暫停程式交易，日股跌近 4%，歐股和美股期貨也續跌。",
-   "why": "台股權重最大的就是 AI 供應鏈，美國 AI 股一跌，台積電、伺服器、記憶體、PCB、散熱、電源等最先被賣，12/11 電子股跌幅比大盤還深，新台幣也同步走貶。恐慌指數 VIX 升到 26 以上，代表市場情緒緊張，短期可能持續大起大落；下週一甲骨文財報（見另一則）是下一個觀察點。",
+   "why": "台股權重最大的就是 AI 供應鏈，美國 AI 股一跌，台積電、伺服器、記憶體、PCB、散熱、電源等最先被賣，12/11 電子股跌幅比大盤還深，新台幣也同步走貶。恐慌指數 VIX 升到 26 以上，代表市場情緒緊張，短期可能持續大起大落；12/11 美股靠博通樂觀展望反彈，晶片股回神，但一週仍大跌；台灣時間 12/15 早上的甲骨文財報（見另一則）是下一個觀察點。",
    "themes": [
     "全市場",
     "晶圓代工",
@@ -19,7 +97,7 @@
     "封裝測試",
     "電源／電力"
    ],
-   "markets": "12/10 美股：標普 −2.91%、那斯達克 −3.03%、道瓊 −3.13%（−1,586 點）、費半 −4.69%、VIX 升到約 26（單日漲約 26%）、輝達 −5.46%、台積電 ADR −4.73%（收 324.26 美元）、美光 −3.97%、應材 −8.9%、AMD −6.9%；台指期夜盤 −1,273 點；12/11 台股 −5.31%（−2,065.73 點，收 36,814 點）、電子類 −5.74%、櫃買 −6.31%、台積電 −4.74%（收 2,010 元）、聯發科 −8.17%、台達電 −8.61%；韓股 KOSPI 約 −5.4%（三星 −5.9%、SK 海力士 −8.1%）、日經 −3.8%（−2,249 點）、澳股 −2.4%、恆生約 −1%；歐股 STOXX 600 約 −1.3%；12/11 美股期貨：那斯達克 100 期貨約 −1%、標普期貨約 −0.8%",
+   "markets": "12/10 美股：標普 −2.91%、那斯達克 −3.03%、道瓊 −3.13%（−1,586 點）、費半 −4.69%、VIX 升到約 26（單日漲約 26%）、輝達 −5.46%、台積電 ADR −4.73%（收 324.26 美元）、美光 −3.97%、應材 −8.9%、AMD −6.9%；台指期夜盤 −1,273 點；12/11 台股 −5.31%（−2,065.73 點，收 36,814 點）、電子類 −5.74%、櫃買 −6.31%、台積電 −4.74%（收 2,010 元）、聯發科 −8.17%、台達電 −8.61%；韓股 KOSPI 約 −5.4%（三星 −5.9%、SK 海力士 −8.1%）、日經 −3.8%（−2,249 點）、澳股 −2.4%、恆生約 −1%；歐股 STOXX 600 約 −1.3%；12/11 美股期貨：那斯達克 100 期貨約 −1%、標普期貨約 −0.8%；12/11 美股反彈：費半 +4.24%、那斯達克 +1.09%、標普 +0.28%、道瓊 −0.31%、博通 +8.7%、台積電 ADR +2.07%、VIX 約 −11%；一週下來標普 −3.2%、那斯達克 −2.5%、台股週跌逾 10%；12/13 晚美股期貨小漲（標普期貨約 +0.5%）",
    "sources": [
     {
      "name": "AP（Spectrum News 轉載）",
@@ -84,15 +162,31 @@
     {
      "name": "Yahoo Finance",
      "url": "https://finance.yahoo.com/markets/live/stock-market-today-friday-december-11-dow-sp-500-nasdaq-091820304.html"
+    },
+    {
+     "name": "自由財經",
+     "url": "https://ec.ltn.com.tw/article/breakingnews/5670520"
+    },
+    {
+     "name": "經濟日報",
+     "url": "https://money.udn.com/money/story/123398/9936695"
+    },
+    {
+     "name": "The Motley Fool",
+     "url": "https://www.fool.com/coverage/stock-market-today/2026/12/11/stock-market-today-dec-11-broadcom-jumps-nearly-9-as-nasdaq-bounces-but-dow-slips/"
+    },
+    {
+     "name": "MLQ（CNBC）",
+     "url": "https://mlq.ai/news/us-stock-futures-rise-after-wall-streets-second-straight-weekly-loss/"
     }
    ]
   },
   {
    "date": "2026-12-11",
    "level": "注意",
-   "title": "美國預算週五到期，參院可望放行短期預算",
-   "what": "美國政府經費在美東時間 12/11 週五午夜到期（約台灣時間 12/12 下午 1 點）。眾議院已通過延長到明年 3/19 的短期預算；參議院多數黨領袖改口同意週五直接表決這份法案，民主黨也表態支持，關門的機率明顯降低，但若程序拖到週末，仍可能短暫關門。",
-   "why": "多數報導認為這次應能避開政府關門，影響可能有限。但若真的關門，部分公務停擺、經濟數據延後，會在美股大跌、聯準會升息的敏感時刻多添一層不確定。另外國防法案（含晶片出口限制）和農業法案因此被擱置，之後還會再談。",
+   "title": "美參院通過短期預算，政府關門危機解除",
+   "what": "美國參議院在美東時間 12/11 週五晚間以 82 比 14 通過短期預算，川普已簽署，政府經費延到明年 3/19，這次不會關門。原本想一起綁進去的國防法案（含晶片出口限制）和農業法案都被拿掉，之後另外處理。",
+   "why": "政府關門的風險暫時消失，少了一個干擾市場的變數；但明年 3 月還會再面對一次預算期限。國防法案裡的晶片條款何時、能否過關仍不確定（見另一則）。",
    "themes": [
     "全市場"
    ],
@@ -107,10 +201,6 @@
      "url": "https://www.newson6.com/national-politics-oklahoma/congress-government-funding-deadline-2026"
     },
     {
-     "name": "Yahoo Finance（路透）",
-     "url": "https://finance.yahoo.com/markets/world-indices/articles/asia-markets-stage-relief-rally-012629538.html"
-    },
-    {
      "name": "Political.org",
      "url": "https://political.org/2026/12/10/shutdown-looms-friday-as-house-passes-stopgap-344-74-and-senate-must-act-before-christmas/"
     },
@@ -121,6 +211,14 @@
     {
      "name": "Yahoo News（USA TODAY）",
      "url": "https://www.yahoo.com/news/politics/articles/government-shut-down-friday-latest-145114489.html"
+    },
+    {
+     "name": "ABC News",
+     "url": "https://abcnews.com/Politics/senate-tees-friday-test-vote-funding-bill-avoid/story?id=138836823"
+    },
+    {
+     "name": "ETtoday",
+     "url": "https://www.ettoday.net/news/20261212/3287457.htm"
     }
    ]
   },
@@ -153,8 +251,8 @@
   {
    "date": "2026-12-10",
    "level": "注意",
-   "title": "川習下週會面，美中貿易休兵將延長",
-   "what": "川普 12/10 表示，原本明年 1/10 到期的美中貿易休兵會延長，預計下週在佛州主辦 G20 時和習近平會面敲定，但北京還沒證實細節。休兵內容主要是維持已調降的關稅、暫不加新的貿易限制，先進晶片出口管制不在其中。",
+   "title": "川習 12/15 會面，美中貿易休兵將延長",
+   "what": "川普 12/10 表示，原本明年 1/10 到期的美中貿易休兵會延長。白宮 12/12 說，川普會在 G20 邁阿密峰會結束後、12/15（美國時間）設私人晚宴招待習近平，據報導不預期有重大宣布。休兵內容主要是維持已調降的關稅、暫不加新的貿易限制，先進晶片出口管制不在其中。",
    "why": "如果順利延長，關稅不會跳回高檔，稀土供應也較穩，對全球股市算是減少一個風險；但中國同一天也表態強烈反對美國國防法案裡的晶片條款，會面結果若不如預期，電子股可能再受衝擊。",
    "themes": [
     "全市場",
@@ -171,14 +269,18 @@
     {
      "name": "Saxo",
      "url": "https://www.home.saxo/en-mena/content/articles/macro/market-quick-take---nosedive-in-global-risk-sentiment-continues---11-december-2026-11122026"
+    },
+    {
+     "name": "經濟日報",
+     "url": "https://money.udn.com/money/story/5607/9938092"
     }
    ]
   },
   {
    "date": "2026-12-09",
    "level": "注意",
-   "title": "美國防法案夾帶晶片出口新限制，卡在預算協商",
-   "what": "美國眾議院公布 2027 年度國防授權法案的協商版本，裡面放進三項晶片限制：高階 AI 晶片賣到中國等國家的許可證原則上不准、出口的先進晶片要能追蹤位置、限制 ASML 和東京威力科創等設備商賣機台給中國並要求盟國跟進。參議院 12/9 把這份國防法案和年底預算綁成一大包，但程序表決沒過，何時定案要看接下來的預算協商。",
+   "title": "美國防法案夾帶晶片出口新限制，前途未卜",
+   "what": "美國眾議院公布的 2027 年度國防授權法案協商版本，放進三項晶片限制：高階 AI 晶片賣到中國等國家原則上不准、出口的先進晶片要能追蹤位置、限制 ASML 和東京威力科創等設備商賣機台給中國。這份法案沒被放進 12/11 通過的短期預算，參院多數黨領袖說之後另外處理；美國商務部長盧特尼克 12/17 也將到參議院就晶片出口管制作證。",
    "why": "如果通過，輝達等公司對中國賣 AI 晶片會更難，半導體設備商的中國生意也會縮水；台灣的晶片代工、伺服器和設備供應鏈訂單可能間接受影響。表決過程和最後版本都可能讓晶片股波動。",
    "themes": [
     "晶圓代工",
@@ -199,6 +301,14 @@
     {
      "name": "CEO Economy",
      "url": "https://ceoeconomy.com/article/senate-blocks-year-end-funding-megabill-raising-shutdown-risk-before-f"
+    },
+    {
+     "name": "ABC News",
+     "url": "https://abcnews.com/Politics/senate-tees-friday-test-vote-funding-bill-avoid/story?id=138836823"
+    },
+    {
+     "name": "經濟日報",
+     "url": "https://money.udn.com/money/story/123398/9936695"
     }
    ]
   },
