@@ -1,6 +1,39 @@
 {
- "updated": "2026-12-14 18:24",
+ "updated": "2026-12-15 07:25",
  "items": [
+  {
+   "date": "2026-12-14",
+   "level": "重大",
+   "title": "AI 疑慮再起加駭客攻擊，費半跌逾 3%",
+   "what": "12/14 美股開高走低，科技股和銀行股一起被賣。原因包括：AI 資料中心開發商 Nscale 因資金問題暫停一座資料中心工程，市場再度擔心 AI 建設太靠借錢；Anthropic 上市後的禁售期 12/15 到期，約 300 多億美元的股票可能湧出；另有一波利用 AI 的駭客攻擊傳出打到美國約 80 個政府機關，連帶拖累微軟和銀行股。輝達跌回 11 月 20 日的水準。",
+   "why": "這是 12/4、12/10 兩波 AI 股大跌之後的又一次下殺，顯示市場對「AI 花大錢能不能賺回來」還沒放心，加上聯準會還在升息，台股的晶片、AI 伺服器族群 12/15 開盤可能承壓。",
+   "themes": [
+    "全市場",
+    "晶圓代工",
+    "IC 設計／矽智財",
+    "半導體設備／檢測",
+    "伺服器／電腦代工"
+   ],
+   "markets": "12/14 美股：標普 −1.15%、那斯達克 −1.18%、道瓊 −1.01%（−494 點）、費半 −3.07%、VIX 升到 24.61（+5.9%）、輝達 −3.07%、台積電 ADR −2.35%（收 323.20 美元）、摩根大通約 −2.9%；台指期夜盤 −474 點（−1.28%，收 36,630）",
+   "sources": [
+    {
+     "name": "鉅亨網",
+     "url": "https://news.cnyes.com/news/id/6692871"
+    },
+    {
+     "name": "自由財經",
+     "url": "https://ec.ltn.com.tw/article/breakingnews/5672827"
+    },
+    {
+     "name": "中時新聞網",
+     "url": "https://www.chinatimes.com/realtimenews/20261215000972-260410"
+    },
+    {
+     "name": "CEO Economy",
+     "url": "https://ceoeconomy.com/article/nyse-market-close-2026-12-14"
+    }
+   ]
+  },
   {
    "date": "2026-12-11",
    "level": "重大",
@@ -252,10 +285,10 @@
   },
   {
    "date": "2026-12-14",
-   "level": "注意",
-   "title": "甲骨文下週一公布財報，考驗 AI 燒錢疑慮",
-   "what": "美國雲端大廠甲骨文（Oracle）將在美東時間 12/14 週一收盤後公布季報（台灣時間 12/15 早上）。它為了蓋 AI 資料中心大舉花錢，上一季自由現金流是負 50 億美元，股價自上次財報以來已跌了四成多。",
-   "why": "甲骨文是 AI 資料中心的大買家，市場正擔心 AI 投資借錢蓋不下去，它的財報和資本支出計畫會被當成風向球。結果好壞都可能牽動台積電、伺服器、散熱、電源等 AI 供應鏈 12/15 的走勢。",
+   "level": "重大",
+   "title": "甲骨文財報優於預期，盤後股價上漲",
+   "what": "甲骨文 12/14 盤後公布季報：營收約 221 億美元、年增 38%，雲端營收大增 80%，獲利和下一季展望都比市場預期好，全年 900～950 億美元的資本支出計畫不變。不過未完成訂單從上季 6,640 億美元降到 6,380 億美元，本季自由現金流是負 244 億美元，還靠發股票和發債籌了 200 億美元。",
+   "why": "甲骨文是 AI 資料中心的大買家，它說錢已經準備好、照樣大舉投資，對台積電、伺服器、散熱、電源等 AI 供應鏈算是一顆定心丸；但它燒錢的速度仍然很快，市場對 AI 借錢擴張的疑慮並沒有完全解除。",
    "themes": [
     "全市場",
     "晶圓代工",
@@ -264,23 +297,27 @@
     "散熱",
     "電源／電力"
    ],
-   "markets": "",
+   "markets": "12/14 甲骨文正常盤 +1.46%、盤後約 +3%～+5%",
    "sources": [
     {
-     "name": "Finviz（Earnings Whispers）",
-     "url": "https://finviz.com/news/431409/oracles-cloud-surge-faces-cash-flow-test-after-stocks-42-plunge-since-last-report"
+     "name": "FinanceFeeds",
+     "url": "https://financefeeds.com/oracle-stock-jumps-5-after-2-04-eps-22-1b-revenue/"
     },
     {
-     "name": "Saxo",
-     "url": "https://www.home.saxo/en-mena/content/articles/macro/market-quick-take---nosedive-in-global-risk-sentiment-continues---11-december-2026-11122026"
+     "name": "Benzinga",
+     "url": "https://www.benzinga.com/markets/earnings/26/12/64145572/oracle-tops-q2-estimates-as-cloud-revenue-jumps-80"
+    },
+    {
+     "name": "Unusual Whales",
+     "url": "https://unusualwhales.com/news/stock-market-close-tech-slides-oracle-after-hours-2026-12-14"
     }
    ]
   },
   {
-   "date": "2026-12-10",
+   "date": "2026-12-15",
    "level": "注意",
-   "title": "川習 12/15 會面，美中貿易休兵將延長",
-   "what": "川普 12/10 表示，原本明年 1/10 到期的美中貿易休兵會延長。白宮 12/12 說，川普會在 G20 邁阿密峰會結束後、12/15（美國時間）設私人晚宴招待習近平，據報導不預期有重大宣布。休兵內容主要是維持已調降的關稅、暫不加新的貿易限制，先進晶片出口管制不在其中。",
+   "title": "川習 12/15 晚宴，美中貿易休兵延長與否",
+   "what": "美中貿易休兵 2027/1/10 到期。川普 12/10 說會延長，習近平 12/13 已出發前往邁阿密，雙方將在 G20 峰會後、美國時間 12/15 晚上（台灣時間 12/16 上午）共進晚宴。白宮預告晚宴後不會另外發表聲明，據報導也在討論只延長 2～3 個月的短期方案。",
    "why": "如果順利延長，關稅不會跳回高檔，稀土供應也較穩，對全球股市算是減少一個風險；但中國同一天也表態強烈反對美國國防法案裡的晶片條款，會面結果若不如預期，電子股可能再受衝擊。",
    "themes": [
     "全市場",
@@ -305,6 +342,14 @@
     {
      "name": "Yahoo Finance（Investing.com）",
      "url": "https://finance.yahoo.com/markets/stocks/articles/asia-stocks-rise-chipmakers-rebound-040815164.html"
+    },
+    {
+     "name": "FAIRS Online",
+     "url": "https://fairsonline.org/us-china-trade-truce-expires-jan-10-g20-dinner-set-dec-15"
+    },
+    {
+     "name": "Philstar（法新社）",
+     "url": "https://www.philstar.com/world/2026/12/13/2576581/trump-xi-meeting-puts-trade-truce-final-exam"
     }
    ]
   },
