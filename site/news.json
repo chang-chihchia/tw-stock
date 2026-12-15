@@ -1,6 +1,39 @@
 {
- "updated": "2026-12-15 18:25",
+ "updated": "2026-12-16 07:25",
  "items": [
+  {
+   "date": "2026-12-15",
+   "level": "重大",
+   "title": "核心 PPI 偏熱添升息憂慮，道瓊抹去今年漲幅",
+   "what": "美國 11 月生產者物價（PPI）整體小跌，但扣掉能源和食品的核心 PPI 月增 0.4%，是預期的兩倍，市場更擔心聯準會明年 1 月再升息（期貨押注機率約八成以上）。12/15 美股連續第二天重挫，輝達再跌約 3.6%，收在 2025 年 5 月以來最低；道瓊和那斯達克都把今年的漲幅吐光。",
+   "why": "物價降不下來，利率就可能再往上，借錢成本變高，對股價偏高的科技股壓力最大；加上 AI 資料中心找錢困難的疑慮還在，輝達供應鏈（台積電、封測、伺服器）短線容易跟著被賣。好消息是費半這天只小跌，台指期夜盤跌幅也比前一晚小。",
+   "themes": [
+    "全市場",
+    "晶圓代工",
+    "IC 設計／矽智財",
+    "封裝測試",
+    "伺服器／電腦代工"
+   ],
+   "markets": "12/15 美股：標普 −1.30%（收 6,893）、道瓊 −1.62%（−786 點）、那斯達克 −0.87%、費半 −0.52%、VIX 24.88（+1.1%）、輝達 −3.56%、台積電 ADR −1.79%（收 317.41 美元）、日月光 ADR −4.03%、聯電 ADR −3.06%；美國 10 年期公債殖利率約 4.83%；台指期夜盤 −196 點（約 −0.5%）",
+   "sources": [
+    {
+     "name": "知新聞",
+     "url": "https://www.knews.com.tw/news/7CB400B3DBFDA8298F11359EC0401711"
+    },
+    {
+     "name": "三立新聞",
+     "url": "https://www.setn.com/news/1956314"
+    },
+    {
+     "name": "Unbiased Headlines",
+     "url": "https://unbiasedheadlines.com/article/dow-falls-786-points-to-erase-2026-gains-as-nvidia-closes-at-lowest-level-since"
+    },
+    {
+     "name": "VistaP Global",
+     "url": "https://vistapglobal.com/stock-market-today-december-15-2026-bearish-sp-500-falls-1-30-dow-sheds-786-points-as-hot-core-ppi-views-fuel-fed-hike-fears-ant-azn-eprx-kod-modd-net-orcl-ser-spcx-tsla/"
+    }
+   ]
+  },
   {
    "date": "2026-12-15",
    "level": "重大",
@@ -12,7 +45,7 @@
     "IC 設計／矽智財",
     "伺服器／電腦代工"
    ],
-   "markets": "同日亞洲晶片股走弱：愛德萬 −3.2%、SK 海力士 −2.52%、台積電 −2.44%（同時受美股 AI 賣壓影響）",
+   "markets": "同日亞洲晶片股走弱：愛德萬 −3.2%、SK 海力士 −2.52%、台積電 −2.44%（同時受美股 AI 賣壓影響）；12/15 美股輝達再跌 3.56%，收在 2025 年 5 月以來最低",
    "sources": [
     {
      "name": "Yahoo Finance（路透）",
@@ -356,7 +389,7 @@
    "date": "2026-12-15",
    "level": "注意",
    "title": "川習 12/15 晚宴，美中貿易休兵延長與否",
-   "what": "美中貿易休兵 2027/1/10 到期。川普 12/10 說會延長，習近平 12/13 已出發前往邁阿密，雙方將在 G20 峰會後、美國時間 12/15 晚上（台灣時間 12/16 上午）共進晚宴。白宮預告晚宴後不會另外發表聲明，據報導也在討論只延長 2～3 個月的短期方案。",
+   "what": "美中貿易休兵 2027/1/10 到期，目前美國對中國商品關稅上限 20%，破局可能跳到 40%。川普 12/10 說會延長，雙方在邁阿密 G20 峰會結束後、美國時間 12/15 晚上（台灣時間 12/16 上午）共進晚宴；白宮定調為社交性質、不做正式談判，截至台灣時間 12/16 早上還沒有結果公布。據報導也在討論只延長 2～3 個月的短期方案。",
    "why": "如果順利延長，關稅不會跳回高檔，稀土供應也較穩，對全球股市算是減少一個風險；但中國同一天也表態強烈反對美國國防法案裡的晶片條款，會面結果若不如預期，電子股可能再受衝擊。",
    "themes": [
     "全市場",
@@ -389,6 +422,14 @@
     {
      "name": "Philstar（法新社）",
      "url": "https://www.philstar.com/world/2026/12/13/2576581/trump-xi-meeting-puts-trade-truce-final-exam"
+    },
+    {
+     "name": "Latin Times",
+     "url": "https://www.latintimes.com/trump-us-china-tariff-truce-extension-g20-602533"
+    },
+    {
+     "name": "Yahoo Finance",
+     "url": "https://finance.yahoo.com/markets/article/trump-and-xi-dine-tonight-trade-truce-rare-earth-exports-and-chip-regulations-may-not-be-on-the-menu-161144114.html"
     }
    ]
   },
