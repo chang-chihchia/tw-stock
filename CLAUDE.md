@@ -1,0 +1,112 @@
+# 台股分析網站：給 Claude Code 的交接說明
+
+這份檔案是給 Claude Code 每次開始工作時讀的。最後更新：2026-12-16（從 claude.ai 的對話轉過來）。
+
+## 使用者與合作規則（一定要遵守）
+
+- 使用者 Chia，**一律用繁體中文回覆**，包括任務標題和步驟。
+- **使用者說「好」之後才實作。** 先提出做法和要改什麼，等確認。不要無腦實作。
+- 結果要有明確的數據支撐。研究照 `research/PROTOCOL.md`：
+  - 先寫好「怎樣才算及格」，再看結果。
+  - 沒通過就照實說。
+  - 事後加做的分析要標明「事後」。
+- **網站文字用白話**：重點直接標出來，其他折疊。
+- 每次研究都寫一份報告到 `research/reports/YYYY-MM-DD_*.md`，使用者會拿去給 ChatGPT 審查。
+- 使用者的目標很明確：**賺錢、找未來一個月會大漲（噴）的股票**。他不想定期買 0050。
+  - 不要一直推 0050。
+  - 但要誠實講風險、跟 0050 的比較、交易成本。
+- 個人使用，可能分享給家人朋友，不販售。
+
+## 架構
+
+| 位置 | 內容 |
+|---|---|
+| `main` 分支 | 程式和網站（GitHub Pages） |
+| `data` 分支 | 每日資料（`raw/`），排程自動 force-push，只有一個 commit |
+| `hist` 分支 | 官方歷史資料（證交所／櫃買中心，2014 起），全市場模型用 |
+| `.github/workflows/update.yml` | 每日排程（**不要改**） |
+| `.github/workflows/history.yml` | 手動補歷史資料 |
+
+**每日排程（update.yml）的流程**
+1. 把 data 分支取到 `raw/`。
+2. `official.py`。
+3. `fetch.py`：自選股的資料，結尾會呼叫 `market.update_hist()` 和 `engine.main()`。
+4. 推回 data 分支。
+5. 再跑一次 `engine.py`。第二次會用 `/tmp/tw_market_*.pkl` 快取。
+6. 部署 Pages。
+
+整個工作約 22～25 分鐘，上限 50 分鐘。每次 push 到 main 也會觸發。
+
+**`pipeline/`**
+- `engine.py`：主流程。自選股完整頁、全市場分數整合、持股健檢統計、`site/index.json`、`site/m/*`、`site/research.json`。
+- `market.py`：全市場（約 2,000 檔）。
+  - 每天更新 hist。
+  - 特徵、walk-forward、最終分數。
+  - 簡易頁資料、持股健檢統計、回本試算、樣本外重要度。
+  - 上線紀錄 `live_market`，上線警報 `live_alarm`。
+- `model.py`：模型。
+  - 主要函式：`walk_forward`、`final_scores`（5 日平均，P4）、`smooth`、`hyst_event`、`hold_rules_market`、`recovery_market`、`oos_importance`。
+  - 模型是 HistGradientBoosting，`random_state=0`。
+- `officialdata.py`、`history.py`：官方資料。
+- `plan.py`：交易計畫。
+
+**`site/index.html`**：整個前端，單一檔案。
+- 頁面：總覽／持股／選股／追蹤／分析／統計（分數準不準、上線後、K 線、研究紀錄）／檢核／說明。
+- 登入同步用 Firebase。
+- 追蹤清單：`prefs.follow` ＋ `prefs.unfollow`（自選股預設都追蹤）。
+
+**Claude 排程任務**：claude.ai 上有一個排程任務，每天 07:23 和 18:23 推 `site/news.json`（盤前快報／消息）。所以 **push 前一定要先 `git pull --rebase`**。
+
+## 本機開發
+
+```
+pip install -r requirements.txt playwright && playwright install chromium
+git worktree add -f --detach /tmp/hist origin/hist                                  # 官方歷史資料
+git --work-tree=/tmp/rawtmp checkout origin/data -- . && cp -r /tmp/rawtmp/raw ./  # 每日資料（也可以手動取 data 分支）
+TW_HIST=/tmp/hist python3 -c "import sys;sys.path.insert(0,'pipeline');import engine;engine.main()"
+cd site && python3 -m http.server 8773
+```
+
+- 開發時可以設 `TW_MARKET_DEVCACHE=/tmp/tw_load_all.pkl`，載入資料比較快。
+- 全市場第一次跑約 10 分鐘，**記憶體峰值約 6.2 GB**。7 GB 的機器會很緊；GitHub runner 有 16 GB。
+- 測試前刪掉 `/tmp/tw_market_*.pkl`，不然會用到舊結果。
+
+**改網站後一定要做的檢查**
+- `python3 tools/stress.py`：完整壓力測試，要印出 `no errors`。網站要開在 8773 port。
+- 用 Playwright 在 390px（手機）和 1200px（電腦）截圖，檢查沒有錯誤、沒有跑版，`scrollWidth <= innerWidth`。
+- 測試時要設 `localStorage` 的 `tw-intro=1`、`tw-base-mkt=1`，並用 `service_workers='block'`。
+- push 後等 Actions 跑完，下載 github-pages artifact，確認上線的內容是對的。
+
+**研究用的暫存資料**（在 `/tmp`，換機器要重建）
+- `/tmp/hist_off.pkl`、`/tmp/p02b_fdf.pkl`：`python3 research/p02b_build.py /tmp/hist`
+- `/tmp/p02c_extra.pkl`：`research/p02c_full.py`（法人、估值、營收特徵）
+- `/tmp/p02c_oos_full.pkl`：`research/p02c_full.py`（網站模型的樣本外預測）
+- `/tmp/p3_wide.pkl`：`research/p3_portfolio_risk.py`
+- `/tmp/p6_labels.pkl`、`/tmp/p6_oos.pkl`：`research/p6_surge.py labels`、`train`
+
+## 研究紀錄（細節在 research/reports/）
+
+| 研究 | 結果 |
+|---|---|
+| P0-2c | 全市場模型 IC 0.127，網站目前用的就是它 |
+| P1b | 抱 60 天比每 20 天換好 |
+| P2 | 持股健檢：年線下出場換股、年線上續抱，停損／移動停利優先 |
+| P3 | 組合風險的估計值沒通過；網站只放過去的事實 |
+| P4 | 分數改成近 5 日平均（穩定很多），總覽的變化加 75／85 緩衝區 |
+| P5 | 大盤急跌時先不買／只買一半，三種都沒通過；部位改成依風險計算（每筆最多虧總資金 2%、單一檔 ≤ 10%） |
+| PROTOCOL 第 5 節 | 上線警報規則（事先訂好）：滿 20 天會加註，滿 40 天可能暫停買進建議 |
+| P6 噴出模型 | 見下方「目前狀態」 |
+
+**重要事實**：2017–2026 年，網站分數挑的前 10 名年化 21.7%，0050 是 22.4%。分數贏一般股票，但**沒有贏 0050**。
+
+## 目前狀態與待決定的事（2026-12-16）
+
+1. **P6 噴出模型：研究通過，網站還沒做，等使用者回「好」。**
+   - 結果：前 10 檔一個月內碰到 +20% 的比例是 41%（一般股票 13%），年化 28.8%。
+   - 風險：最大回撤 −44%；41% 會先跌超過 15%；對滑價非常敏感。
+   - 規劃：新增「這個月可能噴的股票」頁，附操作方式（限價買、+20% 停利、依風險算股數、分散 10 檔），套用同樣的上線警報。
+   - 正式上線前要做：把模型放進每日排程（market.py 多訓練一個「20 天最大漲幅」的模型；標籤要用隔天開盤和最高價），並記錄上線成績。
+2. **「長期」模式對個股說「可以分批買」，從來沒在全市場驗證過。** 使用者這次虧錢的 3 筆低分股就是照這個模式買的。要決定：個股預設改成「依分數」（ETF 才用長期），還是先驗證。
+3. **上線紀錄**：全市場分數從 2026-12-04 開始記錄（data 分支 `raw/log_m/`）。第一次 20 日對答案大約在 2027-01 初；結果要照 PROTOCOL 第 5 節報告給使用者。
+4. **最近 12 個月模型準度是 10 年最低**（IC 0.093），要持續觀察。
+5. 使用者 12/2～12/4 的模擬交易連續停損，起因是大盤急跌、停損距離太遠、股數太大、太集中。部位問題已經修好。
