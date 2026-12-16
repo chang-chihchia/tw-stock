@@ -381,7 +381,25 @@ def live_market(u, cal):
         res.update(top=float(np.mean([x["top"] for x in out])), bot=float(np.mean([x["bot"] for x in out])),
                    all=float(np.mean([x["all"] for x in out])), ic=float(np.mean([x["ic"] for x in out])),
                    win_days=int(sum(x["top"] > x["all"] for x in out)))
+    res["alarm"] = live_alarm(out)
     return res
+
+
+def live_alarm(out):
+    """PROTOCOL 第 5 節（2026-12-16 訂）：最近 40 個已對答案的天，高分組超額和上線 IC"""
+    n = len(out)
+    if n < 20:
+        return {"state": "collecting", "n": n}
+    w = out[-40:]
+    ex = float(np.mean([x["top"] - x["all"] for x in w if np.isfinite(x["top"])]))
+    ic = float(np.mean([x["ic"] for x in w]))
+    if n >= 40 and ex <= 0 and ic <= 0:
+        st = "pause"
+    elif ex <= 0 or ic <= 0:
+        st = "caution"
+    else:
+        st = "ok"
+    return {"state": st, "n": n, "window": len(w), "excess": ex, "ic": ic}
 
 
 def run(bench_close=None):
