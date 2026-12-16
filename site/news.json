@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-16 07:25",
+ "updated": "2026-12-16 18:25",
  "items": [
   {
    "date": "2026-12-15",
@@ -148,7 +148,7 @@
    "date": "2026-12-17",
    "level": "注意",
    "title": "台歐英日央行本週接連公布利率決議",
-   "what": "台灣央行 12/17 召開今年最後一次理監事會，利率已連續 11 次維持 2% 不動，但國內物價連 7 個月超過 2%（11 月 CPI 2.53%），不少金融機構預估可能升息半碼，也有人認為會再等一季。歐洲央行和英國央行同樣 12/17 公布，日本央行 12/18 公布，市場普遍預期歐洲、日本升息，英國看法分歧；市場預期日本把利率升到 1.5%。",
+   "what": "台灣央行 12/17 召開今年最後一次理監事會，利率已連續 11 次維持 2% 不動，但國內物價連 7 個月超過 2%（11 月 CPI 2.53%），不少金融機構預估可能升息半碼，也有人認為會再等一季。歐洲央行和英國央行同樣 12/17 公布，日本央行 12/18 公布；到 12/16 為止，市場幾乎已確定歐洲升息一碼到 2.75%、日本升到 1.5%（數十年新高），英國升息機率約八成（到 4.25%）。",
    "why": "繼聯準會之後，各大央行若一起升息，代表全球借錢成本持續變高，對本益比高的科技股是壓力；台灣央行若升息，房貸和企業借錢成本會增加，營建、金融等族群也會直接受影響。日本升息則可能讓日圓走強，牽動亞洲資金流向。",
    "themes": [
     "全市場"
@@ -174,6 +174,14 @@
     {
      "name": "Yahoo Finance（Investing.com）",
      "url": "https://finance.yahoo.com/markets/stocks/articles/asia-stocks-rise-chipmakers-rebound-040815164.html"
+    },
+    {
+     "name": "Saxo",
+     "url": "https://www.home.saxo/content/articles/macro/market-quick-take---asian-tech-stocks-try-to-lift-the-mood---16-december-2026-16122026"
+    },
+    {
+     "name": "Investing.com（路透）",
+     "url": "https://www.investing.com/news/economy-news/european-shares-slip-as-defence-stocks-drag-eyes-on-ecb-rate-decision-key-data-5089182"
     }
    ]
   },
@@ -386,50 +394,42 @@
    ]
   },
   {
-   "date": "2026-12-15",
-   "level": "注意",
-   "title": "川習 12/15 晚宴，美中貿易休兵延長與否",
-   "what": "美中貿易休兵 2027/1/10 到期，目前美國對中國商品關稅上限 20%，破局可能跳到 40%。川普 12/10 說會延長，雙方在邁阿密 G20 峰會結束後、美國時間 12/15 晚上（台灣時間 12/16 上午）共進晚宴；白宮定調為社交性質、不做正式談判，截至台灣時間 12/16 早上還沒有結果公布。據報導也在討論只延長 2～3 個月的短期方案。",
-   "why": "如果順利延長，關稅不會跳回高檔，稀土供應也較穩，對全球股市算是減少一個風險；但中國同一天也表態強烈反對美國國防法案裡的晶片條款，會面結果若不如預期，電子股可能再受衝擊。",
+   "date": "2026-12-16",
+   "level": "重大",
+   "title": "川習晚宴：中方稱美願多賣晶片，休兵未定",
+   "what": "川普和習近平美國時間 12/15 晚上在邁阿密閉門晚宴約兩個半小時。中國官方說法是：川普表示願意多賣晶片給中國、雙方同意在晶片領域合作，川普也說「不支持台灣領導人的想法和舉動」；但沒講是哪些晶片，白宮截至 12/16 下午都沒證實，1/10 到期的貿易休兵也還沒正式宣布延長。",
+   "why": "如果美國真的放寬對中國賣晶片，輝達、台積電等 AI 供應鏈的中國生意可能回來，是利多；但細節不明、美方沒背書，國會同時在推更嚴的晶片出口法案，最後是鬆還是緊還很難說。台灣相關的表態也可能讓兩岸議題再被拿出來討論，休兵若破局關稅可能大跳，風險還沒解除。",
    "themes": [
     "全市場",
     "晶圓代工",
     "半導體設備／檢測",
     "伺服器／電腦代工"
    ],
-   "markets": "",
+   "markets": "12/16 亞股早盤重挫（MSCI 亞太指數一度 −1.9%），之後日韓收斂跌幅；台股早盤最多 −1,254 點，11 點後翻紅，終場 +764 點（+2.12%，收 36,867），單日高低差約 2,100 點、史上第 7 大，台積電 +1.0%、聯發科 +4.62%（同日適逢台指期結算，空單回補也有推升）",
    "sources": [
     {
-     "name": "Startup Fortune（美聯社）",
-     "url": "https://startupfortune.com/trump-says-the-us-china-trade-truce-will-be-extended-before-xi-talks-in-florida/"
+     "name": "ABC News（澳洲）",
+     "url": "https://abc.net.au/news/2026-12-16/trump-says-us-willing-to-export-more-chips-to-china/107501932"
     },
     {
-     "name": "Saxo",
-     "url": "https://www.home.saxo/en-mena/content/articles/macro/market-quick-take---nosedive-in-global-risk-sentiment-continues---11-december-2026-11122026"
+     "name": "鉅亨網",
+     "url": "https://news.cnyes.com/news/id/6695085"
     },
     {
-     "name": "經濟日報",
-     "url": "https://money.udn.com/money/story/5607/9938092"
+     "name": "聯合新聞網",
+     "url": "https://udn.com/news/story/6809/9943469"
     },
     {
-     "name": "Yahoo Finance（Investing.com）",
-     "url": "https://finance.yahoo.com/markets/stocks/articles/asia-stocks-rise-chipmakers-rebound-040815164.html"
+     "name": "聯合新聞網（台股收盤）",
+     "url": "https://udn.com/news/story/7251/9943650"
     },
     {
-     "name": "FAIRS Online",
-     "url": "https://fairsonline.org/us-china-trade-truce-expires-jan-10-g20-dinner-set-dec-15"
+     "name": "ETtoday",
+     "url": "https://finance.ettoday.net/news/3289717"
     },
     {
-     "name": "Philstar（法新社）",
-     "url": "https://www.philstar.com/world/2026/12/13/2576581/trump-xi-meeting-puts-trade-truce-final-exam"
-    },
-    {
-     "name": "Latin Times",
-     "url": "https://www.latintimes.com/trump-us-china-tariff-truce-extension-g20-602533"
-    },
-    {
-     "name": "Yahoo Finance",
-     "url": "https://finance.yahoo.com/markets/article/trump-and-xi-dine-tonight-trade-truce-rare-earth-exports-and-chip-regulations-may-not-be-on-the-menu-161144114.html"
+     "name": "Business Standard（路透）",
+     "url": "https://www.business-standard.com/markets/news/asian-stocks-fall-sharply-as-worries-over-ai-trade-us-rate-hikes-swirl-126121600101_1.html"
     }
    ]
   },
