@@ -567,7 +567,7 @@ def dump(path, obj):
 
 MSNAP = os.path.join(RAW, "market")
 SNAP_KEYS = ("day", "scores", "importance", "summary", "rows", "n_stocks", "n_universe_today", "last_label", "hold_rules", "recovery",
-             "oos_importance", "live_m")
+             "oos_importance", "live_m", "surge")
 
 
 def save_market_snapshot(mres):
@@ -604,6 +604,20 @@ def restore_lite(snap):
         print("lite pages restored from snapshot", snap["day"])
     except Exception as ex:
         print("restore lite failed", ex)
+
+
+def write_surge(use, mstale):
+    """噴出模型（P6）的清單：site/m/surge.json。全市場沿用前幾天的結果時，清單也沿用並標日期"""
+    sg = (use or {}).get("surge")
+    if not sg:
+        return
+    out = {k: v for k, v in sg.items() if k != "log"}
+    out.update(stale=mstale, buy_hint=str(np.busday_offset(sg["day"], 1, roll="forward")),
+               exit_hint=str(np.busday_offset(sg["day"], M.H, roll="forward")), tp=M.SURGE_TP, liq_min=M.SURGE_LIQ / 1e4,
+               cost=COST_ROUND)
+    os.makedirs(os.path.join(OUT, "m"), exist_ok=True)
+    dump(os.path.join(OUT, "m", "surge.json"), out)
+    print("surge written", sg["day"], len(out["top"]))
 
 
 def pick_market(mres, snap, last_day, cal, max_gap=5):
@@ -928,6 +942,10 @@ def main():
             os.makedirs(os.path.join(RAW, "log_m"), exist_ok=True)
             with open(os.path.join(RAW, "log_m", f"{mres['day']}.json"), "w", encoding="utf-8") as fh:
                 json.dump({r.sid: int(r.score) for r in scores.itertuples()}, fh, separators=(",", ":"))
+            if mres.get("surge"):           # 噴出模型（P6）的上線紀錄（PROTOCOL 第 6 節）
+                os.makedirs(os.path.join(RAW, "log_s"), exist_ok=True)
+                with open(os.path.join(RAW, "log_s", f"{mres['day']}.json"), "w", encoding="utf-8") as fh:
+                    json.dump(mres["surge"]["log"], fh, separators=(",", ":"))
         dump(os.path.join(OUT, "market.json"), {"day": mres["day"], "rows": mres["rows"]})
     else:
         model_sum["market_fail"] = True
@@ -939,6 +957,7 @@ def main():
             save_market_snapshot(mres)
     elif snap:                          # 沿用、或全市場整個不能用時：至少把上次的簡易頁、選股頁放回去（頁面上有日期）
         restore_lite(snap)
+    write_surge(use, mstale)
     score_of = {r.sid: r for r in scores.itertuples()}
     print("backtest short…", len(uni_short))
     bt_short = PL.backtest_short([(d, o, h, l, c, a, {"dir": np.array([mdir.get(s, {}).get(x, 0) for x in d])}, ex)

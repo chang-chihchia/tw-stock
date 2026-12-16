@@ -260,6 +260,26 @@ def final_scores(df):
     return last, te[["sid", "pred", "score", "score1", "score_prev", "ev"]].assign(**{f"p_{k}": pct[k] for k in FCOLS}), importance
 
 
+SURGE_TP = 0.20        # P6：噴出模型的停利（+20%）
+SURGE_LIQ = 5e7        # P6：網站預設只列每天成交 5,000 萬以上（2026-12-16 使用者決定）
+
+
+def surge_scores(df, col="maxg"):
+    """P6 噴出模型（research/p6_surge.py，2026-12-16 通過）：預測「隔天開盤買進後 20 個交易日內最多漲到多少」的當天排名。
+    同一組 29 項特徵、同一個模型設定；用到目前為止全部有完整 20 天答案的資料訓練，替最新一天排名。
+    不做 5 日平均（研究用的就是當天的預測）。回傳 (最新日期, DataFrame[sid, pred, pct])，pct 是當天百分位 0–100"""
+    d = df.loc[~df["excl"], ["date", "sid", col] + FCOLS]
+    d = d.sort_values(["date", "sid"], kind="mergesort")
+    tg = d.groupby("date")[col].rank(pct=True) - 0.5
+    ok = d[col].notna().values
+    m = _model().fit(d.loc[ok, FCOLS], tg[ok])
+    last = d["date"].max()
+    te = d.loc[d["date"] == last, ["sid"] + FCOLS]
+    te = te.assign(pred=m.predict(te[FCOLS]))
+    te["pct"] = te["pred"].rank(pct=True) * 100
+    return last, te[["sid", "pred", "pct"]].reset_index(drop=True)
+
+
 def health(oos, fwd="fwd"):
     """模型近期健康度：最近 3／6／12 個月（以「答案已知」的最後一天往回算）的 IC、分數最高 20% 贏平均、Q5−Q1，
     跟過去所有同長度期間比（百分位）。事先定的警告規則：最近 6 個月 IC 低於歷史第 10 百分位，或最高 20% 贏平均 ≤ 0。"""

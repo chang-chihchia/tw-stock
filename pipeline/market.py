@@ -246,6 +246,11 @@ def _one(sid):
         ui = pos[u]
         ex60 |= (di - LOOK < ui) & (ui <= np.where(v60, ei60, len(cal) - 1))
     f.loc[ex60, ["fwd60", "b60"]] = np.nan
+    # 噴出模型（P6）的標籤：跟 research/p6_surge.py 同一套。只留完整 20 天（或中途下市）的，最近還沒滿 20 天的當作沒有答案
+    mg, tp = _surge_labels(t["o"].values * adj, t["h"].values * adj, tr)
+    for k, v in (("maxg", mg), ("tp20", tp)):
+        s_ = pd.Series(v, index=t["date"].values).reindex(f["date"]).values
+        f[k] = np.where(valid, s_, np.nan).astype("float32")
     f["dd"] = (trs / trs.rolling(252, min_periods=120).max() - 1).values.astype("float32")
     f["liq"] = [liq_by_date.get(d, np.nan) for d in f["date"]]
     f["ndays"] = np.arange(len(f)) + 1
@@ -263,7 +268,33 @@ def _one(sid):
         if first is not None:
             rec = ([p["date"].iloc[k] for k, _ in samp], first.astype("float32"), low.astype("float32"))
     return f[["date", "sid", "fwd", "lend", "excl", "kind", "liq", "ndays", "close", "listed_last",
-              "fwd60", "b60", "dd"] + M.FCOLS], lite, rec
+              "fwd60", "b60", "dd", "maxg", "tp20"] + M.FCOLS], lite, rec
+
+
+def _surge_labels(o, h, c, tp_=M.SURGE_TP):
+    """每一天 i：隔天（i+1）開盤買，之後最多 20 個交易日（自己的交易日，下市就到最後一天）。
+    maxg＝這段期間最高價 / 買價 − 1；tp20＝盤中碰到 +20% 就賣（開盤就跳過 +20% 用開盤價），沒碰到就最後一天收盤賣。
+    價格都是含息還原；開盤、最高價缺的用收盤。最後一天沒有隔天，是 NaN"""
+    from numpy.lib.stride_tricks import sliding_window_view
+    o = np.where(np.isfinite(o) & (o > 0), o, c)
+    h = np.where(np.isfinite(h) & (h > 0), h, c)
+    n = len(c)
+    mg, tp = np.full(n, np.nan), np.full(n, np.nan)
+    if n < 2:
+        return mg, tp
+    pad = lambda x: sliding_window_view(np.concatenate([x[1:], np.full(H, np.nan)]), H)[:n - 1]   # 第 i 列＝x[i+1 : i+1+H]
+    wh, wo = pad(h), pad(o)
+    e = o[1:]
+    mg[:-1] = np.nanmax(wh, axis=1) / e - 1
+    thr = e * (1 + tp_)
+    hit = wh >= thr[:, None]
+    anyh = hit.any(axis=1)
+    k = hit.argmax(axis=1)
+    ok = wo[np.arange(n - 1), k]
+    r_hit = np.where(ok >= thr, ok / e - 1, tp_)
+    last_c = c[np.minimum(np.arange(n - 1) + H, n - 1)]
+    tp[:-1] = np.where(anyh, r_hit, last_c / e - 1)
+    return mg, tp
 
 
 LITE_DAYS = 460          # 簡易頁走勢：近一年（250 天）＋算年線需要的前 200 天
@@ -402,6 +433,84 @@ def live_alarm(out):
     return {"state": st, "n": n, "window": len(w), "excess": ex, "ic": ic}
 
 
+def live_surge(u, cal):
+    """噴出模型（P6）的上線紀錄：raw/log_s/{日期}.json＝{代號: [當天百分位, 前 20 日平均成交金額（萬）]}。
+    滿 20 個交易日後對答案（PROTOCOL 第 6 節）：網站預設清單（成交 5,000 萬以上的前 10 檔）vs 全部有排名的股票"""
+    d = os.path.join(ROOT, "raw", "log_s")
+    days = sorted(f[:-5] for f in os.listdir(d) if f.endswith(".json")) if os.path.isdir(d) else []
+    if not days:
+        return None
+    lab = u[u["date"].isin(days)][["date", "sid", "maxg", "tp20"]].dropna()
+    out = []
+    for day in days:
+        lg = json.load(open(os.path.join(d, day + ".json")))
+        t = lab[(lab["date"] == day) & lab["sid"].isin(lg.keys())].copy()
+        if len(t) < 100:
+            continue
+        t["pct"] = t["sid"].map(lambda s_: lg[s_][0])
+        t["liq"] = t["sid"].map(lambda s_: lg[s_][1] or 0)
+        top = t[t["liq"] * 1e4 >= M.SURGE_LIQ].nlargest(10, "pct")
+        if len(top) < 10:
+            continue
+        out.append({"day": day, "n": int(len(t)), "hit_top": float((top["maxg"] >= M.SURGE_TP).mean()),
+                    "hit_all": float((t["maxg"] >= M.SURGE_TP).mean()), "tp_top": float(top["tp20"].mean()),
+                    "tp_all": float(t["tp20"].mean()), "sids": top["sid"].tolist()})
+    pos = {x: i for i, x in enumerate(cal)}
+    first = days[0]
+    due = cal[pos[first] + 20] if first in pos and pos[first] + 20 < len(cal) else str(np.busday_offset(first, 20, roll="forward"))
+    res = {"since": first, "logged": len(days), "checked": len(out), "due_hint": due, "days": out[-250:]}
+    if out:
+        res.update(hit_top=float(np.mean([x["hit_top"] for x in out])), hit_all=float(np.mean([x["hit_all"] for x in out])),
+                   tp_top=float(np.mean([x["tp_top"] for x in out])), tp_all=float(np.mean([x["tp_all"] for x in out])))
+    res["alarm"] = surge_alarm(out)
+    return res
+
+
+def surge_alarm(out):
+    """PROTOCOL 第 6 節（2026-12-16 訂）：最近 40 個已對答案的天，命中率倍數和停利報酬差"""
+    n = len(out)
+    if n < 20:
+        return {"state": "collecting", "n": n}
+    w = out[-40:]
+    ha = float(np.mean([x["hit_all"] for x in w]))
+    ratio = float(np.mean([x["hit_top"] for x in w])) / ha if ha > 0 else float("nan")
+    diff = float(np.mean([x["tp_top"] - x["tp_all"] for x in w]))
+    if n >= 40 and not (ratio >= 1.3) and diff <= 0:
+        st = "pause"
+    elif not (ratio >= 2):
+        st = "caution"
+    else:
+        st = "ok"
+    return {"state": st, "n": n, "window": len(w), "ratio": ratio, "diff": diff}
+
+
+def surge_today(u, rows, day):
+    """今天的噴出清單（給網站）和要記錄的排名（raw/log_s）。失敗回傳 None，不影響其他結果"""
+    try:
+        sday, ss = M.surge_scores(u)
+    except Exception:
+        import traceback
+        traceback.print_exc()
+        return None
+    if sday != day:
+        log("surge: latest day", sday, "!= scores day", day)
+        return None
+    info = {r["sid"]: r for r in rows}
+    ss = ss.sort_values("pred", ascending=False).reset_index(drop=True)
+    top = []
+    for i, r in enumerate(ss.itertuples()):
+        x = info.get(r.sid, {})
+        liq = x.get("liq")
+        top.append({"sid": r.sid, "name": x.get("name", r.sid), "mkt": "上市" if x.get("mkt") == "tw" else "上櫃", "ind": x.get("ind"),
+                    "close": x.get("close"), "liq": None if liq is None else round(liq / 1e4), "score": x.get("score"),
+                    "rank": i + 1, "pct": round(float(r.pct), 1), "d_ma200": x.get("d_ma200"), "r20": x.get("r20")})
+    log_ = {t["sid"]: [t["pct"], t["liq"]] for t in top}
+    keep = [t for t in top if t["liq"] is not None and t["liq"] * 1e4 >= M.SURGE_LIQ][:30]
+    keep += [t for t in top[:30] if t not in keep]
+    keep.sort(key=lambda t: t["rank"])
+    return {"day": day, "n": len(top), "top": keep, "log": log_}
+
+
 def run(bench_close=None):
     """回傳 dict：day、scores（DataFrame，跟 model.final_scores 同格式）、importance、oos、summary、universe 統計、rows（全市場每檔最新資料）"""
     if not os.path.isdir(os.path.join(HIST, "tw")) and not ensure_hist():
@@ -430,7 +539,7 @@ def _run(bench_close, key):
     bench = {} if bench_close is None else {str(d): float(v) for d, v in bench_close.items()}
     fdf, names, mkt_of, cal = build(bench=bench)
     lites, inds, recs = names.pop("_lite", {}), names.pop("_ind", {}), names.pop("_rec", {})
-    keep = ["date", "sid", "fwd", "lend", "excl", "kind", "fwd60", "b60", "dd"] + M.FCOLS
+    keep = ["date", "sid", "fwd", "lend", "excl", "kind", "fwd60", "b60", "dd", "maxg", "tp20"] + M.FCOLS
     u = universe(fdf)[keep].sort_values(["date", "sid"]).reset_index(drop=True)
     fs = fdf.sort_values("date")
     last = fs.groupby("sid").tail(1)
@@ -509,8 +618,13 @@ def _run(bench_close, key):
                         for k, _ in [x for x in importance if not x[0].startswith("mkt_")][:8] if np.isfinite(b["p_" + k])]
     for r in rows:
         r["ind"] = inds.get(r["sid"])
+    # 噴出模型（P6）：多訓練一個模型替今天排名；上線紀錄對答案
+    surge = surge_today(u, rows, day)
+    if surge is not None:
+        surge["live"] = live_surge(u, cal)
+        log(f"surge {surge['n']} ranked, {time.time()-t0:.0f}s")
     res = {"day": day, "scores": scores, "lite": lites, "cal": [str(x) for x in cal[-LITE_DAYS:]], "importance": importance, "oos": oos,
-           "summary": summ, "rows": rows, "hold_rules": hold_rules, "recovery": recovery, "oos_importance": oos_imp, "live_m": live_m, "n_universe_today": int(len(scores)), "n_stocks": int(u["sid"].nunique()),
+           "summary": summ, "rows": rows, "hold_rules": hold_rules, "recovery": recovery, "oos_importance": oos_imp, "live_m": live_m, "surge": surge, "n_universe_today": int(len(scores)), "n_stocks": int(u["sid"].nunique()),
            "n_listed_today": int((last["date"] == day).sum()), "last_label": str(u.loc[u["fwd"].notna(), "date"].max()),
            "seconds": round(time.time() - t0)}
     try:

@@ -118,8 +118,8 @@ label.f input,label.f select{height:40px;border:1px solid var(--line);border-rad
 #loading .bar{width:220px;height:6px;background:var(--soft);border-radius:3px;overflow:hidden}
 #loading .bar i{display:block;height:100%;width:0;background:var(--blue);transition:width .2s}
 body.v-home .center,body.v-home .side,body.v-home .watch,body.v-hold .center,body.v-hold .side,body.v-hold .watch,body.v-stats .center,body.v-stats .side,body.v-stats .watch,body.v-data .center,body.v-data .side,body.v-data .watch,body.v-help .center,body.v-help .side,body.v-help .watch{display:none}
-body.v-lite .center,body.v-lite .side,body.v-lite .watch,body.v-pick .center,body.v-pick .side,body.v-pick .watch,body.v-fol .center,body.v-fol .side,body.v-fol .watch{display:none}
-body.v-fol #p-fol,body.v-pick #p-pick,body.v-lite #p-lite,body.v-home #p-home,body.v-hold #p-hold,body.v-stats #p-stats,body.v-data #p-data,body.v-help #p-help{display:block}
+body.v-lite .center,body.v-lite .side,body.v-lite .watch,body.v-pick .center,body.v-pick .side,body.v-pick .watch,body.v-surge .center,body.v-surge .side,body.v-surge .watch,body.v-fol .center,body.v-fol .side,body.v-fol .watch{display:none}
+body.v-fol #p-fol,body.v-pick #p-pick,body.v-surge #p-surge,body.v-lite #p-lite,body.v-home #p-home,body.v-hold #p-hold,body.v-stats #p-stats,body.v-data #p-data,body.v-help #p-help{display:block}
 .ov{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
 .ov button{width:100%;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,.8fr) auto;gap:2px 12px;align-items:center;border:0;border-bottom:1px solid var(--line);background:none;padding:10px 4px;text-align:left}
 .ov button:hover{background:var(--soft)}
@@ -254,6 +254,7 @@ details.card>summary::after{content:' ▸';color:var(--mut)}details.card[open]>s
     <button data-view="home" aria-current="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 5h16M4 12h16M4 19h10"/><circle cx="19" cy="19" r="2"/></svg>總覽</button>
     <button data-view="hold" aria-current="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M3 13h18"/></svg>持股</button>
     <button data-view="pick" aria-current="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 5h16l-6 7.5V19l-4 1.5v-8z"/></svg>選股</button>
+    <button data-view="surge" aria-current="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 18l6-6 4 4 6-8"/><path d="M15 8h5v5"/></svg>噴出</button>
     <button data-view="fol" aria-current="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.8l-5.2 2.8 1-5.8-4.3-4.1 5.9-.9z"/></svg>追蹤</button>
     <button data-view="chart" aria-current="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 4v16M12 7v11M18 3v14"/><rect x="4" y="8" width="4" height="7"/><rect x="10" y="10" width="4" height="5"/><rect x="16" y="6" width="4" height="7"/></svg>分析</button>
     <button data-view="stats"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 20h16M7 16V10M12 16V5M17 16v-8"/></svg>統計</button>
@@ -284,6 +285,7 @@ details.card>summary::after{content:' ▸';color:var(--mut)}details.card[open]>s
   <div class="page" id="p-help"></div>
   <div class="page" id="p-lite"></div>
   <div class="page" id="p-pick"></div>
+  <div class="page" id="p-surge"></div>
   <div class="page" id="p-fol"></div>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
@@ -1070,6 +1072,7 @@ function pageHome(){
     <div class="card"><h3>你追蹤的有什麼變化</h3><div id="hm-fol"><p class="small">載入中…</p></div></div>
   </div>
   <div class="card"><h3>全市場今天分數最高</h3><div id="hm-top"><p class="small">載入中…</p></div></div>
+  <div class="card"><h3>這個月可能噴的股票 <span class="tg" style="font-size:11px;padding:0 5px;border-radius:4px;background:var(--warnbg);color:var(--warn);font-weight:400">高風險</span></h3><div id="hm-surge"><p class="small">載入中…</p></div></div>
   ${M_.q5_ex?`<p class="small">分數可信嗎：回測（每年只用以前的資料），全市場分數最高的 20% 股票，之後 20 天平均贏全部股票 <b class="num">${spct(M_.q5_ex.mean,1)}</b>；單一檔差很多，不是穩賺。<a href="#" data-goview="stats">看統計</a></p>`:''}
   ${D.pending.length?`<p class="small" style="margin-top:12px">${D.pending.length} 檔新股票的歷史資料還在補，補齊後會自動出現判斷。</p>`:''}
   <div class="notice">這是照固定規則算出來的結果，不是投資建議，買賣由你決定。</div>`;
@@ -1105,6 +1108,7 @@ async function homeFill(){
     `<p class="small mut">分數是最近 5 個交易日的平均排名；在 80 分附近小幅晃動（例如 78→81）不會列出來，要從 75 以下升上來、或從 85 以上掉下來才算。分數是「未來一個月」的相對排名，不要因為每天的變化買賣。</p>`+
     `<p><button class="ghost" data-goview="fol">看全部追蹤（${fl.length} 檔）</button></p>`;
   const top=SCRN.rows.filter(r=>r[4]!=null&&r[7]!=null&&r[7]>=5000).sort((a,b)=>(a[14]??1e9)-(b[14]??1e9)).slice(0,5);
+  surgeHome();
   t.innerHTML=(alarmLine()?`<p class="small" style="color:#b45309">${alarmLine()}</p>`:'')+`<ul class="ov pk">${top.map(pickRow).join('')}</ul><p class="small">每天成交 5,000 萬以上的股票裡排名最前面的 5 檔。分數 80 以上不代表一定會漲；回測過的做法是分散買 10 檔左右、抱約 3 個月。</p><p><button class="ghost" data-goview="pick">看選股頁</button></p>`;
 }
 
@@ -1140,7 +1144,7 @@ function personalFollows(){return(prefs.follow||[]).filter(s=>!isOwn(s))}
 function follows(){const u=new Set(prefs.unfollow||[]);return[...D.order.filter(s=>isOwn(s)&&!D.ov[s].pending&&!u.has(s)),...personalFollows()]}
 function toggleFollow(sid){const key=isOwn(sid)?'unfollow':'follow',f=prefs[key]||(prefs[key]=[]),i=f.indexOf(sid);if(i>=0)f.splice(i,1);else f.push(sid);saveData();renderWatch();
   toast(isFol(sid)?'已加到「追蹤」頁。':'已取消追蹤。');
-  if(st.view==='pick')pagePick();if(st.view==='fol')pageFol();if(st.view==='home')homeFill();}
+  if(st.view==='pick')pagePick();if(st.view==='surge')pageSurge();if(st.view==='fol')pageFol();if(st.view==='home')homeFill();}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-star]');if(!b)return;e.preventDefault();e.stopPropagation();toggleFollow(b.dataset.star)},true);
 function starBtn(sid){const on=isFol(sid);return`<button class="star${on?' on':''}" data-star="${esc(sid)}" aria-label="${on?'取消追蹤':'追蹤'}" title="${on?'取消追蹤':'追蹤'}">${on?'★':'☆'}</button>`}
 function followBtn(sid){return isFol(sid)?`<button class="ghost" data-follow="${esc(sid)}">★ 已追蹤・取消</button>`:`<button class="ghost" data-follow="${esc(sid)}" style="border-color:var(--blue);color:var(--blue)">☆ 追蹤這檔</button>`}
@@ -1290,6 +1294,83 @@ $('#p-pick').addEventListener('click',e=>{
   if(e.target.closest('[data-pkmore]')){PKN+=50;pagePick();return}
   const b=e.target.closest('button[data-go]');if(b)openStock(b.dataset.go);
 });
+
+/* ---------- 頁面：這個月可能噴的股票（P6 噴出模型，2026-12-16 上線） ---------- */
+/* 研究：research/reports/2026-12-16_P6_surge_model.md。規則照回測：隔天開盤買、+20% 停利、第 20 個交易日收盤賣、分散 10 檔各 10%。
+   上線警報：PROTOCOL 第 6 節。 */
+let SG=null,SGp=null;
+let SGL=LS.get('tw-surge-liq');if(SGL==null)SGL=5000;
+function loadSurge(){if(SG)return Promise.resolve(SG);
+  if(!SGp)SGp=fetch('m/surge.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{SG=j;return j}).catch(()=>{SGp=null;return null});return SGp}
+function surgeList(){return SG.top.filter(r=>!SGL||(r.liq!=null&&r.liq>=SGL))}
+function surgeAlarm(){const A=SG&&SG.live&&SG.live.alarm,s_=A&&A.state;
+  if(s_==='pause')return`<b>暫停買進建議</b>：上線後最近 ${A.window} 個已對答案的交易日，清單前 10 檔碰到 +20% 的比例只有全部股票的 ${A.ratio.toFixed(1)} 倍，照停利規則也沒有贏全部股票（${spct(A.diff,1)}）。依事先訂好的規則，排名照常顯示，但先不要照這份清單買。`;
+  if(s_==='caution')return`<b>注意：上線成績目前不如回測</b>：最近 ${A.window} 天，清單前 10 檔碰到 +20% 的比例是全部股票的 ${A.ratio.toFixed(1)} 倍（回測的及格線是 2 倍）。買少一點、分散一點。`;
+  return''}
+function surgeQty(px){if(!px)return 0;let q=Math.floor(prefs.cap*0.1/px);if(q>=1000)q=Math.floor(q/1000)*1000;return Math.max(q,0)}
+function surgeRow(r,i){
+  const amt=v=>v==null?'—':v>=1e4?(v/1e4).toFixed(1)+' 億':money(v)+' 萬';
+  const q=surgeQty(r.close),thin=r.liq!=null&&r.liq<5000;
+  return`<li>${starBtn(r.sid)}<button data-go="${r.sid}"><span><b>${i+1}. ${esc(r.name)}</b> <span class="mut">${r.sid}</span><br><span class="small mut">${esc(r.mkt)}${r.ind?'・'+esc(r.ind):''}</span></span>
+    <span class="px2"><span class="num">${nf(r.close)}</span><br><span class="small mut">停利約 <span class="num">${nf(r.close*1.2)}</span></span></span><span><span class="vd w">噴出第 ${r.rank} 名</span></span>
+    <span class="why">${q?`每檔 10% 約 <b>${qtyTxt(q)}</b>・`:'總資金 10% 買不到 1 股・'}成交 ${amt(r.liq)}${thin?'（<b>偏少，滑價大</b>）':''}・綜合分數 ${r.score??'—'}・近 20 日 ${spct(r.r20,0)}・離年線 ${spct(r.d_ma200,0)}</span></button></li>`}
+/* 今天這 10 檔是什麼樣的股票（只是描述今天的清單，不是回測結果） */
+function surgeProfile(t){
+  const v=t.map(r=>r.d_ma200).filter(x=>x!=null),r20=t.map(r=>r.r20).filter(x=>x!=null);if(!v.length)return'';
+  const med=a=>{const s=[...a].sort((x,y)=>x-y),m=s.length>>1;return s.length%2?s[m]:(s[m-1]+s[m])/2};
+  const deep=v.filter(x=>x<=-0.3).length;
+  return`<p class="small">今天這 ${t.length} 檔：近 20 日漲跌中位數 <b class="num ${cls(med(r20))}">${spct(med(r20),0)}</b>，離年線中位數 <b class="num ${cls(med(v))}">${spct(med(v),0)}</b>${deep?`，<b>${deep} 檔在年線下 30% 以上</b>（跌很深、波動很大，賭的是反彈）`:''}。</p>`}
+async function pageSurge(){
+  const el=$('#p-surge');
+  if(!SG){el.innerHTML='<p class="small" style="padding:16px">載入中…</p>';await loadSurge();if(st.view!=='surge')return;
+    if(!SG){el.innerHTML='<div class="card"><h2>這個月可能噴的股票</h2><p>清單還沒產生或載入失敗。每天收盤後更新，請稍後再試。</p></div>';return}}
+  const L=surgeList(),top=L.slice(0,10),more=L.slice(10,30),al=surgeAlarm(),A=SG.live&&SG.live.alarm,LV_=SG.live||{};
+  const sel=`<select data-sgl>${[[5000,'5,000 萬以上（建議）'],[10000,'1 億以上'],[0,'不限（研究用的條件）']].map(([v,t])=>`<option value="${v}"${+SGL===v?' selected':''}>${t}</option>`).join('')}</select>`;
+  const live=!SG.live?'<p class="small">上線紀錄從今天開始累積。</p>':LV_.checked?
+    `<p class="small">上線後已對答案 <b>${LV_.checked}</b> 個交易日（從 ${esc(LV_.since)} 開始記錄）：清單前 10 檔碰到 +20% 的比例 <b>${pct(LV_.hit_top,0)}</b>，全部股票 ${pct(LV_.hit_all,0)}；照停利規則平均 ${spct(LV_.tp_top,1)}，全部股票 ${spct(LV_.tp_all,1)}。${A&&A.state==='collecting'?`滿 20 天才開始判斷（目前 ${A.n} 天）。`:''}</p>`:
+    `<p class="small">上線紀錄從 ${esc(LV_.since)} 開始，已記錄 ${LV_.logged} 天；第一次對答案大約在 <b>${esc(LV_.due_hint)}</b>（要等 20 個交易日）。在那之前只有回測成績。</p>`;
+  el.innerHTML=`<h2>這個月可能噴的股票</h2>
+  ${SG.stale?`<div class="notice" style="border-left:3px solid #d97706;margin-bottom:10px">今天的全市場資料沒抓到，<b>清單沿用 ${esc(SG.stale)} 收盤後算的</b>，股價也是那天的。</div>`:''}
+  ${al?`<div class="notice" style="border-left:3px solid #d97706;margin-bottom:10px">${al}</div>`:''}
+  <div class="verdict bad"><b>高風險清單，先看這段。</b>回測（2017–2026，每年只用以前的資料）：清單前 10 檔一個月內<b>約 4 成碰到 +20%</b>（一般股票約 1.3 成），但<b>也約 4 成會先跌超過 15%</b>。整組照規則操作，帳上最多曾經少 <b>44%</b>（最差的起始日 53%），比 0050 的 34% 深很多。</div>
+  <p class="lead">資料到 ${esc(SG.day)} 收盤。模型預測「明天開盤買進後，20 個交易日內最多漲到多少」，下面是全市場 ${SG.n} 檔裡最可能大漲的。</p>
+  <div class="card"><h3>怎麼做（照回測的規則）</h3><ol class="small" style="padding-left:18px;margin:4px 0">
+    <li><b>隔天（約 ${esc(SG.buy_hint)}）開盤買</b>。開盤就漲停、買不到的跳過，<b>不要追高</b>；建議掛限價，不要用市價。</li>
+    <li>買到後<b>馬上掛 +20% 停利單</b>（你的買進價 × 1.2，下面的「停利約」是用今天收盤估的）。</li>
+    <li>沒碰到 +20%，就在<b>第 20 個交易日（約 ${esc(SG.exit_hint)}）收盤賣出</b>，不管賺賠。</li>
+    <li><b>分散買 10 檔，每檔總資金 10%</b>（你的總資金 ${money(prefs.cap)} 元，每檔約 ${money(prefs.cap*0.1)} 元）。一檔先跌 15% 約等於總資金虧 1.5%。<a href="#" data-setcap>修改總資金</a></li>
+    <li>回測的規則<b>沒有停損</b>：中途跌下去也照規則抱到第 20 天。加停損沒有驗證過，反而可能在反彈前被洗出場。</li></ol>
+    <p class="small" style="margin:8px 0 0">只看每天成交金額 ${sel}</p></div>
+  <ul class="ov pk">${top.map(surgeRow).join('')||'<li class="small" style="padding:12px">沒有符合條件的股票，把成交金額改成「不限」試試。</li>'}</ul>
+  ${surgeProfile(top)}
+  ${more.length?`<details class="card more"><summary><b>第 11～${10+more.length} 名</b>（前 10 檔有買不到或不想買的，依序往下遞補）</summary><ul class="ov pk">${more.map((r,i)=>surgeRow(r,i+10)).join('')}</ul></details>`:''}
+  <div class="card"><h3>上線後的成績</h3>${live}<p class="small mut">規則事先訂好（研究規則第 6 節）：滿 20 天後，前 10 檔碰到 +20% 的比例不到全部股票的 2 倍就加註；滿 40 天還不到 1.3 倍、而且照停利規則沒贏全部股票，就暫停買進建議。</p></div>
+  <details class="card more"><summary><b>回測數字</b>（2017–2026）</summary>
+    <table class="small" style="width:100%;border-collapse:collapse;margin-top:6px"><thead><tr><th style="text-align:left">照規則操作（扣手續費和稅）</th><th>年化</th><th>帳上最多少掉</th></tr></thead><tbody>
+    <tr><td>噴出清單前 10 檔</td><td class="num">28.8%</td><td class="num">44%</td></tr>
+    <tr><td>同樣規則、改用綜合分數挑</td><td class="num">19.4%</td><td class="num">27%</td></tr>
+    <tr><td>0050（一直抱著）</td><td class="num">22.4%</td><td class="num">34%</td></tr></tbody></table>
+    <p class="small">年化是 20 種起始日的中位數（最差 15.9%、最好 46.1%）。分段看：2017–2020 年 31% vs 0050 18%；2021–2023 年 23% vs 7%；<b>2024–2026 年 28% vs 0050 的 47%</b>，最近三年輸給 0050。</p></details>
+  <details class="card more"><summary><b>實際能賺多少：交易成本和成交量</b></summary><ul class="small" style="padding-left:18px">
+    <li>每 20 天全部換一次，<b>對滑價非常敏感</b>：每次買賣各多 0.3% 滑價，年化從 28.8% 掉到 19.8%；多 0.5% 只剩 14.2%。</li>
+    <li>只挑每天成交 5,000 萬以上：23.6%；1 億以上：20.2%。</li>
+    <li>三個不利條件一起（成交 5,000 萬以上＋0.3% 滑價＋漲停買不到）：<b>只剩 13.5%，輸給 0050</b>。</li>
+    <li>所以一定要限價買、掛單停利，合理的期待大約在 20～25%，<b>不保證</b>。</li></ul></details>
+  <details class="card more"><summary><b>跟綜合分數有什麼不同</b></summary><ul class="small" style="padding-left:18px">
+    <li>綜合分數挑的是「未來一個月<b>比別人好</b>的機會大」，比較穩；適合分散買、抱約 3 個月。</li>
+    <li>噴出清單挑的是「一個月內<b>漲最多</b>的機會大」，同時也是波動最大的一群，大漲和大跌都多。</li>
+    <li>兩份清單可能重疊；噴出清單的股票綜合分數不一定高。</li></ul></details>
+  <div class="notice">照固定規則和歷史統計算出來的，不是投資建議，買賣由你決定。</div>`;
+}
+/* 總覽：噴出清單的前 3 檔＋入口 */
+async function surgeHome(){
+  const h=$('#hm-surge');if(!h)return;await loadSurge();if(st.view!=='home')return;const h2=$('#hm-surge');if(!h2)return;
+  if(!SG){h2.innerHTML='<p class="small">清單還沒產生或載入失敗。</p>';return}
+  const t=surgeList().slice(0,3),al=surgeAlarm();
+  h2.innerHTML=(al?`<p class="small" style="color:#b45309">${al}</p>`:'')+`<ul class="ov pk">${t.map(surgeRow).join('')}</ul><p class="small">一個月內約 4 成碰到 +20%，<b>也約 4 成先跌超過 15%</b>。要照規則分散買 10 檔、+20% 停利、20 天到期賣。</p><p><button class="ghost" data-goview="surge">看完整清單和做法</button></p>`;
+}
+$('#p-surge').addEventListener('change',e=>{if(e.target.matches('[data-sgl]')){SGL=+e.target.value;LS.set('tw-surge-liq',SGL);pageSurge()}});
+$('#p-surge').addEventListener('click',e=>{const b=e.target.closest('button[data-go]');if(b)openStock(b.dataset.go)});
 
 /* ---------- 頁面：追蹤（自選股預設都在，加上自己追蹤的） ---------- */
 let FOLS=LS.get('tw-fol-sort')||'score';
@@ -1893,7 +1974,7 @@ function setView(v){
   let pr=null;
   if(v==='home')pageHome();
   if(v==='hold')pr=pageHold();
-  if(v==='pick')pr=pagePick();if(v==='fol')pr=pageFol();
+  if(v==='pick')pr=pagePick();if(v==='surge')pr=pageSurge();if(v==='fol')pr=pageFol();
   if(v==='stats')pageStats();if(v==='data')pageData();if(v==='help')pageHelp();
   const s=SCR[v];
   if(v!=='chart'&&from!==v){const go=()=>requestAnimationFrame(()=>{scrollTo(0,s?s.w:0);const p=$('#p-'+v);if(p)p.scrollTop=s?s.p:0});go();if(pr)Promise.resolve(pr).then(go)}
