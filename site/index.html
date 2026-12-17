@@ -149,6 +149,23 @@ body.v-fol #p-fol,body.v-pick #p-pick,body.v-surge #p-surge,body.v-lite #p-lite,
 .lchart{width:100%;height:auto;display:block}.lleg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--mut);margin:4px 0}.lleg i{display:inline-block;width:14px;height:3px;border-radius:2px;vertical-align:middle;margin-right:4px}
 .mres li button{opacity:.95}.mres .gh{background:var(--blue2)}
 .why2{list-style:none;margin:4px 0;padding:0}.why2 li{display:grid;grid-template-columns:10em minmax(0,1fr) 2.5em;gap:8px;align-items:center;font-size:12px;margin:3px 0}.why2 i{display:block;height:8px;border-radius:4px;background:var(--blue)}.why2 b{text-align:right}
+/* 選股／噴出／追蹤三頁各自的代表色和標題條（2026-12-17：三頁長得太像，容易以為回到同一頁） */
+#p-pick{--acc:#1a6dff;--accbg:#eef4ff}#p-surge{--acc:#ea580c;--accbg:#fff4ea}#p-fol{--acc:#7c3aed;--accbg:#f4efff}
+.phead{display:flex;gap:12px;align-items:flex-start;border-left:4px solid var(--acc);background:var(--accbg);border-radius:8px;padding:12px 14px;margin:0 0 14px}
+.phead svg{flex:none;width:26px;height:26px;color:var(--acc);margin-top:3px}.phead h2{margin:0}.phead p{margin:4px 0 0;font-size:13px;color:#3d4450;line-height:1.6}
+.rail button[data-view=surge][aria-current=true]{color:#ea580c;background:#fff4ea}.rail button[data-view=fol][aria-current=true]{color:#7c3aed;background:#f4efff}
+.sbar{display:inline-flex;align-items:center;gap:6px;justify-content:flex-end;white-space:nowrap}.sbar i{display:block;width:60px;height:8px;border-radius:4px;background:#e9edf3;overflow:hidden}.sbar i>u{display:block;height:100%;border-radius:4px}.sbar b{font-size:15px;min-width:28px;text-align:right}.sbar small{font-size:11px;color:var(--mut)}
+.sgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:10px;margin:0 0 12px}
+.scard{position:relative;border:1px solid var(--line);border-top:3px solid #ea580c;border-radius:10px;background:#fff}
+.scard>button[data-go]{display:block;width:100%;border:0;background:none;text-align:left;padding:12px 14px;cursor:pointer;border-radius:10px}.scard>button[data-go]:hover{background:#fffaf5}
+.scard>.star{position:absolute;top:4px;right:4px;width:40px;height:40px;border:0}
+.scard .rk{display:inline-block;background:#ea580c;color:#fff;font-weight:700;font-size:12px;border-radius:5px;padding:1px 7px;margin-right:6px;vertical-align:2px}
+.scard .nm{font-size:16px;font-weight:700;padding-right:34px}.scard .sub{font-size:12px;color:var(--mut);margin-top:2px}
+.scard dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:10px 0 8px;padding:8px 10px;background:#fff8f2;border-radius:8px}.scard dt{font-size:12px;color:var(--mut);align-self:center}.scard dd{margin:0;text-align:right;font-weight:700}
+.scard dd.k1{font-size:18px;color:#c2410c}.scard .ft{font-size:12px;color:var(--mut);line-height:1.6}
+.fd{display:inline-block;font-weight:700;font-size:14px;padding:3px 10px;border-radius:6px;white-space:nowrap;background:#f4efff;color:#5b21b6}.fd.hi{background:#ede4ff}.fd small{font-size:12px;margin-left:3px}
+.fchg{border-left:4px solid #7c3aed}.fchg ul{padding-left:18px;margin:6px 0 0}.fchg li{margin:3px 0}
+.ftag{display:inline-block;font-size:11px;padding:0 6px;border-radius:4px;margin-right:4px;background:var(--soft);color:var(--mut)}.ftag.sg{background:#fff4ea;color:#c2410c;font-weight:700}
 .ms{display:inline-block;font-size:11px;padding:1px 6px;border-radius:4px;background:var(--blue2);color:#0b3d91;margin-left:4px}
 .mc svg{width:100%;height:auto;display:block}
 .sigs{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
@@ -1087,20 +1104,22 @@ function homeHold(){
   h.innerHTML=(bad.length?`<p><b>${bad.length} 檔要處理：</b></p><ul style="padding-left:18px;margin:4px 0">${bad.map(([s,v])=>`<li><a href="#" data-gochart="${s}">${esc(v.name)}</a>：${why(v)}</li>`).join('')}</ul>`:
     `<p>持股 ${V.length} 檔，<b>今天不用動作</b>。都在可以續抱的狀況，守住各自的停損／停利線就好。</p>`)+`<p><button class="ghost" data-goview="hold">看持股健檢</button></p>`;
 }
-/* 總覽：追蹤的股票今天有什麼變化（分數升到／掉出 80、站回／跌破年線）＋全市場分數最高 */
-async function homeFill(){
-  await loadScreen();if(st.view!=='home')return;
-  const f=$('#hm-fol'),t=$('#hm-top');if(!f||!t)return;
-  if(!SCRN){f.innerHTML=t.innerHTML='<p class="small">資料載入失敗，請稍後再試。</p>';return}
-  const by={};SCRN.rows.forEach(r=>by[r[0]]=r);
-  const fl=follows(),ev=[];
+/* 追蹤的股票跟上一個交易日比的變化（總覽和追蹤頁共用）：分數升到／掉出 80（有緩衝區）、站回／跌破年線 */
+function folEvents(fl,by){const ev=[];
   if(SCRN.prev_day)fl.forEach(s=>{const r=by[s];if(!r)return;const a=r[15],b=r[4],ma0=r[16],ma1=r[10],nm=`<a href="#" data-go="${s}">${esc(r[1])}</a>`;
     const e_=r.length>17?r[17]:(a!=null&&b!=null?(a<80&&b>=80?'up':a>=80&&b<80?'down':null):null);
     if(e_==='up')ev.push([0,`${nm} 分數 ${a??'—'} → <b class="up">${b}</b>：升到 80 以上`]);
     if(e_==='down')ev.push([1,`${nm} 分數 ${a??'—'} → <b class="dn">${b??'沒有分數'}</b>：掉到 80 以下`]);
     if(ma0!=null&&ma1!=null&&ma0>=0&&ma1<0)ev.push([2,`${nm} <b class="dn">跌破年線</b>${holds.items.some(x=>x.sid===s)?'（你有持股，看持股健檢）':''}`]);
     if(ma0!=null&&ma1!=null&&ma0<0&&ma1>=0)ev.push([3,`${nm} <b class="up">站回年線</b>`]);});
-  ev.sort((a,b)=>a[0]-b[0]);
+  return ev.sort((a,b)=>a[0]-b[0])}
+/* 總覽：追蹤的股票今天有什麼變化（分數升到／掉出 80、站回／跌破年線）＋全市場分數最高 */
+async function homeFill(){
+  await loadScreen();if(st.view!=='home')return;
+  const f=$('#hm-fol'),t=$('#hm-top');if(!f||!t)return;
+  if(!SCRN){f.innerHTML=t.innerHTML='<p class="small">資料載入失敗，請稍後再試。</p>';return}
+  const by={};SCRN.rows.forEach(r=>by[r[0]]=r);
+  const fl=follows(),ev=folEvents(fl,by);
   f.innerHTML=!fl.length?'<p>沒有追蹤任何股票。在搜尋或選股頁按 ☆ 追蹤。</p>':
     !SCRN.prev_day?'<p class="small">明天開始會顯示變化（要跟上一個交易日比）。</p>':
     (ev.length?`<p class="small" style="margin:0 0 4px">跟 ${esc(SCRN.prev_day)} 比：</p><ul style="padding-left:18px;margin:0">${ev.slice(0,10).map(e=>`<li>${e[1]}</li>`).join('')}</ul>${ev.length>10?`<p class="small">還有 ${ev.length-10} 項。</p>`:''}`:
@@ -1258,6 +1277,8 @@ async function pagePick(){
   ${rows.length>PKN?`<p style="text-align:center"><button class="ghost" data-pkmore>再顯示 50 檔（還有 ${rows.length-PKN} 檔）</button></p>`:''}
   <div class="notice">照固定規則和歷史統計算出來的，不是投資建議，買賣由你決定。</div>`;
 }
+function pageHead(view,title,text){const ic=$(`.rail button[data-view=${view}] svg`);return`<div class="phead">${ic?ic.outerHTML:''}<div><h2>${title}</h2><p>${text}</p></div></div>`}
+function scoreBar(sc){if(sc==null)return'<span class="vd n">沒有分數</span>';const c=sc>=80?'#1a6dff':sc>=50?'#8db4ff':'#c5ccd6';return`<span class="sbar"><small>分數</small><i><u style="width:${Math.max(4,sc)}%;background:${c}"></u></i><b class="num" style="color:${sc>=80?'#1a6dff':'var(--ink)'}">${sc}</b></span>`}
 function pickRow(r){
   const own=s=>D.ov[s]&&!D.ov[s].lite;
   const sg=x=>x==null?'—':`<span class="${cls(x)}">${spct(x,0)}</span>`;
@@ -1265,12 +1286,12 @@ function pickRow(r){
   const row=r=>{const sc=r[4],v=sc==null?['沒有分數','n']:sc>=80?['分數 '+sc,'l']:sc<=20?['分數 '+sc,'s']:['分數 '+sc,'n'];
     const lv=own(r[0])&&D.ov[r[0]].etf&&D.ov[r[0]].lstat!=null&&LV[D.ov[r[0]].lstat]?'・長期 '+LV[D.ov[r[0]].lstat][0]:'';
     return`<li>${starBtn(r[0])}<button data-go="${r[0]}"><span><b>${esc(r[1])}</b> <span class="mut">${r[0]}</span>${own(r[0])?'<span class="tg">自選股・完整頁</span>':''}<br><span class="small mut">${esc(r[2])}${r[3]?'・'+esc(r[3]):''}${lv}</span></span>
-      <span class="px2"><span class="num ${cls(r[6])}">${nf(r[5])}</span><br><span class="num small ${cls(r[6])}">${spct(r[6],2)}</span></span><span><span class="vd ${v[1]}">${v[0]}</span></span>
+      <span class="px2"><span class="num ${cls(r[6])}">${nf(r[5])}</span><br><span class="num small ${cls(r[6])}">${spct(r[6],2)}</span></span><span>${scoreBar(sc)}</span>
       <span class="why">${r[14]?`全市場第 ${r[14]} 名・`:''}成交 ${amt(r[7])}・60 日比大盤 ${sg(r[8])}・離年線 ${sg(r[10])}・殖利率 ${r[12]!=null?r[12].toFixed(1)+'%':'—'}・本益比 ${r[11]!=null?nf(r[11]):'—'}・營收年增 ${sg(r[13])}</span></button></li>`};
   return row(r);
 }
 function pickHead(rows,n80,nsc,inds,sel){
-  return`<h2>選股</h2>${alarmLine()?`<div class="notice" style="border-left:3px solid #d97706;margin-bottom:10px">${alarmLine()}</div>`:''}<p class="lead">全市場 ${SCRN.rows.length} 檔上市櫃普通股，資料到 ${esc(SCRN.day)} 收盤。有綜合分數的 ${nsc} 檔，其中 80 分以上（前 20%）${n80} 檔。</p>
+  return pageHead('pick','選股：全市場誰比較強','依<b>綜合分數</b>把全市場排名：分數越高，未來一個月越可能贏過大部分股票。適合<b>分散買 10 檔左右、抱約 3 個月</b>。想找一個月內可能大漲的看「噴出」；你自己關心的股票看「追蹤」。')+`${alarmLine()?`<div class="notice" style="border-left:3px solid #d97706;margin-bottom:10px">${alarmLine()}</div>`:''}<p class="lead" style="margin-bottom:12px">全市場 ${SCRN.rows.length} 檔上市櫃普通股，資料到 ${esc(SCRN.day)} 收盤。有綜合分數的 ${nsc} 檔，其中 80 分以上（前 20%）${n80} 檔。</p>
   <div class="card"><div class="pkf">
     <label>市場${sel('mkt',[['all','全部'],['上市','上市'],['上櫃','上櫃']])}</label>
     <label>產業${sel('ind',[['','全部產業'],...Object.keys(inds).sort((a,b)=>inds[b]-inds[a]).map(k=>[k,`${k}（${inds[k]}）`])])}</label>
@@ -1314,6 +1335,16 @@ function surgeRow(r,i){
   return`<li>${starBtn(r.sid)}<button data-go="${r.sid}"><span><b>${i+1}. ${esc(r.name)}</b> <span class="mut">${r.sid}</span><br><span class="small mut">${esc(r.mkt)}${r.ind?'・'+esc(r.ind):''}</span></span>
     <span class="px2"><span class="num">${nf(r.close)}</span><br><span class="small mut">停利約 <span class="num">${nf(r.close*1.2)}</span></span></span><span><span class="vd w">噴出第 ${r.rank} 名</span></span>
     <span class="why">${q?`每檔 10% 約 <b>${qtyTxt(q)}</b>・`:'總資金 10% 買不到 1 股・'}成交 ${amt(r.liq)}${thin?'（<b>偏少，滑價大</b>）':''}・綜合分數 ${r.score??'—'}・近 20 日 ${spct(r.r20,0)}・離年線 ${spct(r.d_ma200,0)}</span></button></li>`}
+function surgeCard(r,i){
+  const amt=v=>v==null?'—':v>=1e4?(v/1e4).toFixed(1)+' 億':money(v)+' 萬';
+  const q=surgeQty(r.close),thin=r.liq!=null&&r.liq<5000;
+  return`<div class="scard">${starBtn(r.sid)}<button data-go="${r.sid}"><div class="nm"><span class="rk">第 ${i+1} 名</span>${esc(r.name)} <span class="mut" style="font-weight:400;font-size:13px">${r.sid}</span></div>
+    <div class="sub">${esc(r.mkt)}${r.ind?'・'+esc(r.ind):''}</div>
+    <dl><dt>買進參考（今天收盤）</dt><dd class="num">${nf(r.close)}</dd>
+      <dt>停利價（+20%）</dt><dd class="num k1">${nf(r.close*1.2)}</dd>
+      <dt>沒碰到停利，最晚賣出</dt><dd>${esc(SG.exit_hint||'第 20 個交易日')}</dd>
+      <dt>每檔 10% 買</dt><dd>${q?qtyTxt(q):'買不到 1 股'}</dd></dl>
+    <div class="ft">成交 ${amt(r.liq)}${thin?'（<b>偏少，滑價大</b>）':''}・綜合分數 ${r.score??'—'}・近 20 日 <span class="${cls(r.r20)}">${spct(r.r20,0)}</span>・離年線 <span class="${cls(r.d_ma200)}">${spct(r.d_ma200,0)}</span></div></button></div>`}
 /* 今天這 10 檔是什麼樣的股票（只是描述今天的清單，不是回測結果） */
 function surgeProfile(t){
   const v=t.map(r=>r.d_ma200).filter(x=>x!=null),r20=t.map(r=>r.r20).filter(x=>x!=null);if(!v.length)return'';
@@ -1329,7 +1360,7 @@ async function pageSurge(){
   const live=!SG.live?'<p class="small">上線紀錄從今天開始累積。</p>':LV_.checked?
     `<p class="small">上線後已對答案 <b>${LV_.checked}</b> 個交易日（從 ${esc(LV_.since)} 開始記錄）：清單前 10 檔碰到 +20% 的比例 <b>${pct(LV_.hit_top,0)}</b>，全部股票 ${pct(LV_.hit_all,0)}；照停利規則平均 ${spct(LV_.tp_top,1)}，全部股票 ${spct(LV_.tp_all,1)}。${A&&A.state==='collecting'?`滿 20 天才開始判斷（目前 ${A.n} 天）。`:''}</p>`:
     `<p class="small">上線紀錄從 ${esc(LV_.since)} 開始，已記錄 ${LV_.logged} 天；第一次對答案大約在 <b>${esc(LV_.due_hint)}</b>（要等 20 個交易日）。在那之前只有回測成績。</p>`;
-  el.innerHTML=`<h2>這個月可能噴的股票</h2>
+  el.innerHTML=pageHead('surge','噴出：這個月可能大漲的 10 檔','<b>高風險</b>。挑一個月內最可能漲到 <b>+20%</b> 的股票，照規則<b>隔天開盤買、碰到 +20% 賣、最晚第 20 個交易日賣</b>。跟「選股」不同：選股挑穩定比別人強的，這裡挑波動大、賭大漲的，大跌也多。')+`
   ${SG.stale?`<div class="notice" style="border-left:3px solid #d97706;margin-bottom:10px">今天的全市場資料沒抓到，<b>清單沿用 ${esc(SG.stale)} 收盤後算的</b>，股價也是那天的。</div>`:''}
   ${al?`<div class="notice" style="border-left:3px solid #d97706;margin-bottom:10px">${al}</div>`:''}
   <div class="verdict bad"><b>高風險清單，先看這段。</b>回測（2017–2026，每年只用以前的資料）：清單前 10 檔一個月內<b>約 4 成碰到 +20%</b>（一般股票約 1.3 成），但<b>也約 4 成會先跌超過 15%</b>。整組照規則操作，帳上最多曾經少 <b>44%</b>（最差的起始日 53%），比 0050 的 34% 深很多。</div>
@@ -1341,7 +1372,7 @@ async function pageSurge(){
     <li><b>分散買 10 檔，每檔總資金 10%</b>（你的總資金 ${money(prefs.cap)} 元，每檔約 ${money(prefs.cap*0.1)} 元）。一檔先跌 15% 約等於總資金虧 1.5%。<a href="#" data-setcap>修改總資金</a></li>
     <li>回測的規則<b>沒有停損</b>：中途跌下去也照規則抱到第 20 天。加停損沒有驗證過，反而可能在反彈前被洗出場。</li></ol>
     <p class="small" style="margin:8px 0 0">只看每天成交金額 ${sel}</p></div>
-  <ul class="ov pk">${top.map(surgeRow).join('')||'<li class="small" style="padding:12px">沒有符合條件的股票，把成交金額改成「不限」試試。</li>'}</ul>
+  ${top.length?`<div class="sgrid">${top.map(surgeCard).join('')}</div>`:'<p class="small" style="padding:12px">沒有符合條件的股票，把成交金額改成「不限」試試。</p>'}
   ${surgeProfile(top)}
   ${more.length?`<details class="card more"><summary><b>第 11～${10+more.length} 名</b>（前 10 檔有買不到或不想買的，依序往下遞補）</summary><ul class="ov pk">${more.map((r,i)=>surgeRow(r,i+10)).join('')}</ul></details>`:''}
   <div class="card"><h3>上線後的成績</h3>${live}<p class="small mut">規則事先訂好（研究規則第 6 節）：滿 20 天後，前 10 檔碰到 +20% 的比例不到全部股票的 2 倍就加註；滿 40 天還不到 1.3 倍、而且照停利規則沒贏全部股票，就暫停買進建議。</p></div>
@@ -1378,15 +1409,25 @@ function folOther(o){const L=o.etf?LV[o.lstat]:null;
   return`<li>${starBtn(o.sid)}<button data-go="${o.sid}"><span><b>${esc(o.name)}</b> <span class="mut">${o.sid}</span><span class="tg">自選股・完整頁</span><br><span class="small mut">${o.etf?'ETF':esc(o.market||'')}${o.group?'・'+esc(o.group):''}</span></span>
     <span class="px2"><span class="num ${cls(o.chg)}">${nf(o.price)}</span><br><span class="num small ${cls(o.chg)}">${spct(o.chg,2)}</span></span><span>${L?`<span class="vd n">長期 ${L[0]}</span>`:''}</span>
     <span class="why">${o.etf?'ETF 沒有綜合分數，看長期判斷':'沒有綜合分數，不給買賣建議'}</span></button></li>`}
+/* 追蹤頁的一列：分數和比上一個交易日的變化、離年線、是否也在噴出名單 */
+function folRow(r,sgr){
+  const own=D.ov[r[0]]&&!D.ov[r[0]].lite,sc=r[4],d=sc!=null&&r[15]!=null?sc-r[15]:null;
+  const dt=d==null?'':d>0?`<small class="up">↑${d}</small>`:d<0?`<small class="dn">↓${-d}</small>`:'<small class="mut">→</small>';
+  const tags=[sgr?`<span class="ftag sg">噴出第 ${sgr} 名</span>`:'',r[17]==='up'?'<span class="ftag" style="color:var(--up)">今天升到 80 以上</span>':r[17]==='down'?'<span class="ftag" style="color:var(--dn)">今天掉到 80 以下</span>':''].join('');
+  return`<li>${starBtn(r[0])}<button data-go="${r[0]}"><span><b>${esc(r[1])}</b> <span class="mut">${r[0]}</span>${own?'<span class="tg">自選股・完整頁</span>':''}<br><span class="small mut">${esc(r[2])}${r[3]?'・'+esc(r[3]):''}</span></span>
+    <span class="px2"><span class="num ${cls(r[6])}">${nf(r[5])}</span><br><span class="num small ${cls(r[6])}">${spct(r[6],2)}</span></span><span>${sc==null?'<span class="vd n">沒有分數</span>':`<span class="fd${sc>=80?' hi':''}" title="分數（比上一個交易日）">${sc}${dt}</span>`}</span>
+    <span class="why">${tags}${r[14]?`全市場第 ${r[14]} 名・`:''}${r[10]!=null?(r[10]>=0?'站上年線 ':'跌破年線 ')+`<span class="${cls(r[10])}">${spct(r[10],0)}</span>`:''}</span></button></li>`}
 async function pageFol(){
   const el=$('#p-fol'),f=follows();
-  const head=`<h2>追蹤</h2><p class="lead">自選股（完整頁）預設都在這裡，加上你自己追蹤的股票（簡易頁）。按 ★ 可以取消；只有你看得到，登入的話跨裝置同步。</p>`;
+  const head=pageHead('fol','追蹤：你關心的股票今天怎麼了','先看上面<b>今天的變化</b>（分數升破或跌出 80、站回或跌破年線、進入噴出名單），下面每檔顯示<b>分數和比上一個交易日多或少</b>。自選股預設都在這裡，按 ★ 可以加入或取消；登入的話跨裝置同步。');
   if(!f.length){el.innerHTML=head+`<div class="card"><h3>沒有追蹤任何股票</h3><p>在上面的搜尋框或「選股」頁，每檔股票旁邊有 <b>☆</b>，按一下就會加到這裡。</p>${(prefs.unfollow||[]).length?`<p><button class="ghost" data-fol-reset>把自選股全部加回來</button></p>`:''}<p><button class="ghost" data-goview="pick">去選股頁找股票</button></p></div>`;return}
   if(!SCRN){el.innerHTML=head+'<p class="small">載入中…</p>';await loadScreen();if(st.view!=='fol')return;if(!SCRN){el.innerHTML=head+'<div class="card"><p>資料載入失敗，請稍後再試。</p></div>';return}}
   const by={};SCRN.rows.forEach(r=>by[r[0]]=r);
+  await loadSurge();if(st.view!=='fol')return;
+  const sgr={};if(SG)surgeList().slice(0,10).forEach((r,i)=>sgr[r.sid]=i+1);
   const it=f.map((s,i)=>({s,i,r:by[s],o:D.ov[s]}));
   const key={score:x=>x.r&&x.r[14]!=null?-x.r[14]:-1e9,chg:x=>x.r?x.r[6]:x.o?x.o.chg:null,added:x=>x.i}[FOLS];
-  const html=x=>x.r?pickRow(x.r):x.o&&isOwn(x.s)?folOther(x.o):`<li>${starBtn(x.s)}<button data-go="${x.s}"><span><b>${esc(x.s)}</b></span><span></span><span><span class="vd n">沒有資料</span></span><span class="why">可能已經下市、停止交易，或不是上市櫃普通股；按左邊的 ★ 取消追蹤</span></button></li>`;
+  const html=x=>x.r?folRow(x.r,sgr[x.s]):x.o&&isOwn(x.s)?folOther(x.o):`<li>${starBtn(x.s)}<button data-go="${x.s}"><span><b>${esc(x.s)}</b></span><span></span><span><span class="vd n">沒有資料</span></span><span class="why">可能已經下市、停止交易，或不是上市櫃普通股；按左邊的 ★ 取消追蹤</span></button></li>`;
   let list;
   if(FOLS==='group'){
     const gk=x=>isOwn(x.s)?(x.o.group||'其他'):((x.r&&x.r[3])||'其他'),G={};it.forEach(x=>(G[gk(x)]=G[gk(x)]||[]).push(x));
@@ -1398,7 +1439,12 @@ async function pageFol(){
   }
   const sc=it.filter(x=>x.r&&x.r[4]!=null),n80=sc.filter(x=>x.r[4]>=80).length,up=it.filter(x=>x.r&&x.r[10]!=null&&x.r[10]>=0).length,dn=it.filter(x=>x.r&&x.r[10]!=null&&x.r[10]<0).length;
   const own=it.filter(x=>isOwn(x.s)&&x.o&&x.o.etf&&x.o.lstat!=null),lc=v=>own.filter(x=>String(x.o.lstat)===String(v)).length;
-  el.innerHTML=head+`<div class="card"><p style="margin:0">追蹤 <b class="num">${f.length}</b> 檔（自選股 ${it.filter(x=>isOwn(x.s)).length}、你加的 ${personalFollows().length}）。分數 80 以上（可列入候選）<b class="num">${n80}</b> 檔；站上年線 ${up} 檔、跌破年線 ${dn} 檔。資料到 ${esc(SCRN.day)} 收盤。</p>
+  const ev=folEvents(f,by),fs=f.filter(s=>sgr[s]).sort((a,b)=>sgr[a]-sgr[b]);
+  ev.push(...fs.map(s=>[4,`<a href="#" data-go="${s}">${esc(by[s]?by[s][1]:s)}</a> 在<b style="color:#c2410c">噴出名單第 ${sgr[s]} 名</b>（高風險，規則看「噴出」頁）`]));
+  const chg=`<div class="card fchg"><h3 style="margin:0">今天的變化</h3>${!SCRN.prev_day?'<p class="small">明天開始會顯示變化（要跟上一個交易日比）。</p>':
+    ev.length?`<p class="small" style="margin:4px 0 0">跟 ${esc(SCRN.prev_day)} 比：</p><ul>${ev.map(e=>`<li>${e[1]}</li>`).join('')}</ul>`:`<p style="margin:6px 0 0">追蹤的 ${f.length} 檔跟 ${esc(SCRN.prev_day)} 比<b>沒有大變化</b>。</p>`}
+    <p class="small mut" style="margin:6px 0 0">分數在 80 附近小幅晃動（例如 78→81）不會列出來，要從 75 以下升上來、或從 85 以上掉下來才算。分數是「未來一個月」的相對排名，不要因為每天的變化買賣。</p></div>`;
+  el.innerHTML=head+chg+`<div class="card"><p style="margin:0">追蹤 <b class="num">${f.length}</b> 檔（自選股 ${it.filter(x=>isOwn(x.s)).length}、你加的 ${personalFollows().length}）。分數 80 以上（可列入候選）<b class="num">${n80}</b> 檔；站上年線 ${up} 檔、跌破年線 ${dn} 檔。資料到 ${esc(SCRN.day)} 收盤。</p>
     ${own.length?`<p class="small" style="margin:6px 0 0">ETF 的長期判斷：${LV[1][0]} ${lc(1)} 檔、${LV[0][0]} ${lc(0)} 檔、${LV[-1][0]} ${lc(-1)} 檔。</p>`:''}
     <div class="seg" style="margin-top:10px">${[['score','分數高到低'],['chg','今天漲最多'],['group','依族群'],['added','最近加入的']].map(([k,t])=>`<button data-fsort="${k}" aria-pressed="${FOLS===k}">${t}</button>`).join('')}</div></div>
     ${list}
@@ -1409,7 +1455,7 @@ $('#p-fol').addEventListener('click',e=>{
   const s_=e.target.closest('[data-fsort]');if(s_){FOLS=s_.dataset.fsort;LS.set('tw-fol-sort',FOLS);pageFol();return}
   if(e.target.closest('[data-fol-reset]')){e.preventDefault();prefs.unfollow=[];saveData();renderWatch();pageFol();toast('自選股已經全部加回「追蹤」。');return}
   const g=e.target.closest('[data-goview]');if(g){setView(g.dataset.goview);return}
-  const b=e.target.closest('button[data-go]');if(b)openStock(b.dataset.go);
+  const b=e.target.closest('[data-go]');if(b){e.preventDefault();openStock(b.dataset.go)}
 });
 
 /* ---------- 頁面：持股健檢 ---------- */
