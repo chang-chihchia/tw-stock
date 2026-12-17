@@ -967,7 +967,7 @@ function panePlan(){
       (P.status===1?`現在先買第一批（約 ${money(first)} 元，${lots(Math.floor(first/P.price))}），之後每跌 ${step} 再買一批，共 4 批。`:
        P.status===0?`每個月買一批（約 ${money(first)} 元，${lots(Math.floor(first/P.price))}），跌到 ${nf(P.levels[1])} 可以提前買。`:
        `現在偏貴或趨勢轉弱。等跌到 <b class="num">${nf(P.levels[1])}</b> 再開始分 3 批買。`);
-    h+=card(P.status===-1?'meh':'good',t,body)+capLine(1)+`</div>`;
+    h+=card(P.status===-1?'meh':'good',t,isStock?body+'<br><span class="small"><b>注意：這個判斷用在個股沒有通過全市場驗證</b>（P8，2026-12-17）：個股顯示「分批買進」後 1 年，平均只比全部股票多 0.5%，9 年只有 4 年贏；分數低於 50 的更差（平均少 2.7%）。個股建議看分數。</span>':body)+capLine(1)+`</div>`;
     more=`<details class="more"><summary>分批的價位和金額</summary><label class="f" style="margin-top:8px">這檔打算投入（元，0 = 用總資金）<input id="pinv" type="number" min="0" step="10000" value="${prefs.inv}" inputmode="numeric"></label><div id="pout"></div>
       <h4>什麼時候考慮賣</h4><ul style="padding-left:18px;margin:4px 0;font-size:13px">${P.trim_price?`<li>漲到 <b class="num">${nf(P.trim_price)}</b> 附近（${esc(P.trim_key)}到近 5 年第 90 百分位，很貴了）：賣掉三分之一</li>`:''}${P.ma200?`<li>收盤跌破年線 <b class="num">${nf(P.ma200)}</b>，而且年線開始下彎：重新檢查要不要續抱</li>`:''}${o.etf?'<li>ETF 不建議因為短期漲跌賣出，主要靠時間</li>':'<li>月營收連續 3 個月比去年衰退：檢查公司基本面</li>'}</ul></details>
       <details class="more"><summary>過去持有多久，結果如何</summary><p class="small">2014 年以來，任何一天買進 ${esc(o.name)}（含除權息還原）：</p><table><thead><tr><th>持有</th><th>虧損機率</th><th>最差 10%</th><th>中位數</th></tr></thead><tbody>${['1','3','5'].map(y=>{const x=P.hold[y];return x.n?`<tr><td>${y} 年</td><td class="num">${pct(x.loss,0)}</td><td class="num ${cls(x.p10)}">${spct(x.p10,0)}</td><td class="num ${cls(x.med)}">${spct(x.med,0)}</td></tr>`:''}).join('')}</tbody></table><p class="small">「現在是不是好買點」過去幫助不大；持有時間拉長，虧損機率才會明顯下降。</p></details>`;
@@ -1263,7 +1263,7 @@ function pickRow(r){
   const sg=x=>x==null?'—':`<span class="${cls(x)}">${spct(x,0)}</span>`;
   const amt=v=>v==null?'—':v>=1e4?(v/1e4).toFixed(1)+' 億':money(v)+' 萬';
   const row=r=>{const sc=r[4],v=sc==null?['沒有分數','n']:sc>=80?['分數 '+sc,'l']:sc<=20?['分數 '+sc,'s']:['分數 '+sc,'n'];
-    const lv=own(r[0])&&D.ov[r[0]].lstat!=null&&LV[D.ov[r[0]].lstat]?'・長期 '+LV[D.ov[r[0]].lstat][0]:'';
+    const lv=own(r[0])&&D.ov[r[0]].etf&&D.ov[r[0]].lstat!=null&&LV[D.ov[r[0]].lstat]?'・長期 '+LV[D.ov[r[0]].lstat][0]:'';
     return`<li>${starBtn(r[0])}<button data-go="${r[0]}"><span><b>${esc(r[1])}</b> <span class="mut">${r[0]}</span>${own(r[0])?'<span class="tg">自選股・完整頁</span>':''}<br><span class="small mut">${esc(r[2])}${r[3]?'・'+esc(r[3]):''}${lv}</span></span>
       <span class="px2"><span class="num ${cls(r[6])}">${nf(r[5])}</span><br><span class="num small ${cls(r[6])}">${spct(r[6],2)}</span></span><span><span class="vd ${v[1]}">${v[0]}</span></span>
       <span class="why">${r[14]?`全市場第 ${r[14]} 名・`:''}成交 ${amt(r[7])}・60 日比大盤 ${sg(r[8])}・離年線 ${sg(r[10])}・殖利率 ${r[12]!=null?r[12].toFixed(1)+'%':'—'}・本益比 ${r[11]!=null?nf(r[11]):'—'}・營收年增 ${sg(r[13])}</span></button></li>`};
@@ -1374,10 +1374,10 @@ $('#p-surge').addEventListener('click',e=>{const b=e.target.closest('button[data
 
 /* ---------- 頁面：追蹤（自選股預設都在，加上自己追蹤的） ---------- */
 let FOLS=LS.get('tw-fol-sort')||'score';
-function folOther(o){const L=LV[o.lstat];
+function folOther(o){const L=o.etf?LV[o.lstat]:null;
   return`<li>${starBtn(o.sid)}<button data-go="${o.sid}"><span><b>${esc(o.name)}</b> <span class="mut">${o.sid}</span><span class="tg">自選股・完整頁</span><br><span class="small mut">${o.etf?'ETF':esc(o.market||'')}${o.group?'・'+esc(o.group):''}</span></span>
     <span class="px2"><span class="num ${cls(o.chg)}">${nf(o.price)}</span><br><span class="num small ${cls(o.chg)}">${spct(o.chg,2)}</span></span><span>${L?`<span class="vd n">長期 ${L[0]}</span>`:''}</span>
-    <span class="why">${o.etf?'ETF 沒有綜合分數，看長期判斷':'沒有綜合分數，看長期判斷'}</span></button></li>`}
+    <span class="why">${o.etf?'ETF 沒有綜合分數，看長期判斷':'沒有綜合分數，不給買賣建議'}</span></button></li>`}
 async function pageFol(){
   const el=$('#p-fol'),f=follows();
   const head=`<h2>追蹤</h2><p class="lead">自選股（完整頁）預設都在這裡，加上你自己追蹤的股票（簡易頁）。按 ★ 可以取消；只有你看得到，登入的話跨裝置同步。</p>`;
@@ -1397,9 +1397,9 @@ async function pageFol(){
     list=`<ul class="ov pk">${it.map(html).join('')}</ul>`;
   }
   const sc=it.filter(x=>x.r&&x.r[4]!=null),n80=sc.filter(x=>x.r[4]>=80).length,up=it.filter(x=>x.r&&x.r[10]!=null&&x.r[10]>=0).length,dn=it.filter(x=>x.r&&x.r[10]!=null&&x.r[10]<0).length;
-  const own=it.filter(x=>isOwn(x.s)&&x.o&&x.o.lstat!=null),lc=v=>own.filter(x=>String(x.o.lstat)===String(v)).length;
+  const own=it.filter(x=>isOwn(x.s)&&x.o&&x.o.etf&&x.o.lstat!=null),lc=v=>own.filter(x=>String(x.o.lstat)===String(v)).length;
   el.innerHTML=head+`<div class="card"><p style="margin:0">追蹤 <b class="num">${f.length}</b> 檔（自選股 ${it.filter(x=>isOwn(x.s)).length}、你加的 ${personalFollows().length}）。分數 80 以上（可列入候選）<b class="num">${n80}</b> 檔；站上年線 ${up} 檔、跌破年線 ${dn} 檔。資料到 ${esc(SCRN.day)} 收盤。</p>
-    ${own.length?`<p class="small" style="margin:6px 0 0">自選股的長期判斷：${LV[1][0]} ${lc(1)} 檔、${LV[0][0]} ${lc(0)} 檔、${LV[-1][0]} ${lc(-1)} 檔。</p>`:''}
+    ${own.length?`<p class="small" style="margin:6px 0 0">ETF 的長期判斷：${LV[1][0]} ${lc(1)} 檔、${LV[0][0]} ${lc(0)} 檔、${LV[-1][0]} ${lc(-1)} 檔。</p>`:''}
     <div class="seg" style="margin-top:10px">${[['score','分數高到低'],['chg','今天漲最多'],['group','依族群'],['added','最近加入的']].map(([k,t])=>`<button data-fsort="${k}" aria-pressed="${FOLS===k}">${t}</button>`).join('')}</div></div>
     ${list}
     <p class="small">按左邊的 ★ 可以取消追蹤${(prefs.unfollow||[]).length?`（已取消 ${prefs.unfollow.length} 檔自選股・<a href="#" data-fol-reset>全部加回來</a>）`:''}。回測過的做法：分散買分數最高的 10 檔左右、抱約 3 個月；單買一檔差很多，不是穩賺。</p>
@@ -1438,7 +1438,7 @@ function holdCard(it,S){
   const lows=S.pivots.filter(p=>p[2]==='L'&&p[1]<px).map(p=>p[1]);
   const support=Math.round(Math.max(lows.length?lows[lows.length-1]:0,px-3*atr,px*0.85)*100)/100;
   let h=`<dl class="kv"><dt>持有</dt><dd class="num">${lots(q)}，成本 ${nf(it.cost)}</dd><dt>現價</dt><dd class="num">${nf(px)}（${esc(D.generated)}）</dd><dt>帳上損益（扣賣出費用）</dt><dd class="num ${cls(pl)}"><b>${pl>=0?'+':''}${money(pl)} 元（${spct(plp)}）</b></dd></dl>
-    <p><span class="vd ${sit==='loss'?'s':sit==='gain'?'l':'n'}">${sit==='loss'?'目前套牢':sit==='gain'?'目前有賺':'接近成本'}</span>　分數 ${vd('short',sdir,sp&&sp.mscore==null)}　長期 ${vd('long',lst)}</p>
+    <p><span class="vd ${sit==='loss'?'s':sit==='gain'?'l':'n'}">${sit==='loss'?'目前套牢':sit==='gain'?'目前有賺':'接近成本'}</span>　分數 ${vd('short',sdir,sp&&sp.mscore==null)}${D.ov[it.sid]&&D.ov[it.sid].etf?'　長期 '+vd('long',lst):''}</p>
     <ul class="small" style="padding-left:18px;margin:6px 0">${tech}</ul>`+holdVerdict(it,S,{px,q,pl,plp,sit,support,atr,lst,lp})+`<details class="more"><summary>其他做法和細節</summary>`;
   if(sit==='loss'){
     const need=it.cost/px-1,p60=recoverProb(S,need,60),p250=recoverProb(S,need,Math.min(250,c.length-30));
@@ -1621,7 +1621,7 @@ function holdVerdict(it,S,x){
     hold:['續抱（跟換 0050 差不多）','good'],
     hold_hi:['續抱（不要為了換而換）','good'],
     etf:[core?'續抱（核心，長期持有）':'續抱','good'],
-    na:['資料不足，先看長期判斷','meh']}[k];
+    na:['資料不足，不給買賣建議','meh']}[k];
   let why='',change='',act='';
   const B=D.hold_rules&&D.hold_rules[k],HM=D.hold_rules&&D.hold_rules._meta,mkt=HM&&HM.universe==='market';
   const sct=sc!=null?`綜合分數 ${sc}`:'';
@@ -1646,7 +1646,7 @@ function holdVerdict(it,S,x){
   }
   else if(k==='etf'){why='ETF 一次買進一籃子股票，不會像個股一樣倒掉，適合長期持有；這裡不用個股的換股規則。要不要加碼，看上面的行動清單。';act=`長期判斷是「${LV[x.lst][0]}」。`;}
   else if(S.lite){why=`這檔今天沒有綜合分數（${esc(S.noscore||'資料不足')}），沒辦法套用回測過的規則。`;act=`守住停損線：收盤跌破 <b class="num">${nf(x.support)}</b> 就賣，從現在算最多再虧約 <span class="num dn">${money((x.px-x.support)*x.q)}</span> 元。`;}
-  else{why='這檔上市時間太短或沒有綜合分數，沒辦法套用回測過的規則。';act=`參考長期判斷「${LV[x.lst][0]}」，並守住停損線 <span class="num">${nf(x.support)}</span>。`;}
+  else{why='這檔上市時間太短或沒有綜合分數，沒辦法套用回測過的規則，所以不給買賣建議。';act=`守住停損線：收盤跌破 <b class="num">${nf(x.support)}</b> 就賣，從現在算最多再虧約 <span class="num dn">${money((x.px-x.support)*x.q)}</span> 元。`;}
   const sell=SELL||trailHit;
   const role=core?'核心：長期持有':sell?'優先調整':o.etf?'衛星（主題型 ETF）':'可續抱';
   const SHORT={switch:'出場換股',deep:'出場換股',deep_hi:'出場換股',hi_below:'出場換股',hold:'續抱',hold_hi:'續抱',etf:core?'續抱（核心）':'續抱',na:'資料不足'};
@@ -1785,7 +1785,7 @@ function errSection(){
     <div class="card"><h3>大盤在什麼狀況下</h3>${E.regimes.map(r=>`<div class="cbar" style="grid-template-columns:1fr 70px 48px"><span>${esc(r.name)}</span><i style="width:${(Math.abs(r.avg)/rmax*100).toFixed(0)}%;background:${r.avg<0.005?'var(--warn)':'var(--blue)'}"></i><b class="num ${cls(r.avg)}">${spct(r.avg,1)}</b></div><div class="small" style="margin:-2px 0 6px">勝率 ${pct(r.win,0)}・${r.n} 筆</div>`).join('')}
       <p class="small"><b>大盤急跌後照分數買，反而是最好的時機</b>（勝率最高）；最容易錯的是大盤<b>剛跌破年線、還在往下</b>的時候，平均幾乎不賺。</p></div>
     <div class="card"><h3>哪種股票分不準</h3>${E.vol.map(v=>`<p><b>${esc(v.name)}</b><br><span class="small">分數最高 20% 比最低 20% 多漲 <b class="num">${(v.spread*100).toFixed(1)}</b> 個百分點；照分數買勝率 ${pct(v.win,0)}、平均 ${spct(v.avg,1)}</span></p>`).join('')}
-      <p class="small">金融、傳產這類波動小的股票，分數幾乎分不出好壞，看分數意義不大，比較適合用「長期」模式。</p></div>
+      <p class="small">金融、傳產這類波動小的股票，分數幾乎分不出好壞，看分數意義不大。「長期」模式用在個股也沒有通過全市場驗證（P8），所以這類股票目前沒有驗證過的買賣依據。</p></div>
   </div>
   ${wr&&wr.bad?`<div class="verdict bad"><b>注意：現在大盤正處於「${esc(wr.r.name)}」</b>（離年線 ${spct(D.errors.now.mkt_ma200,1)}、近 20 天 ${spct(D.errors.now.mkt_r20,1)}），這是過去模型最容易錯的狀況：平均每筆 ${spct(wr.r.avg,1)}、勝率 ${pct(wr.r.win,0)}。這段時間的偏多訊號可以減半部位，或等大盤止跌。</div>`:''}
   <div class="card"><h3>試過的改法（2026-12-03 測試，都用「每年只用以前的資料」驗證）</h3><ol>
@@ -1956,7 +1956,7 @@ function pageHelp(){
   <section><h3>圖上的記號</h3><ul><li>紅色向上箭頭是偏多訊號，綠色向下箭頭是偏空訊號（紅漲綠跌）。</li><li>黑色粗線連起型態的轉折點，紅圈標出左峰、右峰、頭、肩；藍線是頸線。</li><li>淡藍色直線是判斷日：系統只用這條線左邊的資料做判斷，線右邊是當時不知道的未來，用來驗證它有沒有偷看答案。</li><li>K 線是除權息還原價，最新價格與實際成交價相同；更早的價格會比當時實際成交價低一些，十字線移到那天會顯示實際成交價。</li></ul></section>
   <section><h3>型態怎麼判斷</h3><ul><li>轉折點：價格反向走超過門檻才算一個高點或低點。門檻是 4% 和 3 倍 ATR（14 日平均真實波幅）取大的，波動大的股票門檻也大。</li><li>M 頭／W 底：兩個高點（低點）差距 5% 以內、相隔 10 到 150 天；收盤跌破（突破）頸線超過 1% 才確認。</li><li>頭肩頂／底：頭部比兩肩突出 3% 以上、兩肩差距 10% 以內；收盤跌破（突破）頸線超過 1% 才確認。</li><li>RSI 背離：連續兩個轉折低點，股價創新低但 RSI 沒有（頂背離相反）。</li><li>KD 交叉：台灣常用的 KD(9,3,3)，低檔是 20 以下，高檔是 80 以上。</li><li>單根 K 棒：照你提供的 16 種定義，依實體和上下影線比例分類，另外加上十字線。</li></ul></section>
   <section><h3>統計怎麼算</h3><ul><li>成功的定義：多方訊號是持有期滿扣掉買賣成本（手續費 0.1425%×2、證交稅 0.3%）後賺錢；空方訊號是之後股價下跌。</li><li>每個訊號都跟「隨便哪天進場」比，差距才是訊號真正的價值。</li><li>樣本少於 30 次不採用；2014–2020 年和 2021 年以後兩段時間的成功率差超過 10 個百分點，就標成不穩定。</li></ul></section>
-  <section><h3>交易計畫的兩種模式</h3><ul><li><b>依分數（買了抱約 3 個月）</b>：綜合分數 80 以上（相對強）建議買，買了抱約 60 個交易日再看分數；20 以下相對弱，不買也不建議放空。回測（2017 年後、模型沒看過答案）同時買全部 80 分以上的股票、抱 60 天，比每 20 天換一次好（10 年裡 7 年），交易成本也少一半以上；細節在「統計」頁的「買了要抱多久」。</li><li><b>短線計畫（收在「其他做法」）</b>：分數剛進入前 20% 買進，有停損、最多抱 10 或 20 天。驗證後發現它跟隨便挑一天買差不多，所以不再當主要建議。只有自選股裡少數沒有足夠資料算分數的（ETF、新上市），才改用舊規則：趨勢（季線上方且上彎）、動能（月線上方且近 20 天上漲）、訊號（近 5 天出現多方型態），兩項以上偏多就偏多。回測顯示照分數做多有優勢，放空則是賠錢的。停損用 ATR（平均每天的波動幅度）的倍數，最寬 15%；停利是停損距離的倍數，也可以不設；另外有最多持有天數。這三個參數每年重挑一次：第 Y 年用的參數只用 Y 年以前的資料挑，所以 2021 年後的成績每一年都是「事先不知道答案」的；明天起用的參數則用到今天為止的全部資料挑。成績都和「隨便哪天照同樣方式進場」比較。目前做多挑出來的是：停損 ${D.bt_short.long.k} 倍 ATR、${D.bt_short.long.r?'停利 '+D.bt_short.long.r+' 倍':'不設停利'}、抱 ${D.bt_short.long.t} 個交易日。</li><li><b>可以買多少</b>：碰到停損時虧的錢 = 本金 × 你設定的 %。停損距離越大，買得越少，所以停損可以放寬，虧損還是控制得住。</li><li><b>長期（分批持有）</b>：看長期趨勢（200 日均線）和估值（本益比或淨值比在近 5 年的百分位；ETF 改看離一年高點的回檔幅度）。把錢分 4 批，依波動決定每跌多少加一批。</li></ul></section>
+  <section><h3>交易計畫的兩種模式</h3><ul><li><b>依分數（買了抱約 3 個月）</b>：綜合分數 80 以上（相對強）建議買，買了抱約 60 個交易日再看分數；20 以下相對弱，不買也不建議放空。回測（2017 年後、模型沒看過答案）同時買全部 80 分以上的股票、抱 60 天，比每 20 天換一次好（10 年裡 7 年），交易成本也少一半以上；細節在「統計」頁的「買了要抱多久」。</li><li><b>短線計畫（收在「其他做法」）</b>：分數剛進入前 20% 買進，有停損、最多抱 10 或 20 天。驗證後發現它跟隨便挑一天買差不多，所以不再當主要建議。只有自選股裡少數沒有足夠資料算分數的（ETF、新上市），才改用舊規則：趨勢（季線上方且上彎）、動能（月線上方且近 20 天上漲）、訊號（近 5 天出現多方型態），兩項以上偏多就偏多。回測顯示照分數做多有優勢，放空則是賠錢的。停損用 ATR（平均每天的波動幅度）的倍數，最寬 15%；停利是停損距離的倍數，也可以不設；另外有最多持有天數。這三個參數每年重挑一次：第 Y 年用的參數只用 Y 年以前的資料挑，所以 2021 年後的成績每一年都是「事先不知道答案」的；明天起用的參數則用到今天為止的全部資料挑。成績都和「隨便哪天照同樣方式進場」比較。目前做多挑出來的是：停損 ${D.bt_short.long.k} 倍 ATR、${D.bt_short.long.r?'停利 '+D.bt_short.long.r+' 倍':'不設停利'}、抱 ${D.bt_short.long.t} 個交易日。</li><li><b>可以買多少</b>：碰到停損時虧的錢 = 本金 × 你設定的 %。停損距離越大，買得越少，所以停損可以放寬，虧損還是控制得住。</li><li><b>長期（分批持有）</b>：看長期趨勢（200 日均線）和估值（本益比或淨值比在近 5 年的百分位；ETF 改看離一年高點的回檔幅度）。把錢分 4 批，依波動決定每跌多少加一批。<br><b>2026-12-17 全市場驗證（P8）：用在個股沒有通過</b>。個股顯示「分批買進」後 1 年，平均只比全部股票多 0.5%，9 年只有 4 年贏；只因為本益比低就說分批買進的，平均少 2.9%；分數低於 50 的少 2.7%。所以清單和持股頁只有 ETF 顯示長期判斷；個股的交易計畫還是可以切到長期模式，但會加註。ETF 的判斷（看回檔幅度）因為 ETF 太少，沒辦法用同樣方法驗證。</li></ul></section>
   <section><h3>持股健檢怎麼判斷</h3><ul><li>每檔依三件事分組：在年線（200 日均線）上或下、離一年內最高點跌了多少、綜合分數。</li><li>對照 2017 年後全市場（約 2,000 檔，含已下市的）出現同樣狀況時，「續抱 60 個交易日」和「賣掉改買 0050」哪個比較好。統計每天重算。</li><li>判斷跟你的買進成本無關：已經虧的錢賣不賣都改變不了，要比的是這筆錢接下來放哪裡比較好。成本只用來算停損、停利、會虧多少。</li><li><b>年線下</b>（不管分數、跌多深）：出場換股。全市場回測裡，這四種狀況換成 0050 平均都比續抱好。換股標的是 0050，或分數 80 以上、每天成交 5,000 萬以上的股票。</li><li><b>年線上</b>：續抱。跟換 0050 的結果差不多，沒有非換不可的理由；分數高的換成別的高分股票反而比較差（多付一次成本），不要為了換而換。</li><li><b>停損線、移動停利優先</b>：續抱中的股票，收盤跌破移動停利線就賣，不等年線。</li><li>原本用自選股 119 檔算的結果比較樂觀（自選股是事後挑的贏家），2026-12-07 改用全市場重驗後改成現在的規則。這是過去資料支持的做法，不保證未來；2017 年以來 0050 特別強。</li><li>單一檔超過持股市值 40% 會提醒減碼到 30% 以下。</li><li><b>買多少</b>：模擬交易和買進建議的股數，照「碰到停損最多虧總資金的每筆風險 %（預設 2%）」算，而且單一檔不超過總資金 10%。停損離現價超過 15% 會標示「波動很大」。</li><li><b>上線警報</b>：全市場分數上線後的真實成績如果不好，網站會照事先訂好的規則加註或暫停買進建議（統計 → 上線後）。</li><li>「急跌時的風險」：用你現在的持股比例回推過去一年多，最多從高點跌掉多少、0050 每次急跌時你的組合跌多少。都是過去發生的事；估計未來會跌多少的數字驗證沒過（P3），所以不放。</li></ul></section>
   <section><h3>要賣的時候怎麼賣、多久能回本</h3><ul><li><b>賣出計畫</b>：掛比最新收盤高半個 ATR（這檔一天平均波動的一半）的限價，有效 10 個交易日；到期沒成交就當天收盤賣；期間收盤比決定時再跌 2 個 ATR，就隔天開盤賣。回測 2015 年起約 10 萬次：73% 賣到比隔天開盤直接賣好的價格，平均跟直接賣差不多。等「收紅那天」或「分 3 批」都沒有比較好；沒有方法能預知高點。</li><li><b>買 0050 不等便宜</b>：等跌一點再買，過去平均反而貴 0.4%，所以分批、開盤就買。</li><li><b>回本試算</b>：賣不賣，要漲回成本的幅度幾乎一樣（只差手續費和稅），台股也沒有證所稅，所以實現虧損本身不會多虧錢。試算比較「續抱、換 0050、換分數高的個股」三條路，在過去同樣情況下 1～3 年內曾經漲回成本的機率、一般要多久、1 年內再虧 20% 的機率。個股的數字用全市場（含已下市的股票），沒有事後挑選的偏差。</li></ul></section>
   <section><h3>估值情境</h3><p>本益比（景氣循環股和金融股用股價淨值比）取近 5 年的歷史區間，乘上近四季 EPS（或每股淨值）和營收成長假設，得到目標價，再加上現金殖利率。這是一個「如果」的算式，不是預測。</p></section>
