@@ -8,7 +8,9 @@
 背景：使用者問「把每天的漲停股記下來、找出漲停的原因，能不能預測？」
   事後找新聞原因無法回測（沒有歷史新聞，而且原因多半當天收盤後才知道），所以這份研究只回答兩件可以回測的事。
 
-漲停的定義：當天含息報酬 R ≥ 9.5%（收盤漲停或非常接近）。
+漲停的定義：當天含息報酬 R ≥ 9.5%（收盤漲停或非常接近）。2015-06-01 以前台股漲跌幅限制是 7%，那段期間用 ≥ 6.5%。
+  （正確性修正，2026-12-18：第一次跑 A 時只用 9.5%，2014 年只抓到 1 筆，才發現 2015-06-01 以前漏掉了。
+    及格標準沒有改；「開盤漲停買不到」也同樣依日期用 6.5%／9.5%。第一次的結果在報告裡一起列出。）
   排除：上市前 5 個交易日（沒有漲跌幅限制）、官方沒給參考價的日子（ref_unknown）。
 價格：含息還原。成本：手續費＋證交稅（M.COST_ROUND）＋買賣各一次滑價，跟 P9 相同：
   前 20 日平均成交金額 1 億以上 0.1%、5,000 萬～1 億 0.2%、2,000～5,000 萬 0.4%、未滿 2,000 萬 0.6%（每邊）。
@@ -96,7 +98,9 @@ def per_stock(df):
         h = np.where(np.isfinite(h) & (h > 0), h, c)
         h = np.maximum(h, np.maximum(o, c))
         idx = np.arange(n)
-        lu = (g["R"].values >= LIMIT) & (idx >= 5) & (~g["ref_unknown"].values.astype(bool))
+        dt = g["date"].values
+        lim = np.where(dt < "2015-06-01", 0.065, LIMIT)
+        lu = (g["R"].values >= lim) & (idx >= 5) & (~g["ref_unknown"].values.astype(bool))
         lui = lu.astype(np.int16)
         cs = np.concatenate([[0], np.cumsum(lui)])
         cnt = lambda k: cs[idx + 1] - cs[np.maximum(idx + 1 - k, 0)]
@@ -105,7 +109,8 @@ def per_stock(df):
         dsl = np.minimum(idx - last, 120).astype(np.float32)
         liq = pd.Series(g["val"].values).rolling(20, min_periods=5).mean().values
         res = {"lu1": lui, "lu5": cnt(5), "lu20": cnt(20), "lu60": cnt(60), "dsl": dsl, "liq": liq,
-               "gap": np.full(n, np.nan)}
+               "gap": np.full(n, np.nan), "glim": np.full(n, LIMIT, dtype=np.float32)}
+        res["glim"][:-1] = lim[1:]            # 隔天的漲停門檻（判斷開盤漲停買不到）
         for H in HS:
             res[f"r{H}"] = np.full(n, np.nan)
         res["tp10_10"] = np.full(n, np.nan)
@@ -139,11 +144,11 @@ def part_a():
     for name, pool in (("liq5000", x[x["liq"] >= LIQ]), ("all", x)):
         ev = pool[pool["lu1"] == 1]
         r = {"events": int(len(ev)), "events_by_year": ev.groupby("yr").size().to_dict(),
-             "gap_limit_share": float((ev["gap"] >= LIMIT).mean()),
+             "gap_limit_share": float((ev["gap"] >= ev["glim"]).mean()),
              "gap_quant": {q: float(ev["gap"].quantile(q)) for q in (0.1, 0.25, 0.5, 0.75, 0.9)},
              "gap_mean": float(ev["gap"].mean()), "gap_ge5": float((ev["gap"] >= 0.05).mean()),
              "base_gap_mean": float(pool["gap"].mean())}
-        buy = pool[pool["gap"] < LIMIT]
+        buy = pool[pool["gap"] < pool["glim"]]
         for H in HS:
             b = buy.dropna(subset=[f"r{H}"]).copy()
             b["net"] = b[f"r{H}"] - M.COST_ROUND - 2 * slip(b["liq"].values)
@@ -174,7 +179,7 @@ def part_a():
         e = b[b["lu1"] == 1].join(base, on="date")
         r["tp10_10"] = {"n": int(len(e)), "net_mean": float(e["net"].mean()), "ex_mean": float((e["net"] - e["base"]).mean())}
         res[name] = r
-    json.dump(res, open(os.path.join(HERE, "reports", "p10_a.json"), "w"), ensure_ascii=False, indent=1)
+    json.dump(res, open(os.path.join(HERE, "reports", "p10_a.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     print("A PASS", {H: res["liq5000"][str(H)]["pass"]["all"] for H in HS})
 
 
@@ -245,7 +250,7 @@ def part_b():
     res["pass"] = {"c1": bool(res["diff_pp"] >= 3), "c2": bool(res["years_better"] >= 7), "c3": bool(res["mdd_worse_pp"] <= 3)}
     res["pass"]["all"] = all(res["pass"].values())
     res["importance"] = M.oos_importance(imp)
-    json.dump(res, open(os.path.join(HERE, "reports", "p10_b.json"), "w"), ensure_ascii=False, indent=1, default=str)
+    json.dump(res, open(os.path.join(HERE, "reports", "p10_b.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1, default=str)
     print(json.dumps({k: v for k, v in res.items() if k not in ("importance",)}, ensure_ascii=False, default=str))
 
 
