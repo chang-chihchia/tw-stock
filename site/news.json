@@ -1,12 +1,45 @@
 {
- "updated": "2026-12-18 07:27",
+ "updated": "2026-12-18 18:27",
  "items": [
+  {
+   "date": "2026-12-18",
+   "level": "注意",
+   "title": "美股今晚史上最大選擇權到期",
+   "what": "美國時間 12/18 是「四巫日」，也就是股票、指數的期貨和選擇權同一天到期，一年只有四次。花旗估計這次到期的金額約 7.6 兆美元，是單日最多的一次；指數基金也會在收盤前後調整持股。",
+   "why": "到期日成交量通常會大增，收盤前後股價可能忽上忽下，不一定代表有新的好消息或壞消息。過去多數到期日漲跌其實不大，但美股前一天才剛大漲，今晚要留意獲利了結；結果會影響下週一台股開盤。",
+   "themes": [
+    "全市場"
+   ],
+   "markets": "12/18 台灣時間下午到傍晚美股期貨小跌：標普約 −0.4%～−0.5%、那斯達克 100 約 −0.7%～−1%、道瓊約 −0.1%～−0.2%；12/17 VIX 收 20.38",
+   "sources": [
+    {
+     "name": "彭博（swissinfo）",
+     "url": "https://www.swissinfo.ch/eng/us-futures-fall-on-micron,-bitcoin-resumes-slide:-markets-wrap/92564074"
+    },
+    {
+     "name": "Investing.com（Yahoo Finance）",
+     "url": "https://finance.yahoo.com/markets/articles/micron-guidance-underwhelms-bank-japan-093423379.html"
+    },
+    {
+     "name": "盛寶銀行（12/17）",
+     "url": "https://home.saxo/en-mena/content/articles/options/the-years-biggest-options-expiry-is-on-18-december-what-expires-what-usually-happens-and-what-to-watch-17122026"
+    },
+    {
+     "name": "盛寶銀行（12/18）",
+     "url": "https://www.home.saxo/en-gb/content/articles/macro/market-quick-take---huge-options-expiry-day-ahead-after-massive-tech-rally---18-december-2026-18122026"
+    },
+    {
+     "name": "路透（KELO）",
+     "url": "https://kelo.com/2026/12/18/european-shares-steady-as-investors-digest-ecb-decision-novo-nordisk-gains/"
+    }
+   ]
+  },
   {
    "date": "2026-12-17",
    "level": "重磅",
    "title": "輝達飆近 12%，費半暴漲 8.7%",
-   "what": "美國商務部長盧特尼克 12/17 到參議院作證，說他不認為黃仁勳危害國安或該被起訴，市場解讀輝達的法律風險變小；財政部長貝森特也說，未來可能准許賣更高階的晶片到中國。另有報導說 Anthropic 正洽談借 170 億美元買輝達晶片，加上前兩個月跌深，晶片股全面大漲。",
-   "why": "輝達供應鏈是台股的重心，台積電、封測、伺服器和記憶體今天開盤很可能跟著大漲。但要小心：台股前兩天已漲約 6%，開高後容易有人獲利了結；商務部也正在研擬晶片要能追蹤位置的新規定，美國 10 年期公債殖利率又回到接近 5%，風險並沒有消失。",
+   "what": "美國商務部長盧特尼克 12/17 到參議院作證，說他不認為黃仁勳危害國安或該被起訴，市場解讀輝達的法律風險變小；財政部長貝森特也說，未來可能准許賣更高階的晶片到中國。另有報導說 Anthropic 正洽談借 170 億美元買輝達晶片，加上前兩個月跌深，晶片股全面大漲。不過盧特尼克也說，輝達如果沒有好好查核客戶，仍可能被重罰。",
+   "why": "輝達供應鏈是台股的重心，12/18 台股開盤一度大漲超過 1,100 點，但收盤只剩 170 點，代表高檔有很多人獲利了結，記憶體股更是逆勢大跌。輝達在 12/17 大漲後的盤後也回跌約 2%～3%；美國 10 年期公債殖利率接近 5%，風險並沒有消失。",
    "themes": [
     "全市場",
     "晶圓代工",
@@ -15,7 +48,7 @@
     "記憶體",
     "伺服器／電腦代工"
    ],
-   "markets": "12/17 美股：標普 +3.19%（收 7,196.60）、道瓊 +2.21%（+1,057 點）、那斯達克 +4.14%、費半 +8.65%、VIX 約 20.4（約 −14%）、輝達 +11.75%、AMD +11.6%、台積電 ADR +7.10%（收 357.07 美元）、日月光 ADR +8.74%、聯電 ADR +7.29%；美國 10 年期公債殖利率約 4.97%～4.99%；台指期夜盤 +1,538 點（+3.99%，收 40,075）",
+   "markets": "12/17 美股：標普 +3.19%（收 7,196.60）、道瓊 +2.21%（+1,057 點）、那斯達克 +4.14%、費半 +8.65%、VIX 約 20.4（約 −14%）、輝達 +11.75%、AMD +11.6%、台積電 ADR +7.10%（收 357.07 美元）、日月光 ADR +8.74%、聯電 ADR +7.29%；美國 10 年期公債殖利率約 4.97%～4.99%；台指期夜盤 +1,538 點（+3.99%，收 40,075）；12/18 台股 +170 點（+0.44%，收 38,437，盤中最高 39,409）、台積電 +1.67%（收 2,125 元）、日經 +1.20%、韓股 −0.06%",
    "sources": [
     {
      "name": "Investing.com（路透）",
@@ -44,6 +77,22 @@
     {
      "name": "Chip Dispatch",
      "url": "https://chipdispatch.com/articles/s-p-500-jumps-3-2-as-nvidia-rallies-12-on-chip-export-testimony"
+    },
+    {
+     "name": "聯合新聞網",
+     "url": "https://udn.com/news/story/7251/9948429"
+    },
+    {
+     "name": "HK MoneyClub",
+     "url": "https://www.hkmoneyclub.com/en/2026/12/18/japan-south-korea-stocks-diverge-at-close-nikkei-closes-up-1-20-kospi-down-0-06-samsung-sk-hynix-fall/"
+    },
+    {
+     "name": "彭博（swissinfo）",
+     "url": "https://www.swissinfo.ch/eng/us-futures-fall-on-micron,-bitcoin-resumes-slide:-markets-wrap/92564074"
+    },
+    {
+     "name": "Investing.com（Yahoo Finance）",
+     "url": "https://finance.yahoo.com/markets/articles/micron-guidance-underwhelms-bank-japan-093423379.html"
     }
    ]
   },
@@ -57,7 +106,7 @@
     "全市場",
     "塑化"
    ],
-   "markets": "12/17：布蘭特原油 +4.04%（收 89.66 美元）、WTI +4.05%（收 81.51 美元）",
+   "markets": "12/17：布蘭特原油 +4.04%（收 89.66 美元）、WTI +4.05%（收 81.51 美元）；12/18 下午小幅回落：布蘭特約 −0.65%（約 89.1 美元）、WTI 約 −0.6%（約 81.0 美元），本週仍累計上漲約 5%",
    "sources": [
     {
      "name": "中央社",
@@ -74,6 +123,10 @@
     {
      "name": "FDD（外電彙整）",
      "url": "https://www.fdd.org/overnight-brief/december-17-2026/"
+    },
+    {
+     "name": "The National",
+     "url": "https://www.thenationalnews.com/business/energy/2026/12/18/oil-prices-on-pace-for-5-per-cent-weekly-gain-as-iran-escalates-hormuz-attacks/"
     }
    ]
   },
@@ -82,15 +135,19 @@
    "level": "重大",
    "title": "台灣央行升息半碼，房市管制反而鬆綁",
    "what": "央行 12/17 理監事會決定升息半碼（0.125 個百分點），結束連續 10 次不動，重貼現率升到 2.125%，是 18 年來最高；12/18 起生效。同時放寬房市管制，包括提高豪宅認定標準、不再限制第二戶房貸成數。央行也把今年經濟成長預測上調到 13.5%，物價預測同步調高。",
-   "why": "升息代表房貸和企業借錢的利息會變多一點，對金融股（存放款利差）偏有利、對高負債公司和營建偏不利；但這次升幅小，又同時鬆綁房市，衝擊應該有限。決議是在台股收盤後公布，12/18 開盤才會反映。",
+   "why": "升息代表房貸和企業借錢的利息會變多一點，對金融股（存放款利差）偏有利、對高負債公司和營建偏不利；但這次升幅小，又同時鬆綁房市，衝擊應該有限。12/18 是公布後第一個交易日，大盤仍收小漲，沒有出現明顯衝擊。",
    "themes": [
     "全市場"
    ],
-   "markets": "決議在 12/17 台股收盤後公布，台股尚未反映",
+   "markets": "決議在 12/17 台股收盤後公布；12/18 台股 +0.44%（當天主要受美股和美光影響）",
    "sources": [
     {
      "name": "中央社",
      "url": "https://www.cna.com.tw/news/afe/202612170233.aspx"
+    },
+    {
+     "name": "聯合新聞網",
+     "url": "https://udn.com/news/story/7251/9948429"
     }
    ]
   },
@@ -238,15 +295,15 @@
    ]
   },
   {
-   "date": "2026-12-17",
-   "level": "注意",
-   "title": "歐洲升息、英國意外不動，日本今天登場",
-   "what": "歐洲央行 12/17 如預期升息一碼到 2.75%，是今年第三次，並調高明年物價預測。英國央行則意外維持 4% 不動，委員以 5 比 4 表決，下次最快明年 2 月再升。日本央行今天（12/18）公布結果，路透調查的 70 位經濟學家全部預期升息一碼到 1.5%，是 31 年來最高。",
-   "why": "日本升息幾乎人人都猜到，真正的變數是總裁植田和男怎麼談明年的步調。如果暗示 1 月就可能再升，日圓可能急升，過去借日圓買股票的資金會撤出，亞股盤中容易震盪；結果通常在台股盤中公布，要留意。",
+   "date": "2026-12-18",
+   "level": "重大",
+   "title": "日本升息到 1.5%，31 年來最高",
+   "what": "日本央行 12/18 如預期升息一碼（0.25 個百分點）到 1.5%，委員以 7 比 2 通過，是今年第三次。總裁植田和男說之後升息沒有固定步調，每次會議看數據決定，包括明年 1 月。前一天歐洲央行也升息一碼到 2.75%，英國央行則意外維持 4% 不動。",
+   "why": "市場原本怕日本升息讓日圓急升，過去借日圓買股票的資金會撤出、拖累亞股。結果早就被猜到，植田也沒有把話說死，日圓只短暫升值就回落，這次沒有引發賣壓。但明年 1 月仍可能再升，屆時要再留意。",
    "themes": [
     "全市場"
    ],
-   "markets": "12/17 歐股收高：英國 +0.95%、德國 +1.42%、法國 +0.77%；日圓約 161.5 兌 1 美元（盤中一度 162.26，近五個月最弱）",
+   "markets": "12/18 日圓盤中升到 160.78 兌 1 美元後回落到約 161.4，和前一天差不多；日經 +1.20%；歐股早盤小漲（歐洲 STOXX 600 約 +0.2%、德國 +0.13%）。12/17 歐股：英國 +0.95%、德國 +1.42%、法國 +0.77%",
    "sources": [
     {
      "name": "中央社",
@@ -263,21 +320,41 @@
     {
      "name": "FXBrokerTrust",
      "url": "https://www.fxbrokertrust.com/zh-tw/insights/11134"
+    },
+    {
+     "name": "路透（WNCY）",
+     "url": "https://wncy.com/2026/12/18/bank-of-japan-governor-uedas-comments-at-news-conference/"
+    },
+    {
+     "name": "Babypips",
+     "url": "https://www.babypips.com/news/headline-boj-hiked-150-ueda-mum-future-tightening-2026-12-18"
+    },
+    {
+     "name": "FXBrokerTrust（英文）",
+     "url": "https://www.fxbrokertrust.com/insights/boj-delivers-most-hikes-in-a-year-since-1989-yen-gives-back-gains"
+    },
+    {
+     "name": "HK MoneyClub",
+     "url": "https://www.hkmoneyclub.com/en/2026/12/18/japan-south-korea-stocks-diverge-at-close-nikkei-closes-up-1-20-kospi-down-0-06-samsung-sk-hynix-fall/"
+    },
+    {
+     "name": "MLQ.ai",
+     "url": "https://mlq.ai/news/european-stocks-open-little-changed-as-chip-stocks-slip-after-micron/"
     }
    ]
   },
   {
    "date": "2026-12-17",
    "level": "重大",
-   "title": "美光財報優於預期，盤後卻下跌",
-   "what": "美光 12/17 盤後公布季報：營收 636.1 億美元，是去年同期的四倍多，也高於市場預期的約 621 億；下一季營收預估約 680 億美元，同樣略高於預期的 673 億，並擴大買回自家股票。但盤後股價反而下跌，因為部分投資人原本期待超過 700 億美元，也擔心 AI 記憶體熱潮能撐多久、投資支出越來越大。",
-   "why": "數字證明記憶體需求還很強，但股價已先漲一大段，「好還不夠好」就會被賣。台灣記憶體股今天可能一邊受美股大漲帶動、一邊被美光盤後下跌拖累，走勢會比其他晶片股更不確定。",
+   "title": "美光財報後下跌，台灣記憶體股重挫",
+   "what": "美光 12/17 盤後公布季報：營收 636.1 億美元，是去年同期的四倍多，高於市場預期；下一季營收預估約 680 億美元，但部分投資人原本期待超過 700 億。美光也提醒出口管制、資料中心規定和消費需求疲弱可能影響 2027～2028 年的需求，盤後股價因此下跌，12/18 台灣記憶體股跟著重挫。",
+   "why": "數字證明記憶體需求還很強，但股價已先漲一大段，「好還不夠好」就會被賣。市場擔心的是成長變慢、記憶體現貨價最近開始下跌。台灣記憶體股和美光常常同方向走，短線波動會很大。",
    "themes": [
     "記憶體",
     "IC 設計／矽智財",
     "伺服器／電腦代工"
    ],
-   "markets": "美光 12/16 +7.87%、12/17 正常盤 +7.24%；財報後盤後約 −4%～−6%（各家報導時間點不同）",
+   "markets": "美光 12/17 正常盤 +7.24%，財報後盤後約 −6%～−7%；12/18 台股：華邦電 −9.78%（跌停）、南亞科 −8.98%、力積電 −3.27%、旺宏 −1.73%；12/18 台灣時間傍晚，那斯達克 100 期貨約 −0.7%～−1%，歐洲晶片股早盤多跌 2%～3%",
    "sources": [
     {
      "name": "Yahoo Finance（Proactive）",
@@ -294,6 +371,34 @@
     {
      "name": "The Motley Fool",
      "url": "https://www.fool.com/coverage/stock-market-today/2026/12/16/stock-market-today-dec-16-stocks-rebound-as-chipmakers-rally-on-us-china-trade-hopes/"
+    },
+    {
+     "name": "風傳媒",
+     "url": "https://www.storm.mg/article/11192301"
+    },
+    {
+     "name": "工商時報",
+     "url": "https://www.ctee.com.tw/news/20261218700869-430201"
+    },
+    {
+     "name": "中時新聞網",
+     "url": "https://www.chinatimes.com/realtimenews/20261218002843-260410"
+    },
+    {
+     "name": "彭博（swissinfo）",
+     "url": "https://www.swissinfo.ch/eng/us-futures-fall-on-micron,-bitcoin-resumes-slide:-markets-wrap/92564074"
+    },
+    {
+     "name": "Investing.com（Yahoo Finance）",
+     "url": "https://finance.yahoo.com/markets/articles/micron-guidance-underwhelms-bank-japan-093423379.html"
+    },
+    {
+     "name": "路透（KELO）",
+     "url": "https://kelo.com/2026/12/18/european-shares-steady-as-investors-digest-ecb-decision-novo-nordisk-gains/"
+    },
+    {
+     "name": "MLQ.ai",
+     "url": "https://mlq.ai/news/european-stocks-open-little-changed-as-chip-stocks-slip-after-micron/"
     }
    ]
   },
