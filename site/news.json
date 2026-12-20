@@ -1,36 +1,61 @@
 {
- "updated": "2026-12-18 18:27",
+ "updated": "2026-12-21 07:40",
  "items": [
   {
-   "date": "2026-12-18",
+   "date": "2026-12-23",
    "level": "注意",
-   "title": "美股今晚史上最大選擇權到期",
-   "what": "美國時間 12/18 是「四巫日」，也就是股票、指數的期貨和選擇權同一天到期，一年只有四次。花旗估計這次到期的金額約 7.6 兆美元，是單日最多的一次；指數基金也會在收盤前後調整持股。",
-   "why": "到期日成交量通常會大增，收盤前後股價可能忽上忽下，不一定代表有新的好消息或壞消息。過去多數到期日漲跌其實不大，但美股前一天才剛大漲，今晚要留意獲利了結；結果會影響下週一台股開盤。",
+   "title": "美國 12/23 公布 PCE 物價，聖誕週提早收市",
+   "what": "美國時間 12/23（週三）早上 8:30，會同時公布 11 月 PCE 物價（聯準會最看重的通膨數字）和第三季 GDP 最終值；市場預估核心 PCE 月增 0.2%。美股 12/24 提早在下午 1 點收盤，12/25 聖誕節休市。",
+   "why": "聯準會 12 月才剛升息，美國 10 年期公債殖利率又接近 5%，如果通膨數字比預期熱，市場會擔心明年繼續升息，科技股和台股容易跟著跌；數字溫和則有助於延續反彈。聖誕週交易的人少，小消息也可能讓股價波動放大。",
    "themes": [
     "全市場"
    ],
-   "markets": "12/18 台灣時間下午到傍晚美股期貨小跌：標普約 −0.4%～−0.5%、那斯達克 100 約 −0.7%～−1%、道瓊約 −0.1%～−0.2%；12/17 VIX 收 20.38",
+   "markets": "",
    "sources": [
     {
-     "name": "彭博（swissinfo）",
-     "url": "https://www.swissinfo.ch/eng/us-futures-fall-on-micron,-bitcoin-resumes-slide:-markets-wrap/92564074"
+     "name": "HK MoneyClub（TradingKey）",
+     "url": "https://www.hkmoneyclub.com/en/2026/12/20/the-week-ahead-final-us-q3-gdp-and-november-pce-due-on-same-day-nasdaq-100-index-rebalancing-us-stocks-early-close-for-christmas-week/"
     },
     {
-     "name": "Investing.com（Yahoo Finance）",
-     "url": "https://finance.yahoo.com/markets/articles/micron-guidance-underwhelms-bank-japan-093423379.html"
+     "name": "Trading Economics",
+     "url": "https://tradingeconomics.com/articles/12182026183700.htm"
+    }
+   ]
+  },
+  {
+   "date": "2026-12-18",
+   "level": "重大",
+   "title": "史上最大選擇權到期平穩過關，美股收高",
+   "what": "美國時間 12/18 是一年四次的「四巫日」，股票和指數的期貨、選擇權同一天到期，金額估計是史上單日最大。結果市場沒有出現擔心的大震盪，美股三大指數都收漲，恐慌指數 VIX 掉到 17 多；Anthropic 大漲約 13%，週一起納入那斯達克 100 指數。",
+   "why": "到期日平安過關，加上美股連三天上漲、那斯達克單週漲超過 5%，對 12/21 台股開盤偏有利，台指期夜盤也大漲。不過費半幾乎沒漲、台積電 ADR 小跌，記憶體股（美光）還在跌，代表晶片股的反彈開始分歧；美國 10 年期公債殖利率仍在 5% 附近。",
+   "themes": [
+    "全市場"
+   ],
+   "markets": "12/18 美股：標普 +1.46%（收 7,301）、那斯達克 +1.92%、道瓊 +1.23%（+601 點）、費半 +0.14%、VIX −14.7%（收 17.39）、輝達 +2.5%、台積電 ADR −0.56%、美光 −6.2%；台指期夜盤 +842 點（+2.17%，收 39,571）；10 年期美債殖利率約 4.98%",
+   "sources": [
+    {
+     "name": "CEO Economy",
+     "url": "https://ceoeconomy.com/article/nyse-market-close-2026-12-18"
+    },
+    {
+     "name": "Vista Partners 週報",
+     "url": "https://vistapglobal.com/wall-street-weekly-market-summary-december-18-2026-stocks-rally-into-record-options-expiry-as-anthropic-tops-2-trillion-and-the-fed-rethinks-its-dot-plot-amzn-ant-crwd-eprx-googl-nvda-p/"
+    },
+    {
+     "name": "Premarket Daily",
+     "url": "https://premarketdaily.com/2026/12/20/can-november-pce-settle-the-inflation-debate-after-the-feds-rate-hike/"
+    },
+    {
+     "name": "今周刊（鉅亨網）",
+     "url": "https://www.businesstoday.com.tw/article/category/183008/post/202612190002/"
+    },
+    {
+     "name": "經濟日報",
+     "url": "https://money.udn.com/money/story/11112/9949695"
     },
     {
      "name": "盛寶銀行（12/17）",
      "url": "https://home.saxo/en-mena/content/articles/options/the-years-biggest-options-expiry-is-on-18-december-what-expires-what-usually-happens-and-what-to-watch-17122026"
-    },
-    {
-     "name": "盛寶銀行（12/18）",
-     "url": "https://www.home.saxo/en-gb/content/articles/macro/market-quick-take---huge-options-expiry-day-ahead-after-massive-tech-rally---18-december-2026-18122026"
-    },
-    {
-     "name": "路透（KELO）",
-     "url": "https://kelo.com/2026/12/18/european-shares-steady-as-investors-digest-ecb-decision-novo-nordisk-gains/"
     }
    ]
   },
@@ -952,43 +977,6 @@
     {
      "name": "鉅亨網",
      "url": "https://news.cnyes.com/news/id/6689882"
-    }
-   ]
-  },
-  {
-   "date": "2026-12-04",
-   "level": "重磅",
-   "title": "OpenAI 營收傳停滯，AI 股全球急殺",
-   "what": "華爾街日報報導，OpenAI 到 11 月底的年化營收約 500 億美元，跟兩個月前差不多，比公司內部目標低近兩成。消息傳出後亞股由漲翻跌，台股盤中震盪超過 1500 點，收盤大跌 1079 點；美股期貨也跟著下跌，輝達、AMD、美光盤前跌超過 3%。",
-   "why": "市場擔心 AI 公司賺錢速度跟不上砸下去的錢，之後可能縮減買晶片和伺服器。台股很大一塊是 AI 供應鏈（台積電、伺服器代工、記憶體等），這類消息一出來最先被賣；加上下週聯準會可能升息，短期波動會很大。",
-   "themes": [
-    "全市場",
-    "晶圓代工",
-    "伺服器／電腦代工",
-    "記憶體",
-    "IC 設計／矽智財"
-   ],
-   "markets": "台股 −2.57%（−1079 點）、台積電 −2.38%、韓股 −5%、日經 −2.7%、那斯達克 100 期貨 −2.3%、VIX +13%",
-   "sources": [
-    {
-     "name": "中央社",
-     "url": "https://www.cna.com.tw/news/afe/202612040151.aspx"
-    },
-    {
-     "name": "聯合新聞網",
-     "url": "https://udn.com/news/story/6811/9919735"
-    },
-    {
-     "name": "中時新聞網",
-     "url": "https://www.chinatimes.com/realtimenews/20261204002675-260410"
-    },
-    {
-     "name": "AP（News4JAX 轉載）",
-     "url": "https://www.news4jax.com/business/2026/12/04/asian-shares-fall-after-us-stocks-zigzag-while-bitcoin-tumbles-past-a-2-year-low/"
-    },
-    {
-     "name": "Yahoo Finance",
-     "url": "https://finance.yahoo.com/markets/live/stock-market-today-friday-december-4-dow-sp-500-nasdaq-openai-jobs-090432413.html"
     }
    ]
   }
