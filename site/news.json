@@ -1,12 +1,12 @@
 {
- "updated": "2026-12-21 07:40",
+ "updated": "2026-12-22 07:45",
  "items": [
   {
    "date": "2026-12-23",
    "level": "注意",
    "title": "美國 12/23 公布 PCE 物價，聖誕週提早收市",
    "what": "美國時間 12/23（週三）早上 8:30，會同時公布 11 月 PCE 物價（聯準會最看重的通膨數字）和第三季 GDP 最終值；市場預估核心 PCE 月增 0.2%。美股 12/24 提早在下午 1 點收盤，12/25 聖誕節休市。",
-   "why": "聯準會 12 月才剛升息，美國 10 年期公債殖利率又接近 5%，如果通膨數字比預期熱，市場會擔心明年繼續升息，科技股和台股容易跟著跌；數字溫和則有助於延續反彈。聖誕週交易的人少，小消息也可能讓股價波動放大。",
+   "why": "聯準會 12 月才剛升息，美國 10 年期公債殖利率 12/21 又升到 5.01%（兩週來首度站上 5%），如果通膨數字比預期熱，市場會擔心明年繼續升息，科技股和台股容易跟著跌；數字溫和則有助於延續反彈。聖誕週交易的人少，小消息也可能讓股價波動放大。",
    "themes": [
     "全市場"
    ],
@@ -19,6 +19,42 @@
     {
      "name": "Trading Economics",
      "url": "https://tradingeconomics.com/articles/12182026183700.htm"
+    },
+    {
+     "name": "CP24（美聯社）",
+     "url": "https://www.cp24.com/news/money/2026/12/21/us-stocks-roll-to-another-gain-and-wall-streets-longest-winning-streak-since-october/"
+    }
+   ]
+  },
+  {
+   "date": "2026-12-21",
+   "level": "重大",
+   "title": "美國會通過晶片出口管制法，待川普簽署",
+   "what": "美國參議院 12/20 全票通過、眾議院 12/21 以 331 比 0 通過一套晶片出口管制法案，接下來送川普簽署。內容包括：出口的先進晶片要能驗證所在位置、加重違規處罰、聯合盟國限制晶片設備賣到中國；議員表示也禁止輝達較先進的 Blackwell 晶片賣給中國。這些限制原本想放進國防法案，因國防法案卡關改成單獨立法。",
+   "why": "法案生效後，輝達等公司賣 AI 晶片到中國更難，半導體設備商的中國生意也會縮水；台灣替輝達做晶片、伺服器和設備的供應鏈，訂單可能間接受影響。消息公布當天美股大盤上漲，但晶片股收黑，代表市場主要把它當成晶片族群的利空。",
+   "themes": [
+    "晶圓代工",
+    "IC 設計／矽智財",
+    "半導體設備／檢測",
+    "伺服器／電腦代工"
+   ],
+   "markets": "12/21 美股：標普 +0.66%（收 7,349）、那斯達克 +0.52%、道瓊 +0.45%、費半 −0.68%、輝達 +0.18%、應材 −3.20%、AMD −1.54%、高通 −2.19%、台積電 ADR +0.84%（收 358.04 美元）、日月光 ADR −1.40%、聯電 ADR −0.90%",
+   "sources": [
+    {
+     "name": "The Philadelphia Inquirer（美聯社）",
+     "url": "https://www.inquirer.com/news/nation-world/house-unanimous-vote-export-control-advanced-computer-chips-nvidia-huang-lutnick-trump-20261221.html"
+    },
+    {
+     "name": "鉅亨網",
+     "url": "https://news.cnyes.com/news/id/6701036"
+    },
+    {
+     "name": "Yahoo 股市（中央社）",
+     "url": "https://tw.stock.yahoo.com/news/%E5%8F%B0%E7%A9%8D%E9%9B%BBadr21%E6%97%A5%E4%B8%8A%E6%BC%B22-98%E7%BE%8E%E5%85%83%E6%BC%B2%E5%B9%850-84-%E6%8A%98%E5%8F%B0%E8%82%A12365-36%E5%85%83-214623715.html"
+    },
+    {
+     "name": "Political.org",
+     "url": "https://political.org/2026/12/08/house-set-to-take-up-1-15-trillion-defense-bill-with-new-china-ai-chip-restrictions/"
     }
    ]
   },
@@ -56,6 +92,55 @@
     {
      "name": "盛寶銀行（12/17）",
      "url": "https://home.saxo/en-mena/content/articles/options/the-years-biggest-options-expiry-is-on-18-december-what-expires-what-usually-happens-and-what-to-watch-17122026"
+    }
+   ]
+  },
+  {
+   "date": "2026-12-18",
+   "level": "重大",
+   "title": "日本升息到 1.5%，31 年來最高",
+   "what": "日本央行 12/18 如預期升息一碼（0.25 個百分點）到 1.5%，委員以 7 比 2 通過，是今年第三次。總裁植田和男說之後升息沒有固定步調，每次會議看數據決定，包括明年 1 月。前一天歐洲央行也升息一碼到 2.75%，英國央行則意外維持 4% 不動。",
+   "why": "市場原本怕日本升息讓日圓急升，過去借日圓買股票的資金會撤出、拖累亞股。結果早就被猜到，植田也沒有把話說死，日圓只短暫升值就回落，這次沒有引發賣壓。但明年 1 月仍可能再升，屆時要再留意。",
+   "themes": [
+    "全市場"
+   ],
+   "markets": "12/18 日圓盤中升到 160.78 兌 1 美元後回落到約 161.4，和前一天差不多；日經 +1.20%；歐股早盤小漲（歐洲 STOXX 600 約 +0.2%、德國 +0.13%）。12/17 歐股：英國 +0.95%、德國 +1.42%、法國 +0.77%",
+   "sources": [
+    {
+     "name": "中央社",
+     "url": "https://www.cna.com.tw/news/afe/202612180002.aspx"
+    },
+    {
+     "name": "工商時報",
+     "url": "https://www.ctee.com.tw/news/20261218700051-439901"
+    },
+    {
+     "name": "FXStreet",
+     "url": "https://www.fxstreet.hk/news/ri-ben-yang-xing-jiang-sheng-xi-zhi-31nian-lai-zui-gao-shui-ping-guan-zhu-dian-zhuan-xiang-2027nian-202612172201"
+    },
+    {
+     "name": "FXBrokerTrust",
+     "url": "https://www.fxbrokertrust.com/zh-tw/insights/11134"
+    },
+    {
+     "name": "路透（WNCY）",
+     "url": "https://wncy.com/2026/12/18/bank-of-japan-governor-uedas-comments-at-news-conference/"
+    },
+    {
+     "name": "Babypips",
+     "url": "https://www.babypips.com/news/headline-boj-hiked-150-ueda-mum-future-tightening-2026-12-18"
+    },
+    {
+     "name": "FXBrokerTrust（英文）",
+     "url": "https://www.fxbrokertrust.com/insights/boj-delivers-most-hikes-in-a-year-since-1989-yen-gives-back-gains"
+    },
+    {
+     "name": "HK MoneyClub",
+     "url": "https://www.hkmoneyclub.com/en/2026/12/18/japan-south-korea-stocks-diverge-at-close-nikkei-closes-up-1-20-kospi-down-0-06-samsung-sk-hynix-fall/"
+    },
+    {
+     "name": "MLQ.ai",
+     "url": "https://mlq.ai/news/european-stocks-open-little-changed-as-chip-stocks-slip-after-micron/"
     }
    ]
   },
@@ -131,7 +216,7 @@
     "全市場",
     "塑化"
    ],
-   "markets": "12/17：布蘭特原油 +4.04%（收 89.66 美元）、WTI +4.05%（收 81.51 美元）；12/18 下午小幅回落：布蘭特約 −0.65%（約 89.1 美元）、WTI 約 −0.6%（約 81.0 美元），本週仍累計上漲約 5%",
+   "markets": "12/17：布蘭特原油 +4.04%（收 89.66 美元）、WTI +4.05%（收 81.51 美元）；12/18 下午小幅回落：布蘭特約 −0.65%（約 89.1 美元）、WTI 約 −0.6%（約 81.0 美元），本週仍累計上漲約 5%；12/21 伊朗升高中東攻擊、胡塞組織攻擊沙烏地港口，布蘭特再漲約 0.7%（收 90.61 美元）",
    "sources": [
     {
      "name": "中央社",
@@ -152,6 +237,10 @@
     {
      "name": "The National",
      "url": "https://www.thenationalnews.com/business/energy/2026/12/18/oil-prices-on-pace-for-5-per-cent-weekly-gain-as-iran-escalates-hormuz-attacks/"
+    },
+    {
+     "name": "CP24（美聯社）",
+     "url": "https://www.cp24.com/news/money/2026/12/21/us-stocks-roll-to-another-gain-and-wall-streets-longest-winning-streak-since-october/"
     }
    ]
   },
@@ -173,6 +262,139 @@
     {
      "name": "聯合新聞網",
      "url": "https://udn.com/news/story/7251/9948429"
+    }
+   ]
+  },
+  {
+   "date": "2026-12-17",
+   "level": "重大",
+   "title": "美光財報後下跌，台灣記憶體股重挫",
+   "what": "美光 12/17 盤後公布季報：營收 636.1 億美元，是去年同期的四倍多，高於市場預期；下一季營收預估約 680 億美元，但部分投資人原本期待超過 700 億。美光也提醒出口管制、資料中心規定和消費需求疲弱可能影響 2027～2028 年的需求，盤後股價因此下跌，12/18 台灣記憶體股跟著重挫。",
+   "why": "數字證明記憶體需求還很強，但股價已先漲一大段，「好還不夠好」就會被賣。市場擔心的是成長變慢、記憶體現貨價最近開始下跌。台灣記憶體股和美光常常同方向走，短線波動會很大。",
+   "themes": [
+    "記憶體",
+    "IC 設計／矽智財",
+    "伺服器／電腦代工"
+   ],
+   "markets": "美光 12/17 正常盤 +7.24%，財報後盤後約 −6%～−7%；12/18 台股：華邦電 −9.78%（跌停）、南亞科 −8.98%、力積電 −3.27%、旺宏 −1.73%；12/18 台灣時間傍晚，那斯達克 100 期貨約 −0.7%～−1%，歐洲晶片股早盤多跌 2%～3%",
+   "sources": [
+    {
+     "name": "Yahoo Finance（Proactive）",
+     "url": "https://finance.yahoo.com/technology/articles/micron-shares-fall-despite-earnings-212400328.html"
+    },
+    {
+     "name": "首爾經濟日報",
+     "url": "https://en.sedaily.com/world/2026/12/18/micron-beats-estimates-but-shares-slide-as-investors-want"
+    },
+    {
+     "name": "時空旅人（vocus）",
+     "url": "https://vocus.cc/article/6b246402fd89780001219594"
+    },
+    {
+     "name": "The Motley Fool",
+     "url": "https://www.fool.com/coverage/stock-market-today/2026/12/16/stock-market-today-dec-16-stocks-rebound-as-chipmakers-rally-on-us-china-trade-hopes/"
+    },
+    {
+     "name": "風傳媒",
+     "url": "https://www.storm.mg/article/11192301"
+    },
+    {
+     "name": "工商時報",
+     "url": "https://www.ctee.com.tw/news/20261218700869-430201"
+    },
+    {
+     "name": "中時新聞網",
+     "url": "https://www.chinatimes.com/realtimenews/20261218002843-260410"
+    },
+    {
+     "name": "彭博（swissinfo）",
+     "url": "https://www.swissinfo.ch/eng/us-futures-fall-on-micron,-bitcoin-resumes-slide:-markets-wrap/92564074"
+    },
+    {
+     "name": "Investing.com（Yahoo Finance）",
+     "url": "https://finance.yahoo.com/markets/articles/micron-guidance-underwhelms-bank-japan-093423379.html"
+    },
+    {
+     "name": "路透（KELO）",
+     "url": "https://kelo.com/2026/12/18/european-shares-steady-as-investors-digest-ecb-decision-novo-nordisk-gains/"
+    },
+    {
+     "name": "MLQ.ai",
+     "url": "https://mlq.ai/news/european-stocks-open-little-changed-as-chip-stocks-slip-after-micron/"
+    }
+   ]
+  },
+  {
+   "date": "2026-12-16",
+   "level": "重磅",
+   "title": "川習會晶片利多發酵，費半大漲近 6%",
+   "what": "川普和習近平美國時間 12/15 晚上在邁阿密閉門晚宴。中國官方說法是川普表示願意多賣晶片給中國、雙方同意在晶片領域合作，但沒講是哪些晶片，白宮沒有證實，美方官員之後還說對台灣和晶片的政策「沒有改變」，1/10 到期的貿易休兵也還沒正式延長。12/16 美股晶片股仍大舉反彈，費半單日漲近 6%，蘋果和美光宣布約 85 億美元的記憶體合作也推了一把。",
+   "why": "如果美國真的放寬對中國賣晶片，輝達、台積電等 AI 供應鏈的中國生意可能回來；12/17 台股果然跟著大漲約 3.8%，日韓股市也同步走高。但這個利多只來自中方說法：參議員同時要求商務部收緊輝達對中出口許可，商務部長 12/17 也要到參院說明晶片出口規定，最後是鬆是緊還沒定，晶片股近期上下震盪會很大。",
+   "themes": [
+    "全市場",
+    "晶圓代工",
+    "IC 設計／矽智財",
+    "記憶體",
+    "封裝測試",
+    "伺服器／電腦代工"
+   ],
+   "markets": "12/16 台股早盤最多 −1,254 點，終場翻紅 +764 點（+2.12%，收 36,867）；12/16 美股：標普 +1.17%（收 6,974）、道瓊 +0.43%、那斯達克 +1.48%、費半 +5.99%、輝達 +3.41%、台積電 ADR +5.04%（收 333.40 美元）、美光 +7.87%、AMD 約 +9%、日月光 ADR +8.02%、聯電 ADR +5.99%；台指期夜盤 +935 點（+2.53%，收 37,849）；12/17 台股 +1,400.71 點（+3.80%，收 38,267，上漲 853 家、下跌 196 家）、台積電 +3.47%（收 2,090 元）、日月光投控 +8.54%、櫃買指數 +4.37%；12/17 日經 +2.99%、韓股 KOSPI +2.25%、恆生指數小跌",
+   "sources": [
+    {
+     "name": "ABC News（澳洲）",
+     "url": "https://abc.net.au/news/2026-12-16/trump-says-us-willing-to-export-more-chips-to-china/107501932"
+    },
+    {
+     "name": "鉅亨網",
+     "url": "https://news.cnyes.com/news/id/6695085"
+    },
+    {
+     "name": "聯合新聞網",
+     "url": "https://udn.com/news/story/6809/9943469"
+    },
+    {
+     "name": "聯合新聞網（台股收盤）",
+     "url": "https://udn.com/news/story/7251/9943650"
+    },
+    {
+     "name": "Forbes",
+     "url": "https://www.forbes.com/sites/siladityaray/2026/12/16/trump-told-xi-he-was-willing-to-export-more-chips-to-china-beijing-says/"
+    },
+    {
+     "name": "The Company Chronicle",
+     "url": "https://thecompanychronicle.com/story/china-says-trump-will-export-more-chips-nvidia-10-q-december-16-2026"
+    },
+    {
+     "name": "自由財經（美股收盤）",
+     "url": "https://ec.ltn.com.tw/article/breakingnews/5675164"
+    },
+    {
+     "name": "知新聞（台指期夜盤）",
+     "url": "https://www.knews.com.tw/news/5A0DFB9F5601D7C8BC499D46F826A81A"
+    },
+    {
+     "name": "The Motley Fool",
+     "url": "https://www.fool.com/coverage/stock-market-today/2026/12/16/stock-market-today-dec-16-stocks-rebound-as-chipmakers-rally-on-us-china-trade-hopes/"
+    },
+    {
+     "name": "華視新聞（中央社）",
+     "url": "https://news.cts.com.tw/cna/money/202612/202612173112939.html"
+    },
+    {
+     "name": "方格子（台股盤後整理）",
+     "url": "https://vocus.cc/article/6b237f4bfd89780001f36060"
+    },
+    {
+     "name": "Al Jazeera",
+     "url": "https://www.aljazeera.com/economy/2026/12/17/asian-stock-markets-climb-amid-renewed-faith-in-ai-boom"
+    },
+    {
+     "name": "TokenPost",
+     "url": "https://www.tokenpost.com/news/investing/77127"
+    },
+    {
+     "name": "FDD（外電彙整）",
+     "url": "https://www.fdd.org/overnight-brief/december-17-2026/"
     }
    ]
   },
@@ -278,6 +500,36 @@
    ]
   },
   {
+   "date": "2026-12-14",
+   "level": "重大",
+   "title": "甲骨文財報優於預期，盤後股價上漲",
+   "what": "甲骨文 12/14 盤後公布季報：營收約 221 億美元、年增 38%，雲端營收大增 80%，獲利和下一季展望都比市場預期好，全年 900～950 億美元的資本支出計畫不變。不過未完成訂單從上季 6,640 億美元降到 6,380 億美元，本季自由現金流是負 244 億美元，還靠發股票和發債籌了 200 億美元。",
+   "why": "甲骨文是 AI 資料中心的大買家，它說錢已經準備好、照樣大舉投資，對台積電、伺服器、散熱、電源等 AI 供應鏈算是一顆定心丸；但它燒錢的速度仍然很快，市場對 AI 借錢擴張的疑慮並沒有完全解除。",
+   "themes": [
+    "全市場",
+    "晶圓代工",
+    "伺服器／電腦代工",
+    "PCB／載板／銅箔基板",
+    "散熱",
+    "電源／電力"
+   ],
+   "markets": "12/14 甲骨文正常盤 +1.46%、盤後約 +3%～+5%",
+   "sources": [
+    {
+     "name": "FinanceFeeds",
+     "url": "https://financefeeds.com/oracle-stock-jumps-5-after-2-04-eps-22-1b-revenue/"
+    },
+    {
+     "name": "Benzinga",
+     "url": "https://www.benzinga.com/markets/earnings/26/12/64145572/oracle-tops-q2-estimates-as-cloud-revenue-jumps-80"
+    },
+    {
+     "name": "Unusual Whales",
+     "url": "https://unusualwhales.com/news/stock-market-close-tech-slides-oracle-after-hours-2026-12-14"
+    }
+   ]
+  },
+  {
    "date": "2026-12-11",
    "level": "重大",
    "title": "以色列換總理、美伊戰爭降溫預期，油價暴跌",
@@ -320,110 +572,43 @@
    ]
   },
   {
-   "date": "2026-12-18",
-   "level": "重大",
-   "title": "日本升息到 1.5%，31 年來最高",
-   "what": "日本央行 12/18 如預期升息一碼（0.25 個百分點）到 1.5%，委員以 7 比 2 通過，是今年第三次。總裁植田和男說之後升息沒有固定步調，每次會議看數據決定，包括明年 1 月。前一天歐洲央行也升息一碼到 2.75%，英國央行則意外維持 4% 不動。",
-   "why": "市場原本怕日本升息讓日圓急升，過去借日圓買股票的資金會撤出、拖累亞股。結果早就被猜到，植田也沒有把話說死，日圓只短暫升值就回落，這次沒有引發賣壓。但明年 1 月仍可能再升，屆時要再留意。",
+   "date": "2026-12-11",
+   "level": "注意",
+   "title": "美參院通過短期預算，政府關門危機解除",
+   "what": "美國參議院在美東時間 12/11 週五晚間以 82 比 14 通過短期預算，川普已簽署，政府經費延到明年 3/19，這次不會關門。原本想一起綁進去的國防法案（含晶片出口限制）和農業法案都被拿掉，之後另外處理。",
+   "why": "政府關門的風險暫時消失，少了一個干擾市場的變數；但明年 3 月還會再面對一次預算期限。國防法案裡的晶片條款何時、能否過關仍不確定（見另一則）。",
    "themes": [
     "全市場"
    ],
-   "markets": "12/18 日圓盤中升到 160.78 兌 1 美元後回落到約 161.4，和前一天差不多；日經 +1.20%；歐股早盤小漲（歐洲 STOXX 600 約 +0.2%、德國 +0.13%）。12/17 歐股：英國 +0.95%、德國 +1.42%、法國 +0.77%",
+   "markets": "",
    "sources": [
     {
-     "name": "中央社",
-     "url": "https://www.cna.com.tw/news/afe/202612180002.aspx"
+     "name": "CEO Economy",
+     "url": "https://ceoeconomy.com/article/senate-blocks-year-end-funding-megabill-raising-shutdown-risk-before-f"
     },
     {
-     "name": "工商時報",
-     "url": "https://www.ctee.com.tw/news/20261218700051-439901"
+     "name": "News On 6",
+     "url": "https://www.newson6.com/national-politics-oklahoma/congress-government-funding-deadline-2026"
     },
     {
-     "name": "FXStreet",
-     "url": "https://www.fxstreet.hk/news/ri-ben-yang-xing-jiang-sheng-xi-zhi-31nian-lai-zui-gao-shui-ping-guan-zhu-dian-zhuan-xiang-2027nian-202612172201"
+     "name": "Political.org",
+     "url": "https://political.org/2026/12/10/shutdown-looms-friday-as-house-passes-stopgap-344-74-and-senate-must-act-before-christmas/"
     },
     {
-     "name": "FXBrokerTrust",
-     "url": "https://www.fxbrokertrust.com/zh-tw/insights/11134"
+     "name": "GV Wire（紐約時報）",
+     "url": "https://gvwire.com/2026/12/10/shutdown-threat-dims-as-senate-plans-vote-on-stopgap-spending-bill/"
     },
     {
-     "name": "路透（WNCY）",
-     "url": "https://wncy.com/2026/12/18/bank-of-japan-governor-uedas-comments-at-news-conference/"
+     "name": "Yahoo News（USA TODAY）",
+     "url": "https://www.yahoo.com/news/politics/articles/government-shut-down-friday-latest-145114489.html"
     },
     {
-     "name": "Babypips",
-     "url": "https://www.babypips.com/news/headline-boj-hiked-150-ueda-mum-future-tightening-2026-12-18"
+     "name": "ABC News",
+     "url": "https://abcnews.com/Politics/senate-tees-friday-test-vote-funding-bill-avoid/story?id=138836823"
     },
     {
-     "name": "FXBrokerTrust（英文）",
-     "url": "https://www.fxbrokertrust.com/insights/boj-delivers-most-hikes-in-a-year-since-1989-yen-gives-back-gains"
-    },
-    {
-     "name": "HK MoneyClub",
-     "url": "https://www.hkmoneyclub.com/en/2026/12/18/japan-south-korea-stocks-diverge-at-close-nikkei-closes-up-1-20-kospi-down-0-06-samsung-sk-hynix-fall/"
-    },
-    {
-     "name": "MLQ.ai",
-     "url": "https://mlq.ai/news/european-stocks-open-little-changed-as-chip-stocks-slip-after-micron/"
-    }
-   ]
-  },
-  {
-   "date": "2026-12-17",
-   "level": "重大",
-   "title": "美光財報後下跌，台灣記憶體股重挫",
-   "what": "美光 12/17 盤後公布季報：營收 636.1 億美元，是去年同期的四倍多，高於市場預期；下一季營收預估約 680 億美元，但部分投資人原本期待超過 700 億。美光也提醒出口管制、資料中心規定和消費需求疲弱可能影響 2027～2028 年的需求，盤後股價因此下跌，12/18 台灣記憶體股跟著重挫。",
-   "why": "數字證明記憶體需求還很強，但股價已先漲一大段，「好還不夠好」就會被賣。市場擔心的是成長變慢、記憶體現貨價最近開始下跌。台灣記憶體股和美光常常同方向走，短線波動會很大。",
-   "themes": [
-    "記憶體",
-    "IC 設計／矽智財",
-    "伺服器／電腦代工"
-   ],
-   "markets": "美光 12/17 正常盤 +7.24%，財報後盤後約 −6%～−7%；12/18 台股：華邦電 −9.78%（跌停）、南亞科 −8.98%、力積電 −3.27%、旺宏 −1.73%；12/18 台灣時間傍晚，那斯達克 100 期貨約 −0.7%～−1%，歐洲晶片股早盤多跌 2%～3%",
-   "sources": [
-    {
-     "name": "Yahoo Finance（Proactive）",
-     "url": "https://finance.yahoo.com/technology/articles/micron-shares-fall-despite-earnings-212400328.html"
-    },
-    {
-     "name": "首爾經濟日報",
-     "url": "https://en.sedaily.com/world/2026/12/18/micron-beats-estimates-but-shares-slide-as-investors-want"
-    },
-    {
-     "name": "時空旅人（vocus）",
-     "url": "https://vocus.cc/article/6b246402fd89780001219594"
-    },
-    {
-     "name": "The Motley Fool",
-     "url": "https://www.fool.com/coverage/stock-market-today/2026/12/16/stock-market-today-dec-16-stocks-rebound-as-chipmakers-rally-on-us-china-trade-hopes/"
-    },
-    {
-     "name": "風傳媒",
-     "url": "https://www.storm.mg/article/11192301"
-    },
-    {
-     "name": "工商時報",
-     "url": "https://www.ctee.com.tw/news/20261218700869-430201"
-    },
-    {
-     "name": "中時新聞網",
-     "url": "https://www.chinatimes.com/realtimenews/20261218002843-260410"
-    },
-    {
-     "name": "彭博（swissinfo）",
-     "url": "https://www.swissinfo.ch/eng/us-futures-fall-on-micron,-bitcoin-resumes-slide:-markets-wrap/92564074"
-    },
-    {
-     "name": "Investing.com（Yahoo Finance）",
-     "url": "https://finance.yahoo.com/markets/articles/micron-guidance-underwhelms-bank-japan-093423379.html"
-    },
-    {
-     "name": "路透（KELO）",
-     "url": "https://kelo.com/2026/12/18/european-shares-steady-as-investors-digest-ecb-decision-novo-nordisk-gains/"
-    },
-    {
-     "name": "MLQ.ai",
-     "url": "https://mlq.ai/news/european-stocks-open-little-changed-as-chip-stocks-slip-after-micron/"
+     "name": "ETtoday",
+     "url": "https://www.ettoday.net/news/20261212/3287457.htm"
     }
    ]
   },
@@ -542,191 +727,6 @@
    ]
   },
   {
-   "date": "2026-12-11",
-   "level": "注意",
-   "title": "美參院通過短期預算，政府關門危機解除",
-   "what": "美國參議院在美東時間 12/11 週五晚間以 82 比 14 通過短期預算，川普已簽署，政府經費延到明年 3/19，這次不會關門。原本想一起綁進去的國防法案（含晶片出口限制）和農業法案都被拿掉，之後另外處理。",
-   "why": "政府關門的風險暫時消失，少了一個干擾市場的變數；但明年 3 月還會再面對一次預算期限。國防法案裡的晶片條款何時、能否過關仍不確定（見另一則）。",
-   "themes": [
-    "全市場"
-   ],
-   "markets": "",
-   "sources": [
-    {
-     "name": "CEO Economy",
-     "url": "https://ceoeconomy.com/article/senate-blocks-year-end-funding-megabill-raising-shutdown-risk-before-f"
-    },
-    {
-     "name": "News On 6",
-     "url": "https://www.newson6.com/national-politics-oklahoma/congress-government-funding-deadline-2026"
-    },
-    {
-     "name": "Political.org",
-     "url": "https://political.org/2026/12/10/shutdown-looms-friday-as-house-passes-stopgap-344-74-and-senate-must-act-before-christmas/"
-    },
-    {
-     "name": "GV Wire（紐約時報）",
-     "url": "https://gvwire.com/2026/12/10/shutdown-threat-dims-as-senate-plans-vote-on-stopgap-spending-bill/"
-    },
-    {
-     "name": "Yahoo News（USA TODAY）",
-     "url": "https://www.yahoo.com/news/politics/articles/government-shut-down-friday-latest-145114489.html"
-    },
-    {
-     "name": "ABC News",
-     "url": "https://abcnews.com/Politics/senate-tees-friday-test-vote-funding-bill-avoid/story?id=138836823"
-    },
-    {
-     "name": "ETtoday",
-     "url": "https://www.ettoday.net/news/20261212/3287457.htm"
-    }
-   ]
-  },
-  {
-   "date": "2026-12-14",
-   "level": "重大",
-   "title": "甲骨文財報優於預期，盤後股價上漲",
-   "what": "甲骨文 12/14 盤後公布季報：營收約 221 億美元、年增 38%，雲端營收大增 80%，獲利和下一季展望都比市場預期好，全年 900～950 億美元的資本支出計畫不變。不過未完成訂單從上季 6,640 億美元降到 6,380 億美元，本季自由現金流是負 244 億美元，還靠發股票和發債籌了 200 億美元。",
-   "why": "甲骨文是 AI 資料中心的大買家，它說錢已經準備好、照樣大舉投資，對台積電、伺服器、散熱、電源等 AI 供應鏈算是一顆定心丸；但它燒錢的速度仍然很快，市場對 AI 借錢擴張的疑慮並沒有完全解除。",
-   "themes": [
-    "全市場",
-    "晶圓代工",
-    "伺服器／電腦代工",
-    "PCB／載板／銅箔基板",
-    "散熱",
-    "電源／電力"
-   ],
-   "markets": "12/14 甲骨文正常盤 +1.46%、盤後約 +3%～+5%",
-   "sources": [
-    {
-     "name": "FinanceFeeds",
-     "url": "https://financefeeds.com/oracle-stock-jumps-5-after-2-04-eps-22-1b-revenue/"
-    },
-    {
-     "name": "Benzinga",
-     "url": "https://www.benzinga.com/markets/earnings/26/12/64145572/oracle-tops-q2-estimates-as-cloud-revenue-jumps-80"
-    },
-    {
-     "name": "Unusual Whales",
-     "url": "https://unusualwhales.com/news/stock-market-close-tech-slides-oracle-after-hours-2026-12-14"
-    }
-   ]
-  },
-  {
-   "date": "2026-12-16",
-   "level": "重磅",
-   "title": "川習會晶片利多發酵，費半大漲近 6%",
-   "what": "川普和習近平美國時間 12/15 晚上在邁阿密閉門晚宴。中國官方說法是川普表示願意多賣晶片給中國、雙方同意在晶片領域合作，但沒講是哪些晶片，白宮沒有證實，美方官員之後還說對台灣和晶片的政策「沒有改變」，1/10 到期的貿易休兵也還沒正式延長。12/16 美股晶片股仍大舉反彈，費半單日漲近 6%，蘋果和美光宣布約 85 億美元的記憶體合作也推了一把。",
-   "why": "如果美國真的放寬對中國賣晶片，輝達、台積電等 AI 供應鏈的中國生意可能回來；12/17 台股果然跟著大漲約 3.8%，日韓股市也同步走高。但這個利多只來自中方說法：參議員同時要求商務部收緊輝達對中出口許可，商務部長 12/17 也要到參院說明晶片出口規定，最後是鬆是緊還沒定，晶片股近期上下震盪會很大。",
-   "themes": [
-    "全市場",
-    "晶圓代工",
-    "IC 設計／矽智財",
-    "記憶體",
-    "封裝測試",
-    "伺服器／電腦代工"
-   ],
-   "markets": "12/16 台股早盤最多 −1,254 點，終場翻紅 +764 點（+2.12%，收 36,867）；12/16 美股：標普 +1.17%（收 6,974）、道瓊 +0.43%、那斯達克 +1.48%、費半 +5.99%、輝達 +3.41%、台積電 ADR +5.04%（收 333.40 美元）、美光 +7.87%、AMD 約 +9%、日月光 ADR +8.02%、聯電 ADR +5.99%；台指期夜盤 +935 點（+2.53%，收 37,849）；12/17 台股 +1,400.71 點（+3.80%，收 38,267，上漲 853 家、下跌 196 家）、台積電 +3.47%（收 2,090 元）、日月光投控 +8.54%、櫃買指數 +4.37%；12/17 日經 +2.99%、韓股 KOSPI +2.25%、恆生指數小跌",
-   "sources": [
-    {
-     "name": "ABC News（澳洲）",
-     "url": "https://abc.net.au/news/2026-12-16/trump-says-us-willing-to-export-more-chips-to-china/107501932"
-    },
-    {
-     "name": "鉅亨網",
-     "url": "https://news.cnyes.com/news/id/6695085"
-    },
-    {
-     "name": "聯合新聞網",
-     "url": "https://udn.com/news/story/6809/9943469"
-    },
-    {
-     "name": "聯合新聞網（台股收盤）",
-     "url": "https://udn.com/news/story/7251/9943650"
-    },
-    {
-     "name": "Forbes",
-     "url": "https://www.forbes.com/sites/siladityaray/2026/12/16/trump-told-xi-he-was-willing-to-export-more-chips-to-china-beijing-says/"
-    },
-    {
-     "name": "The Company Chronicle",
-     "url": "https://thecompanychronicle.com/story/china-says-trump-will-export-more-chips-nvidia-10-q-december-16-2026"
-    },
-    {
-     "name": "自由財經（美股收盤）",
-     "url": "https://ec.ltn.com.tw/article/breakingnews/5675164"
-    },
-    {
-     "name": "知新聞（台指期夜盤）",
-     "url": "https://www.knews.com.tw/news/5A0DFB9F5601D7C8BC499D46F826A81A"
-    },
-    {
-     "name": "The Motley Fool",
-     "url": "https://www.fool.com/coverage/stock-market-today/2026/12/16/stock-market-today-dec-16-stocks-rebound-as-chipmakers-rally-on-us-china-trade-hopes/"
-    },
-    {
-     "name": "華視新聞（中央社）",
-     "url": "https://news.cts.com.tw/cna/money/202612/202612173112939.html"
-    },
-    {
-     "name": "方格子（台股盤後整理）",
-     "url": "https://vocus.cc/article/6b237f4bfd89780001f36060"
-    },
-    {
-     "name": "Al Jazeera",
-     "url": "https://www.aljazeera.com/economy/2026/12/17/asian-stock-markets-climb-amid-renewed-faith-in-ai-boom"
-    },
-    {
-     "name": "TokenPost",
-     "url": "https://www.tokenpost.com/news/investing/77127"
-    },
-    {
-     "name": "FDD（外電彙整）",
-     "url": "https://www.fdd.org/overnight-brief/december-17-2026/"
-    }
-   ]
-  },
-  {
-   "date": "2026-12-09",
-   "level": "注意",
-   "title": "美國防法案夾帶晶片出口新限制，前途未卜",
-   "what": "美國眾議院公布的 2027 年度國防授權法案協商版本，放進三項晶片限制：高階 AI 晶片賣到中國等國家原則上不准、出口的先進晶片要能追蹤位置、限制 ASML 和東京威力科創等設備商賣機台給中國。這份法案沒被放進 12/11 通過的短期預算，參院多數黨領袖說之後另外處理；商務部長盧特尼克 12/17 到參議院作證時說，商務部正在研擬規定，要求晶片能追蹤位置、流到中國時可以停用。",
-   "why": "如果通過，輝達等公司對中國賣 AI 晶片會更難，半導體設備商的中國生意也會縮水；台灣的晶片代工、伺服器和設備供應鏈訂單可能間接受影響。表決過程和最後版本都可能讓晶片股波動。",
-   "themes": [
-    "晶圓代工",
-    "IC 設計／矽智財",
-    "半導體設備／檢測",
-    "伺服器／電腦代工"
-   ],
-   "markets": "",
-   "sources": [
-    {
-     "name": "Political.org",
-     "url": "https://political.org/2026/12/08/house-set-to-take-up-1-15-trillion-defense-bill-with-new-china-ai-chip-restrictions/"
-    },
-    {
-     "name": "BigGo Finance",
-     "url": "https://finance.biggo.com/news/c6f3b78b-5bb6-4be2-9602-816affdb19bd"
-    },
-    {
-     "name": "CEO Economy",
-     "url": "https://ceoeconomy.com/article/senate-blocks-year-end-funding-megabill-raising-shutdown-risk-before-f"
-    },
-    {
-     "name": "ABC News",
-     "url": "https://abcnews.com/Politics/senate-tees-friday-test-vote-funding-bill-avoid/story?id=138836823"
-    },
-    {
-     "name": "經濟日報",
-     "url": "https://money.udn.com/money/story/123398/9936695"
-    },
-    {
-     "name": "Investing.com（路透）",
-     "url": "https://www.investing.com/news/stock-market-news/nvidia-shares-jump-aslutnick-defends-china-chip-controls-5093197"
-    }
-   ]
-  },
-  {
    "date": "2026-12-09",
    "level": "重大",
    "title": "聯準會升息一碼，暗示明年再升兩次",
@@ -832,151 +832,6 @@
     {
      "name": "OnInvest",
      "url": "https://en.oninvest.com/article/u-s-stocks-fell-following-inflation-data-and-earnings-reports-from-nvidia-and-broadcom"
-    }
-   ]
-  },
-  {
-   "date": "2026-12-07",
-   "level": "重磅",
-   "title": "輝達內控風波延燒，黃仁勳國會聽證難平疑慮",
-   "what": "輝達 12/4 承認內部財務控管有「重大缺陷」、延交季報，12/7 台股因此重挫 2,077 點（−5.07%）。12/9 補交的季報數字沒變，但承認可能因一家台灣客戶的出貨違反出口管制而被重罰，多個美國機關都在調查。黃仁勳 12/10 在眾議院情報委員會閉門聽證約 3 小時，書面證詞為私人錯誤道歉並提出加強管控晶片去向的做法，但多位議員會後說疑慮沒有減少，甚至有人直言他不該再當執行長。",
-   "why": "市場原本以為補交季報就過關，但國會態度依然強硬，調查、罰款甚至管理層變動的風險都還在，加上 AI 融資疑慮，輝達 12/10 跌到接近一年低點。台積電、伺服器、PCB、散熱等台灣 AI 供應鏈和輝達綁得很緊，後續消息都可能讓這些股票大起大落。",
-   "themes": [
-    "全市場",
-    "晶圓代工",
-    "IC 設計／矽智財",
-    "記憶體",
-    "封裝測試",
-    "伺服器／電腦代工",
-    "PCB／載板／銅箔基板",
-    "散熱",
-    "電源／電力"
-   ],
-   "markets": "12/4 美股：費半 −6.4%、輝達 −7.8%、台積電 ADR −4.7%；12/7 台股 −5.07%（−2,077 點）、台積電 −5.31%；12/7 美股：費半 −3.96%、輝達 −5.72%、台積電 ADR −4.91%；12/8 台股 +0.23%；12/8 美股：費半 −0.65%、輝達 −0.77%（連 5 跌）、台積電 ADR −0.93%；12/9 台股 −0.88%（−343 點）、聯發科 −4.5%、東京威力科創 −7% 以上、ASML −2.8%；12/9 美股：費半 +3.29%、輝達 +2.28%（路透稱盤後 −0.5%）、美光 +11%、AMD +4.5%、台積電 ADR +1.12%；台指期夜盤 +1,071 點；12/10 台股 +0.64%（+247 點，盤中最多 +968 點）、台積電 −0.24%；12/10 美股：輝達 −5.46%（收 125.57 美元，近一年低點）、費半 −4.69%、台積電 ADR 約 −4.7%；台指期夜盤 −1,273 點",
-   "sources": [
-    {
-     "name": "中央社",
-     "url": "https://www.cna.com.tw/news/afe/202612070113.aspx"
-    },
-    {
-     "name": "自由時報",
-     "url": "https://ec.ltn.com.tw/article/breakingnews/5665465"
-    },
-    {
-     "name": "聯合新聞網",
-     "url": "https://udn.com/news/story/7251/9924916"
-    },
-    {
-     "name": "中時新聞網",
-     "url": "https://www.chinatimes.com/realtimenews/20261207002919-260410"
-    },
-    {
-     "name": "Taipei Times（彭博）",
-     "url": "https://taipeitimes.com/News/front/archives/2026/12/06/2003868960"
-    },
-    {
-     "name": "Irish Times（金融時報）",
-     "url": "https://www.irishtimes.com/business/2026/12/07/nvidia-shares-slide-4-before-us-markets-open-after-delay-to-quarterly-report/"
-    },
-    {
-     "name": "鉅亨網",
-     "url": "https://news.cnyes.com/news/id/6683755"
-    },
-    {
-     "name": "The Motley Fool",
-     "url": "https://www.fool.com/coverage/stock-market-today/2026/12/07/stock-market-today-dec-7-nasdaq-tumbles-as-nvidia-s-ceo-controversy-and-anthropic-s-ai-slowdown-warning-rattle-wall-street/"
-    },
-    {
-     "name": "經濟日報",
-     "url": "https://money.udn.com/money/story/11112/9926134"
-    },
-    {
-     "name": "中央社",
-     "url": "https://www.cna.com.tw/news/afe/202612080130.aspx"
-    },
-    {
-     "name": "NOWnews",
-     "url": "https://www.nownews.com/news/6899108"
-    },
-    {
-     "name": "Swissinfo（彭博）",
-     "url": "https://www.swissinfo.ch/eng/nasdaq-futures-rise-as-ai-trade-steadies,-oil-dips:-markets-wrap/92503536"
-    },
-    {
-     "name": "ROIC",
-     "url": "https://www.roic.ai/news/nvidia-shares-rise-25-premarket-after-165-fall-in-past-four-sessions-12-08-2026"
-    },
-    {
-     "name": "自由財經",
-     "url": "https://ec.ltn.com.tw/article/breakingnews/5667154"
-    },
-    {
-     "name": "經濟日報（期交所夜盤行情）",
-     "url": "https://money.udn.com/money/story/11112/9928515"
-    },
-    {
-     "name": "Yahoo Finance（Semafor 報導）",
-     "url": "https://finance.yahoo.com/markets/stocks/articles/nvidia-board-members-reportedly-consider-114710249.html"
-    },
-    {
-     "name": "The Motley Fool",
-     "url": "https://www.fool.com/investing/2026/12/08/nvidia-is-supposed-to-submit-its-10-q-filing-by-dec-9-here-s-what-would-happen-if-it-misses-the-deadline/"
-    },
-    {
-     "name": "公視新聞",
-     "url": "https://news.pts.org.tw/article/839194"
-    },
-    {
-     "name": "中央社",
-     "url": "https://www.cna.com.tw/news/afe/202612090153.aspx"
-    },
-    {
-     "name": "華視（中央社）",
-     "url": "https://news.cts.com.tw/cna/money/202612/202612093109938.html"
-    },
-    {
-     "name": "Yahoo Finance（Investing.com）",
-     "url": "https://finance.yahoo.com/markets/stocks/articles/nvidia-10-q-filing-risks-042559803.html"
-    },
-    {
-     "name": "ZeroHedge",
-     "url": "https://www.zerohedge.com/markets/nvidia-jumps-report-it-targets-fed-day-delayed-10-q-some-directors-would-rather-blow"
-    },
-    {
-     "name": "KFGO（路透）",
-     "url": "https://kfgo.com/2026/12/09/european-shares-open-higher-on-strength-in-defence-banks-fed-in-focus/"
-    },
-    {
-     "name": "鉅亨網",
-     "url": "https://news.cnyes.com/news/id/6687560"
-    },
-    {
-     "name": "鏈新聞 ABMedia",
-     "url": "https://abmedia.io/nvidia-10q-q3-fy2027-filed"
-    },
-    {
-     "name": "三立新聞",
-     "url": "https://inews.setn.com/news/1952441"
-    },
-    {
-     "name": "中央社",
-     "url": "https://www.cna.com.tw/news/afe/202612100133.aspx"
-    },
-    {
-     "name": "NOWnews",
-     "url": "https://www.nownews.com/news/6899710"
-    },
-    {
-     "name": "Spectrum News",
-     "url": "https://spectrumlocalnews.com/us/snplus/politics/2026/12/07/nvidia-ceo-jensen-huang-house-intelligence-committee-closed-door-hearing"
-    },
-    {
-     "name": "Yahoo Finance（路透）",
-     "url": "https://finance.yahoo.com/markets/world-indices/articles/asia-markets-stage-relief-rally-012629538.html"
-    },
-    {
-     "name": "鉅亨網",
-     "url": "https://news.cnyes.com/news/id/6689882"
     }
    ]
   }
