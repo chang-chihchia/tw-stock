@@ -1,12 +1,12 @@
 {
- "updated": "2026-12-22 18:35",
+ "updated": "2026-12-23 07:55",
  "items": [
   {
    "date": "2026-12-23",
    "level": "注意",
    "title": "美國 12/23 公布 PCE 物價，聖誕週提早收市",
    "what": "美國時間 12/23（週三）早上 8:30，會同時公布 11 月 PCE 物價（聯準會最看重的通膨數字）和第三季 GDP 最終值；市場預估核心 PCE 月增 0.2%。美股 12/24 提早在下午 1 點收盤，12/25 聖誕節休市。",
-   "why": "聯準會 12 月才剛升息，美國 10 年期公債殖利率 12/21 又升到 5.01%（兩週來首度站上 5%），如果通膨數字比預期熱，市場會擔心明年繼續升息，科技股和台股容易跟著跌；數字溫和則有助於延續反彈。聖誕週交易的人少，小消息也可能讓股價波動放大。",
+   "why": "聯準會 12 月才剛升息，市場已經預期 1 月可能再升息；美國 10 年期公債殖利率 12/22 升到約 5.04%。如果今晚（台灣時間 12/23 晚上 9:30）通膨數字比預期熱，升息壓力更大，科技股和台股容易再跌；數字溫和則有機會止跌。聖誕週交易的人少，小消息也可能讓股價波動放大。",
    "themes": [
     "全市場"
    ],
@@ -23,15 +23,19 @@
     {
      "name": "CP24（美聯社）",
      "url": "https://www.cp24.com/news/money/2026/12/21/us-stocks-roll-to-another-gain-and-wall-streets-longest-winning-streak-since-october/"
+    },
+    {
+     "name": "NOWnews",
+     "url": "https://www.nownews.com/news/6902942"
     }
    ]
   },
   {
-   "date": "2026-12-21",
+   "date": "2026-12-22",
    "level": "重大",
-   "title": "晶片出口管制法過關，台韓晶片股隔天重挫",
-   "what": "美國參議院 12/20 全票通過、眾議院 12/21 以 331 比 0 通過一套晶片出口管制法案，接下來送川普簽署。內容包括：出口的先進晶片要能驗證所在位置、加重違規處罰、聯合盟國限制晶片設備賣到中國；議員表示也禁止輝達較先進的 Blackwell 晶片賣給中國。這些限制原本想放進國防法案，因國防法案卡關改成單獨立法。12/22 亞洲開盤後晶片股明顯走弱，中國表態強烈不滿、揚言反制；美股盤前輝達一度跌約 4%。",
-   "why": "法案生效後，輝達等公司賣 AI 晶片到中國更難，半導體設備商的中國生意也會縮水；台灣替輝達做晶片、伺服器、載板和設備的供應鏈，訂單可能間接受影響。12/21 美股大盤還在漲、只有晶片股收黑，但隔天台股、韓股的晶片和 PCB 族群就被大賣，代表市場把它當成晶片族群的實質利空，後續要看川普簽署和中國怎麼反制。",
+   "title": "晶片管制法過關加輝達遭降評，費半重挫 4.6%",
+   "what": "美國參眾兩院（眾院 331 比 0）通過晶片出口管制法案，送川普簽署，川普還沒表態會不會簽。法案要求出口的先進晶片能追蹤位置、加重違規處罰、聯合盟國限制設備賣到中國，也禁止輝達較先進的晶片賣給中國。同一天信評公司標普把輝達的信用評等從 AA 降到 AA-、展望負向，理由跟黃仁勳相關的風波和出口合規調查有關。中國揚言若法案生效會堅決反制。",
+   "why": "12/22 台股已經先跌 2.16%，當晚美股晶片股接著大跌、費半跌 4.6%，台積電 ADR 和日月光 ADR 都跌 3%～5%，台指期夜盤再跌 334 點，代表晶片族群的賣壓還沒結束。美股大盤只小跌，跌的主要是晶片股，所以受影響最大的是替輝達做晶片、封測、伺服器和載板的台灣供應鏈。接下來看川普是否簽署、中國怎麼反制。",
    "themes": [
     "晶圓代工",
     "IC 設計／矽智財",
@@ -40,8 +44,20 @@
     "PCB／載板／銅箔基板",
     "伺服器／電腦代工"
    ],
-   "markets": "12/21 美股：標普 +0.66%（收 7,349）、那斯達克 +0.52%、道瓊 +0.45%、費半 −0.68%、輝達 +0.18%、應材 −3.20%、AMD −1.54%、高通 −2.19%、台積電 ADR +0.84%（收 358.04 美元）、日月光 ADR −1.40%、聯電 ADR −0.90%；12/22 台股 −853 點（−2.16%，收 38,667）、台積電 −2.28%、欣興跌停、台光電 −8.99%、外資賣超 158 億；韓股 KOSPI −1.7%（SK 海力士 −4.5%、三星 −3.3%）、日經 −0.2%；美股期貨（台北傍晚前）那斯達克 100 約 −0.9%～−1%、標普約 −0.2%～−0.3%，輝達盤前約 −4%",
+   "markets": "12/22 美股：標普 −0.42%（收 7,318）、那斯達克 −1.08%（收 24,746）、道瓊 −0.04%、費半 −4.57%（收 9,663，盤中一度約 −6.2%）、輝達 −4.6%、AMD −5.8%、博通 −2.7%、美光 −3.3%、英特爾 −3.9%、台積電 ADR −3.06%（收 347.09 美元）、日月光 ADR −4.58%、聯電 ADR −3.77%；美國 10 年期公債殖利率約 5.04%；台指期夜盤 −334 點（約 −0.86%，收 38,592）。12/22 台股 −853 點（−2.16%，收 38,667）、台積電 −2.28%、欣興跌停、台光電 −8.99%、外資賣超 158 億；韓股 KOSPI −1.7%（SK 海力士約 −5%、三星約 −3.5%）、日經約 −0.7%。12/21 美股：標普 +0.66%、費半 −0.68%、台積電 ADR +0.84%",
    "sources": [
+    {
+     "name": "工商時報",
+     "url": "https://www.ctee.com.tw/news/20261223700403-430702"
+    },
+    {
+     "name": "Free Malaysia Today（路透）",
+     "url": "https://www.freemalaysiatoday.com/category/business/2026/12/23/s-p-500-nasdaq-end-lower-after-nvidia-downgrade"
+    },
+    {
+     "name": "三立新聞",
+     "url": "https://inews.setn.com/news/1960116"
+    },
     {
      "name": "The Philadelphia Inquirer（美聯社）",
      "url": "https://www.inquirer.com/news/nation-world/house-unanimous-vote-export-control-advanced-computer-chips-nvidia-huang-lutnick-trump-20261221.html"
@@ -49,34 +65,48 @@
     {
      "name": "鉅亨網",
      "url": "https://news.cnyes.com/news/id/6701036"
+    }
+   ]
+  },
+  {
+   "date": "2026-12-22",
+   "level": "重大",
+   "title": "中東油輪遇襲擴大，油價再漲逼近 94 美元",
+   "what": "12/17 起中東接連有油輪遇襲，伊朗升高攻擊、胡塞組織宣稱攻擊沙烏地能源設施；12/22 油輪遇襲範圍擴大到荷莫茲海峽以外，一艘卡達液化天然氣船受損（部分說法未經證實），油價再大漲。",
+   "why": "油價上漲會推高通膨，讓聯準會更難停止升息，對股市是壓力；台灣的塑化股可能受惠於產品漲價，但航空、運輸和用電多的產業成本會增加。",
+   "themes": [
+    "全市場",
+    "塑化"
+   ],
+   "markets": "12/17：布蘭特原油 +4.04%（收 89.66 美元）、WTI +4.05%（收 81.51 美元）；12/18 下午小幅回落：布蘭特約 −0.65%（約 89.1 美元）、WTI 約 −0.6%（約 81.0 美元），本週仍累計上漲約 5%；12/21 伊朗升高中東攻擊、胡塞組織攻擊沙烏地港口，布蘭特再漲約 0.7%（收 90.61 美元）；12/22 布蘭特原油 +3.63%（收 93.90 美元）、美國原油 +3.27%（收 84.34 美元）",
+   "sources": [
+    {
+     "name": "中央社",
+     "url": "https://www.cna.com.tw/news/afe/202612180010.aspx"
     },
     {
-     "name": "Yahoo 股市（中央社）",
-     "url": "https://tw.stock.yahoo.com/news/%E5%8F%B0%E7%A9%8D%E9%9B%BBadr21%E6%97%A5%E4%B8%8A%E6%BC%B22-98%E7%BE%8E%E5%85%83%E6%BC%B2%E5%B9%850-84-%E6%8A%98%E5%8F%B0%E8%82%A12365-36%E5%85%83-214623715.html"
+     "name": "HK MoneyClub",
+     "url": "https://www.hkmoneyclub.com/2026/12/18/%E5%9C%8B%E9%9A%9B%E6%B2%B9%E5%83%B9%E5%A4%A7%E6%BC%B2%E9%80%BE3%EF%BC%8C%E4%BC%8A%E6%9C%97%E5%8D%87%E7%B4%9A%E5%B0%8D%E4%B8%AD%E6%9D%B1%E6%B2%B9%E8%BC%AA%E7%9A%84%E8%A5%B2%E6%93%8A/"
     },
     {
-     "name": "Political.org",
-     "url": "https://political.org/2026/12/08/house-set-to-take-up-1-15-trillion-defense-bill-with-new-china-ai-chip-restrictions/"
+     "name": "FXBrokerTrust",
+     "url": "https://www.fxbrokertrust.com/zh-tw/insights/11134"
     },
     {
-     "name": "經濟日報（中央社）",
-     "url": "https://money.udn.com/money/story/5607/9955417"
+     "name": "FDD（外電彙整）",
+     "url": "https://www.fdd.org/overnight-brief/december-17-2026/"
     },
     {
-     "name": "Yahoo 新聞（三立）",
-     "url": "https://tw.news.yahoo.com/%E5%A4%96%E8%B3%87%E6%8F%90%E6%AC%BE158%E5%84%84-%E8%BC%89%E6%9D%BF-%E9%8A%85%E7%AE%94%E5%9F%BA%E6%9D%BF%E6%97%8F%E7%BE%A4%E5%80%92-%E7%89%87-%E9%80%992%E6%AA%94-073100605.html"
+     "name": "The National",
+     "url": "https://www.thenationalnews.com/business/energy/2026/12/18/oil-prices-on-pace-for-5-per-cent-weekly-gain-as-iran-escalates-hormuz-attacks/"
     },
     {
-     "name": "DT Next（美聯社）",
-     "url": "https://www.dtnext.in/news/world/asian-shares-mostly-fall-after-us-approves-chip-exports-controls-on-china"
+     "name": "CP24（美聯社）",
+     "url": "https://www.cp24.com/news/money/2026/12/21/us-stocks-roll-to-another-gain-and-wall-streets-longest-winning-streak-since-october/"
     },
     {
-     "name": "Investing.com",
-     "url": "https://ca.investing.com/news/stock-market-news/us-stock-futures-steady-after-wall-st-rises-for-4th-consecutive-session-5024905"
-    },
-    {
-     "name": "Yahoo Finance",
-     "url": "https://finance.yahoo.com/markets/live/stock-market-today-tuesday-december-22-dow-sp-500-nasdaq-chip-stocks-090406995.html"
+     "name": "GlobalEye24",
+     "url": "https://globaleye24.com/news/oil-jumps-as-brent-settles-at-93-90-6566"
     }
    ]
   },
@@ -225,44 +255,6 @@
     {
      "name": "Investing.com（Yahoo Finance）",
      "url": "https://finance.yahoo.com/markets/articles/micron-guidance-underwhelms-bank-japan-093423379.html"
-    }
-   ]
-  },
-  {
-   "date": "2026-12-17",
-   "level": "重大",
-   "title": "中東油輪接連遇襲，油價彈升 4%",
-   "what": "12/16～12/17 荷莫茲海峽、伊拉克巴斯拉外海等地接連有油輪遭到攻擊，有報導稱一天內至少 7～8 艘，是這場伊朗戰爭以來單日最多，多數報導指向伊朗。伊朗外長也說目前沒有實質談判。國際油價連漲兩天，從四個月低點反彈。",
-   "why": "上週市場才押注戰事降溫，現在又往反方向走。油價再漲會推高物價，讓各國央行更難停止升息；塑化股的原料成本和報價也會跟著波動。不過這次股市沒有被嚇到，12/17 美股仍然大漲。",
-   "themes": [
-    "全市場",
-    "塑化"
-   ],
-   "markets": "12/17：布蘭特原油 +4.04%（收 89.66 美元）、WTI +4.05%（收 81.51 美元）；12/18 下午小幅回落：布蘭特約 −0.65%（約 89.1 美元）、WTI 約 −0.6%（約 81.0 美元），本週仍累計上漲約 5%；12/21 伊朗升高中東攻擊、胡塞組織攻擊沙烏地港口，布蘭特再漲約 0.7%（收 90.61 美元）",
-   "sources": [
-    {
-     "name": "中央社",
-     "url": "https://www.cna.com.tw/news/afe/202612180010.aspx"
-    },
-    {
-     "name": "HK MoneyClub",
-     "url": "https://www.hkmoneyclub.com/2026/12/18/%E5%9C%8B%E9%9A%9B%E6%B2%B9%E5%83%B9%E5%A4%A7%E6%BC%B2%E9%80%BE3%EF%BC%8C%E4%BC%8A%E6%9C%97%E5%8D%87%E7%B4%9A%E5%B0%8D%E4%B8%AD%E6%9D%B1%E6%B2%B9%E8%BC%AA%E7%9A%84%E8%A5%B2%E6%93%8A/"
-    },
-    {
-     "name": "FXBrokerTrust",
-     "url": "https://www.fxbrokertrust.com/zh-tw/insights/11134"
-    },
-    {
-     "name": "FDD（外電彙整）",
-     "url": "https://www.fdd.org/overnight-brief/december-17-2026/"
-    },
-    {
-     "name": "The National",
-     "url": "https://www.thenationalnews.com/business/energy/2026/12/18/oil-prices-on-pace-for-5-per-cent-weekly-gain-as-iran-escalates-hormuz-attacks/"
-    },
-    {
-     "name": "CP24（美聯社）",
-     "url": "https://www.cp24.com/news/money/2026/12/21/us-stocks-roll-to-another-gain-and-wall-streets-longest-winning-streak-since-october/"
     }
    ]
   },
