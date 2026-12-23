@@ -1,49 +1,37 @@
 {
- "updated": "2026-12-23 18:50",
+ "updated": "2026-12-24 07:25",
  "items": [
   {
    "date": "2026-12-23",
-   "level": "注意",
-   "title": "美國 12/23 公布 PCE 物價，聖誕週提早收市",
-   "what": "美國時間 12/23（週三）早上 8:30，會同時公布 11 月 PCE 物價（聯準會最看重的通膨數字）和第三季 GDP 最終值；市場預估核心 PCE 月增 0.2%。美股 12/24 提早在下午 1 點收盤，12/25 聖誕節休市。",
-   "why": "聯準會 12 月才剛升息，期貨市場估計 1 月再升息的機率約八成；美國 10 年期公債殖利率 12/22 收在約 5.02%。如果今晚（台灣時間 12/23 晚上 9:30）通膨數字比預期熱，升息壓力更大，科技股和台股容易再跌；數字溫和則有機會止跌。聖誕週交易的人少，小消息也可能讓股價波動放大。",
+   "level": "重大",
+   "title": "核心 PCE 創三年高，1 月升息機率約八成",
+   "what": "美國 12/23 公布 11 月 PCE 物價：整體年增 3.8%（預期 3.7%），聯準會最看重的核心 PCE 年增 3.4%，是約三年來最高；第三季 GDP 年化成長 4.3%。美股 12/24 提早在下午 1 點收盤，12/25 聖誕節休市。",
+   "why": "通膨降不下來、經濟又強，聯準會 1 月再升息的機率維持在八成以上，10 年期美債殖利率仍在 5% 上下，對高股價的科技股是長期壓力。不過當天美股沒有被數字嚇到，反而因晶片股反彈而收高。聖誕週交易的人少，消息容易讓股價波動放大。",
    "themes": [
     "全市場"
    ],
-   "markets": "公布前（12/23 台灣時間傍晚）：標普期貨約 +0.1%、道瓊期貨約 +0.3%、那斯達克 100 期貨持平",
+   "markets": "12/23 美股：標普 +0.82%（收 7,378）、那斯達克 +1.14%（收 25,029）、道瓊 +0.65%（收 50,106，首次站上 5 萬點）、VIX −9%（約 15.7）；美國 10 年期公債殖利率約 5.03%；期貨市場估 1 月升息機率約 83%",
    "sources": [
     {
-     "name": "HK MoneyClub（TradingKey）",
-     "url": "https://www.hkmoneyclub.com/en/2026/12/20/the-week-ahead-final-us-q3-gdp-and-november-pce-due-on-same-day-nasdaq-100-index-rebalancing-us-stocks-early-close-for-christmas-week/"
-    },
-    {
-     "name": "Trading Economics",
-     "url": "https://tradingeconomics.com/articles/12182026183700.htm"
-    },
-    {
-     "name": "CP24（美聯社）",
-     "url": "https://www.cp24.com/news/money/2026/12/21/us-stocks-roll-to-another-gain-and-wall-streets-longest-winning-streak-since-october/"
-    },
-    {
-     "name": "NOWnews",
-     "url": "https://www.nownews.com/news/6902942"
-    },
-    {
-     "name": "ATFX",
-     "url": "https://www.atfxcapital.com/en/analysis/market-news/20261223-daily-market-highlight"
+     "name": "Vista Partners",
+     "url": "https://vistapglobal.com/dow-closes-above-50000-as-year-end-rally-builds-hot-pce-inflation-fails-to-derail-stocks-ant-eprx-hack-nvda-modd-mp-ser-spcx-tsla/"
     },
     {
      "name": "Yahoo Finance",
      "url": "https://finance.yahoo.com/markets/live/stock-market-today-wednesday-december-23-dow-sp-500-nasdaq-090642629.html"
+    },
+    {
+     "name": "HK MoneyClub（TradingKey）",
+     "url": "https://www.hkmoneyclub.com/en/2026/12/20/the-week-ahead-final-us-q3-gdp-and-november-pce-due-on-same-day-nasdaq-100-index-rebalancing-us-stocks-early-close-for-christmas-week/"
     }
    ]
   },
   {
    "date": "2026-12-22",
    "level": "重磅",
-   "title": "晶片管制法衝擊，台股兩天重挫逾 2,200 點",
-   "what": "美國參眾兩院（眾院 331 比 0）通過晶片出口管制法案，送川普簽署。法案把晶片分級，最先進的輝達晶片（例如 Blackwell）禁止賣給中國企業，也要求出口晶片能追蹤位置、加重違規處罰。川普 12/22 只說「我正在看」，還坦言擔心法案會讓晶片股大跌，所以會不會簽還不確定。同一天標普把輝達的信用評等從 AA 降到 AA-。",
-   "why": "12/22 台股先跌 2.16%，當晚費半跌 4.6%，12/23 台股再重挫 3.61%、櫃買跌 4.63%，台積電、聯發科、台達電、日月光都大跌，12 檔千元以上的股票跌停。受傷最重的是替輝達做晶片、晶片設計服務、封測、散熱、伺服器和載板的台灣 AI 供應鏈。不過 12/23 外資反而買超、韓股和港股上漲，代表賣壓主要集中在台股。接下來看川普簽不簽、中國會不會反制（例如限制稀土）。",
+   "title": "晶片管制法：川普暗示否決，夜盤反彈",
+   "what": "美國參眾兩院一致通過晶片出口管制法案（眾院 331 比 0），最先進的輝達晶片禁止賣給中國，並要求出口晶片能追蹤位置。12/22～12/23 台股兩天重挫逾 2,200 點後，川普 12/23 表示正在考慮否決，說法案可能引發大規模貿易戰、讓晶片股大跌，但還沒有正式簽署或否決。",
+   "why": "川普鬆口後，12/23 晚上輝達大漲 4.4%、費半反彈 1.75%，台指期夜盤大漲近 800 點，今天台股有機會反彈，台灣 AI 供應鏈（晶片代工、晶片設計服務、封測、散熱、伺服器、載板）受影響最大。但事情還沒定案：國會兩院都是全票通過，川普若否決，國會有可能推翻；中國也說會採取「必要措施」反制。接下來幾天消息一出，台股可能再大幅波動。",
    "themes": [
     "全市場",
     "晶圓代工",
@@ -54,8 +42,28 @@
     "PCB／載板／銅箔基板",
     "伺服器／電腦代工"
    ],
-   "markets": "12/23 台股 −1,396 點（−3.61%，收 37,271，兩天累計跌逾 2,200 點）、櫃買 −4.63%（收 289.94，上漲 410 家、下跌 1,442 家）、台積電 −3.73%（收 2,065 元）、聯發科 −5.9%、台達電 −6.6%、日月光投控 −6.32%、聯電 −4.42%、鴻海 −2.66%，信驊、創意、世芯-KY、奇鋐、智邦、南電、景碩等跌停；外資買超 103.9 億、投信賣超 77.2 億，三大法人合計賣超 32 億；資安股逆勢漲停。12/23 其他亞股：日經 −0.9%（東京威力 −1.9%、愛德萬 −3%）、韓股 KOSPI +0.9%、恆生 +2.2%、上證 −0.3%；艾司摩爾（ASML）−3.2%。｜12/22 美股：標普 −0.42%（收 7,318）、那斯達克 −1.08%（收 24,746）、道瓊 −0.04%、費半 −4.57%（收 9,663，盤中一度約 −6.2%）、輝達 −4.6%、AMD −5.8%、博通 −2.7%、美光 −3.3%、英特爾 −3.9%、台積電 ADR −3.06%（收 347.09 美元）、日月光 ADR −4.58%、聯電 ADR −3.77%；美國 10 年期公債殖利率約 5.04%；台指期夜盤 −334 點（約 −0.86%，收 38,592）。12/22 台股 −853 點（−2.16%，收 38,667）、台積電 −2.28%、欣興跌停、台光電 −8.99%、外資賣超 158 億；韓股 KOSPI −1.7%（SK 海力士約 −5%、三星約 −3.5%）、日經約 −0.7%。12/21 美股：標普 +0.66%、費半 −0.68%、台積電 ADR +0.84%",
+   "markets": "12/23 美股：輝達 +4.36%（收 140.81 美元）、費半 +1.75%（收 9,831，前一天 −4.57%）、博通約 +2%、那斯達克 +1.14%；台指期夜盤 +798 點（約 +2.1%，收 38,162）。另有報導指 SpaceX 明年可能買約 2,500 億美元輝達晶片（雙方未證實）。｜12/23 台股 −1,396 點（−3.61%，收 37,271，兩天累計跌逾 2,200 點）、櫃買 −4.63%（收 289.94，上漲 410 家、下跌 1,442 家）、台積電 −3.73%（收 2,065 元）、聯發科 −5.9%、台達電 −6.6%、日月光投控 −6.32%、聯電 −4.42%、鴻海 −2.66%，信驊、創意、世芯-KY、奇鋐、智邦、南電、景碩等跌停；外資買超 103.9 億、投信賣超 77.2 億，三大法人合計賣超 32 億；資安股逆勢漲停。12/23 其他亞股：日經 −0.9%（東京威力 −1.9%、愛德萬 −3%）、韓股 KOSPI +0.9%、恆生 +2.2%、上證 −0.3%；艾司摩爾（ASML）−3.2%。｜12/22 美股：標普 −0.42%（收 7,318）、那斯達克 −1.08%（收 24,746）、道瓊 −0.04%、費半 −4.57%（收 9,663，盤中一度約 −6.2%）、輝達 −4.6%、AMD −5.8%、博通 −2.7%、美光 −3.3%、英特爾 −3.9%、台積電 ADR −3.06%（收 347.09 美元）、日月光 ADR −4.58%、聯電 ADR −3.77%；美國 10 年期公債殖利率約 5.04%；台指期夜盤 −334 點（約 −0.86%，收 38,592）。12/22 台股 −853 點（−2.16%，收 38,667）、台積電 −2.28%、欣興跌停、台光電 −8.99%、外資賣超 158 億；韓股 KOSPI −1.7%（SK 海力士約 −5%、三星約 −3.5%）、日經約 −0.7%。12/21 美股：標普 +0.66%、費半 −0.68%、台積電 ADR +0.84%",
    "sources": [
+    {
+     "name": "Denver Gazette",
+     "url": "https://www.denvergazette.com/2026/12/23/trump-signals-veto-on-chip-export-controls-warns-of-trade-war/"
+    },
+    {
+     "name": "Heritage Review",
+     "url": "https://heritagereview.com/trump-leaves-chip-export-bill-open-to-veto-as-china-and-europe-pile-on-pressure"
+    },
+    {
+     "name": "Quartz",
+     "url": "https://qz.com/trump-ai-chip-export-bill-signing-122326"
+    },
+    {
+     "name": "經濟日報（期交所夜盤）",
+     "url": "https://money.udn.com/money/story/11112/9959196"
+    },
+    {
+     "name": "方格子（時空旅人）",
+     "url": "https://vocus.cc/article/6b2c4b86fd89780001dd03ce"
+    },
     {
      "name": "鉅亨網",
      "url": "https://news.cnyes.com/news/id/6702566"
@@ -97,14 +105,14 @@
   {
    "date": "2026-12-22",
    "level": "重大",
-   "title": "中東油輪遇襲擴大，油價再漲逼近 94 美元",
-   "what": "12/17 起中東接連有油輪遇襲，伊朗升高攻擊、胡塞組織宣稱攻擊沙烏地能源設施；12/22 油輪遇襲範圍擴大到荷莫茲海峽以外，一艘卡達液化天然氣船受損（部分說法未經證實），油價再大漲。",
+   "title": "中東油輪接連遇襲，油價 90 美元上下震盪",
+   "what": "12/17 起中東接連有油輪遇襲，伊朗升高攻擊、胡塞組織宣稱攻擊沙烏地能源設施；12/22 油價衝到近 94 美元。12/23 川普說目前沒有攻擊伊朗的計畫，油價大跌，但同一天伊拉克巴斯拉外海又有三艘油輪被無人機擊中。",
    "why": "油價上漲會推高通膨，讓聯準會更難停止升息，對股市是壓力；台灣的塑化股可能受惠於產品漲價，但航空、運輸和用電多的產業成本會增加。",
    "themes": [
     "全市場",
     "塑化"
    ],
-   "markets": "12/17：布蘭特原油 +4.04%（收 89.66 美元）、WTI +4.05%（收 81.51 美元）；12/18 下午小幅回落：布蘭特約 −0.65%（約 89.1 美元）、WTI 約 −0.6%（約 81.0 美元），本週仍累計上漲約 5%；12/21 伊朗升高中東攻擊、胡塞組織攻擊沙烏地港口，布蘭特再漲約 0.7%（收 90.61 美元）；12/22 布蘭特原油 +3.63%（收 93.90 美元）、美國原油 +3.27%（收 84.34 美元）；12/23 亞洲時段：川普表示目前沒有攻擊伊朗的計畫，布蘭特小跌約 0.5%（約 93.4 美元）、WTI 約 −0.2%（約 84.2 美元）",
+   "markets": "12/17：布蘭特原油 +4.04%（收 89.66 美元）、WTI +4.05%（收 81.51 美元）；12/18 下午小幅回落：布蘭特約 −0.65%（約 89.1 美元）、WTI 約 −0.6%（約 81.0 美元），本週仍累計上漲約 5%；12/21 伊朗升高中東攻擊、胡塞組織攻擊沙烏地港口，布蘭特再漲約 0.7%（收 90.61 美元）；12/22 布蘭特原油 +3.63%（收 93.90 美元）、美國原油 +3.27%（收 84.34 美元）；12/23 亞洲時段：川普表示目前沒有攻擊伊朗的計畫，布蘭特小跌約 0.5%（約 93.4 美元）、WTI 約 −0.2%（約 84.2 美元）；12/23 收盤：布蘭特 −3.5%（收 90.65 美元）、WTI −3.6%（收 81.29 美元）",
    "sources": [
     {
      "name": "中央社",
@@ -137,6 +145,14 @@
     {
      "name": "PiQ Markets",
      "url": "https://piqmarkets.com/story/brent-crude-falls-0-5-to-93-42-after-trump-says-no-iran-attack-plan"
+    },
+    {
+     "name": "Global Oil Shock",
+     "url": "https://globaloilshock.com/en/news/brent-crude-price-trump-iran-tankers-basra-23-december-2026/"
+    },
+    {
+     "name": "Invezz",
+     "url": "https://invezz.com/sg/news/2026/12/23/oil-price-today-trumps-iran-remarks-pushes-brent-towards-dollar90/"
     }
    ]
   },
@@ -767,115 +783,6 @@
     {
      "name": "Euronews",
      "url": "https://www.euronews.com/2026/12/14/european-stocks-edge-higher-as-oil-rebounds-from-four-month-lows"
-    }
-   ]
-  },
-  {
-   "date": "2026-12-09",
-   "level": "重大",
-   "title": "聯準會升息一碼，暗示明年再升兩次",
-   "what": "美國聯準會在台灣時間 12/10 凌晨宣布升息一碼（0.25 個百分點），利率升到 4.00%～4.25%，12 位委員全數同意，是主席華許上任後第二次升息；官員預測明年至少還要再升兩次。隔天公布的 11 月消費者物價（CPI）比上月下跌 0.1%（汽油變便宜），比去年同期上漲 3.7%，都符合預期，但物價仍明顯偏高。",
-   "why": "升息本身在預期內，但物價還是高，市場擔心明年升息更多，借錢成本長期維持高檔，對本益比高的科技股是壓力。CPI 公布當天美股就和 AI 疑慮一起重挫（見「美股重挫近 3%」那則），利率走向仍是接下來台股震盪的來源。",
-   "themes": [
-    "全市場"
-   ],
-   "markets": "12/9 美股：標普 +0.01%、費半 +3.29%、台積電 ADR +1.12%，台指期夜盤 +1,071 點；12/10 台股 +0.64%；12/10 CPI 公布後美股：標普 −2.91%、10 年期美債殖利率一度升到 4.99%、收在約 4.92%",
-   "sources": [
-    {
-     "name": "Kalshi",
-     "url": "https://kalshi.com/economics/fed-rate-odds"
-    },
-    {
-     "name": "FedRateCalc",
-     "url": "https://fedratecalc.com/fomc-meeting-schedule/december-2026/"
-    },
-    {
-     "name": "The Motley Fool",
-     "url": "https://www.fool.com/coverage/stock-market-today/2026/12/03/stock-market-today-dec-3-cybersecurity-stocks-soar-as-nvidia-faces-congress-and-the-dow-slips/"
-    },
-    {
-     "name": "Yahoo Finance",
-     "url": "https://finance.yahoo.com/markets/live/stock-market-today-friday-december-4-dow-sp-500-nasdaq-openai-jobs-090432413.html"
-    },
-    {
-     "name": "Axios",
-     "url": "https://www.axios.com/2026/12/04/payrolls-fed-rates-inflation-immigration"
-    },
-    {
-     "name": "Kitco（路透）",
-     "url": "https://www.kitco.com/news/off-the-wire/2026-12-04/wall-st-week-ahead-fed-interest-rate-outlook-set-test-us-stock-markets"
-    },
-    {
-     "name": "路透（Business Recorder 轉載）",
-     "url": "https://www.brecorder.com/news/40452403/asia-shares-edge-down-with-wary-eye-on-nvidia"
-    },
-    {
-     "name": "鉅亨網",
-     "url": "https://news.cnyes.com/news/id/6683755"
-    },
-    {
-     "name": "XTB",
-     "url": "https://www.xtb.com/cy/market-analysis/news-and-research/morning-wrap-nvidia-and-tesla-troubles-sour-mood-on-wall-street-08-12-2026"
-    },
-    {
-     "name": "Trading Economics",
-     "url": "https://tradingeconomics.com/articles/12042026175734.htm"
-    },
-    {
-     "name": "自由財經",
-     "url": "https://ec.ltn.com.tw/article/breakingnews/5667154"
-    },
-    {
-     "name": "The Motley Fool",
-     "url": "https://www.fool.com/coverage/stock-market-today/2026/12/08/stock-market-today-dec-8-nasdaq-rebounds-as-microsoft-surges-4-and-ai-stocks-find-their-footing/"
-    },
-    {
-     "name": "中央社",
-     "url": "https://www.cna.com.tw/news/afe/202612090153.aspx"
-    },
-    {
-     "name": "Yahoo Finance（路透）",
-     "url": "https://finance.yahoo.com/markets/world-indices/articles/asian-shares-dip-tech-losses-022918521.html"
-    },
-    {
-     "name": "KFGO（路透）",
-     "url": "https://kfgo.com/2026/12/09/european-shares-open-higher-on-strength-in-defence-banks-fed-in-focus/"
-    },
-    {
-     "name": "ZeroHedge",
-     "url": "https://www.zerohedge.com/markets/nvidia-jumps-report-it-targets-fed-day-delayed-10-q-some-directors-would-rather-blow"
-    },
-    {
-     "name": "Yahoo Finance（路透）",
-     "url": "https://finance.yahoo.com/economy/policy/articles/instant-view-fed-unanimously-raises-191427709.html"
-    },
-    {
-     "name": "Yahoo Finance",
-     "url": "https://finance.yahoo.com/markets/live/stock-market-today-wednesday-december-9-dow-sp-500-nasdaq-091741216.html"
-    },
-    {
-     "name": "聯合新聞網（中央社）",
-     "url": "https://udn.com/news/story/6811/9930998"
-    },
-    {
-     "name": "三立新聞",
-     "url": "https://inews.setn.com/news/1952441"
-    },
-    {
-     "name": "NOWnews",
-     "url": "https://www.nownews.com/news/6899591"
-    },
-    {
-     "name": "Continuum Economics",
-     "url": "https://continuumeconomics.com/a/709c624a/preview-due-december-10-us-november-cpi-gasoline-to-slip-but-core-rate-to-remain-firm"
-    },
-    {
-     "name": "Yahoo Finance（路透）",
-     "url": "https://finance.yahoo.com/markets/world-indices/articles/asia-markets-stage-relief-rally-012629538.html"
-    },
-    {
-     "name": "OnInvest",
-     "url": "https://en.oninvest.com/article/u-s-stocks-fell-following-inflation-data-and-earnings-reports-from-nvidia-and-broadcom"
     }
    ]
   }
