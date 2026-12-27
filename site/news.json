@@ -1,12 +1,12 @@
 {
- "updated": "2026-12-25 18:40",
+ "updated": "2026-12-28 07:45",
  "items": [
   {
-   "date": "2026-12-25",
+   "date": "2026-12-27",
    "level": "重磅",
-   "title": "川普改口將簽晶片管制法，中國揚言反制",
-   "what": "美國參眾兩院一致通過的晶片出口管制法案（限制先進 AI 晶片和製程設備賣到中國、出口晶片要能追蹤），川普 12/23 還說可能引發大規模貿易戰；但 12/24 他接受 NBC 訪問時改口說「我會簽署，我不會否決」，會很快簽，並稱和習近平關係很好。中國外交部 12/25 再度回應，連說五次「嚴重」，指法案嚴重偏離兩國元首共識，要美方停止把科技問題武器化，否則「必將堅決反制」，但還沒公布具體措施；路透報導北京正考慮擴大稀土出口管制。截至 12/25 川普還沒正式簽，但國會開形式會議，就算他不簽，法案 1 月 2 日也會自動生效。",
-   "why": "原本市場期待川普否決，12/24 台股才大反彈 769 點；現在確定會簽，晶片股的不確定性又回來，美國晶片股 12/24 逆勢收黑。最大風險是中國用稀土反制、打亂剛延長的貿易休戰。台股 12/25 休市、12/28 週一開盤（12/25 有開市的日股晶片設備股已先走弱），AI 供應鏈（晶片代工、設計服務、封測、伺服器、載板）開盤可能先承壓；經濟部則說台廠主要客戶在美國，直接影響有限。",
+   "title": "川普又改口不簽晶片法，任其 1/1 自動生效",
+   "what": "美國國會一致通過的晶片出口管制法案（限制先進 AI 晶片和製程設備賣到中國、出口晶片要能追蹤），川普 12/24 才說會簽，12/27（週日）又在社群發文改口：不簽也不否決，讓法案約 1 月 1 日自動成為法律；他說法案傷害美中關係，中國原本準備加倍採購美國黃豆等農產品，現在「全泡湯」。Axios 另外報導，白宮以川普名義傳簡訊給共和黨議員，說這個法案讓中國攻台變得「無可避免」，還兩度把台灣說成中國的一部分。中國商務部先前已說會堅決反制，路透報導北京考慮擴大稀土出口管制。",
+   "why": "法案確定生效，川普又公開說美中關係受傷，中國用稀土等手段反制、打亂剛延長的貿易休戰的機率升高。白宮簡訊把「中國攻台」和台灣定位直接扯進來，外資可能更在意台灣的地緣風險。台股 12/28 週一開盤要一次消化週末這些消息，AI 供應鏈（晶片代工、設計服務、封測、伺服器、載板）波動可能放大。比較緩和的是：部分管制要到 2027 年底才開始，白宮官員也說法案大多是把現有政策寫成法律；經濟部先前說台廠主要客戶在美國，直接影響有限。",
    "themes": [
     "全市場",
     "晶圓代工",
@@ -17,8 +17,36 @@
     "PCB／載板／銅箔基板",
     "伺服器／電腦代工"
    ],
-   "markets": "12/25 亞股（聖誕節，港、韓、澳、美、歐休市）：日經 −0.61%（收 60,245）、愛德萬 −2.2%、東京威力 −1.75%、軟銀集團 −1.73%；深證成指 −1.60%、創業板 −2.18%、上證 −0.73%；東京 12 月核心通膨 3.1%（前月 2.8%）。｜12/24 美股（提早收盤，川普表態後）：費半 −0.90%（收 9,743，四大指數中唯一下跌）、台積電 ADR −0.50%（收 348.11 美元）、艾司摩爾 −1.5%，美光、AMD、應材、英特爾收低，輝達漲幅縮小到 +0.7%；標普 +0.71%（收 7,431）、道瓊 +0.86%（收 50,539）、那斯達克 +0.63%；台指期夜盤 −299 點。｜12/24 台股 +769 點（+2.06%，收 38,040）、成交值 5,732 億（量縮）、台積電 +2.66%（收 2,120 元）、台達電 +4.55%、鴻海 +2.51%、欣興 +5.45%、聯發科 +0.14%（盤中曾漲 135 元）；三大法人買超 246.6 億；櫃買只小漲約 0.1%；日經 −1.34%、韓股 KOSPI +0.97%。｜12/23 美股：輝達 +4.36%（收 140.81 美元）、費半 +1.75%（收 9,831，前一天 −4.57%）、博通約 +2%、那斯達克 +1.14%；台指期夜盤 +798 點（約 +2.1%，收 38,162）。｜12/23 台股 −1,396 點（−3.61%，收 37,271，兩天累計跌逾 2,200 點）、櫃買 −4.63%（收 289.94，上漲 410 家、下跌 1,442 家）、台積電 −3.73%（收 2,065 元）、聯發科 −5.9%、台達電 −6.6%、日月光投控 −6.32%、聯電 −4.42%、鴻海 −2.66%，信驊、創意、世芯-KY、奇鋐、智邦、南電、景碩等跌停；外資買超 103.9 億、投信賣超 77.2 億，三大法人合計賣超 32 億；資安股逆勢漲停。12/23 其他亞股：日經 −0.9%（東京威力 −1.9%、愛德萬 −3%）、韓股 KOSPI +0.9%、恆生 +2.2%、上證 −0.3%；艾司摩爾（ASML）−3.2%。｜12/22 美股：標普 −0.42%（收 7,318）、那斯達克 −1.08%（收 24,746）、道瓊 −0.04%、費半 −4.57%（收 9,663，盤中一度約 −6.2%）、輝達 −4.6%、AMD −5.8%、博通 −2.7%、美光 −3.3%、英特爾 −3.9%、台積電 ADR −3.06%（收 347.09 美元）、日月光 ADR −4.58%、聯電 ADR −3.77%；美國 10 年期公債殖利率約 5.04%；台指期夜盤 −334 點（約 −0.86%，收 38,592）。12/22 台股 −853 點（−2.16%，收 38,667）、台積電 −2.28%、欣興跌停、台光電 −8.99%、外資賣超 158 億；韓股 KOSPI −1.7%（SK 海力士約 −5%、三星約 −3.5%）、日經約 −0.7%",
+   "markets": "12/26～12/27 週末，美股和台指期夜盤都沒有交易，市場還沒反應川普改口和白宮簡訊；美股 12/28 晚上才開盤。｜上週（12/21～12/24）美股：道瓊 +1.9%、標普 +1.8%、那斯達克 +1.2%，但費半 −4.4%、台積電 ADR −2%。｜12/25 亞股（聖誕節，港、韓、澳、美、歐休市）：日經 −0.61%（收 60,245）、愛德萬 −2.2%、東京威力 −1.75%、軟銀集團 −1.73%；深證成指 −1.60%、創業板 −2.18%、上證 −0.73%；東京 12 月核心通膨 3.1%（前月 2.8%）。｜12/24 美股（提早收盤，川普表態後）：費半 −0.90%（收 9,743，四大指數中唯一下跌）、台積電 ADR −0.50%（收 348.11 美元）、艾司摩爾 −1.5%，美光、AMD、應材、英特爾收低，輝達漲幅縮小到 +0.7%；標普 +0.71%（收 7,431）、道瓊 +0.86%（收 50,539）、那斯達克 +0.63%；台指期夜盤 −299 點。｜12/24 台股 +769 點（+2.06%，收 38,040）、成交值 5,732 億（量縮）、台積電 +2.66%（收 2,120 元）、台達電 +4.55%、鴻海 +2.51%、欣興 +5.45%、聯發科 +0.14%（盤中曾漲 135 元）；三大法人買超 246.6 億；櫃買只小漲約 0.1%；日經 −1.34%、韓股 KOSPI +0.97%。｜12/23 美股：輝達 +4.36%（收 140.81 美元）、費半 +1.75%（收 9,831，前一天 −4.57%）、博通約 +2%、那斯達克 +1.14%；台指期夜盤 +798 點（約 +2.1%，收 38,162）。｜12/23 台股 −1,396 點（−3.61%，收 37,271，兩天累計跌逾 2,200 點）、櫃買 −4.63%（收 289.94，上漲 410 家、下跌 1,442 家）、台積電 −3.73%（收 2,065 元）、聯發科 −5.9%、台達電 −6.6%、日月光投控 −6.32%、聯電 −4.42%、鴻海 −2.66%，信驊、創意、世芯-KY、奇鋐、智邦、南電、景碩等跌停；外資買超 103.9 億、投信賣超 77.2 億，三大法人合計賣超 32 億；資安股逆勢漲停。12/23 其他亞股：日經 −0.9%（東京威力 −1.9%、愛德萬 −3%）、韓股 KOSPI +0.9%、恆生 +2.2%、上證 −0.3%；艾司摩爾（ASML）−3.2%。｜12/22 美股：標普 −0.42%（收 7,318）、那斯達克 −1.08%（收 24,746）、道瓊 −0.04%、費半 −4.57%（收 9,663，盤中一度約 −6.2%）、輝達 −4.6%、AMD −5.8%、博通 −2.7%、美光 −3.3%、英特爾 −3.9%、台積電 ADR −3.06%（收 347.09 美元）、日月光 ADR −4.58%、聯電 ADR −3.77%；美國 10 年期公債殖利率約 5.04%；台指期夜盤 −334 點（約 −0.86%，收 38,592）。12/22 台股 −853 點（−2.16%，收 38,667）、台積電 −2.28%、欣興跌停、台光電 −8.99%、外資賣超 158 億；韓股 KOSPI −1.7%（SK 海力士約 −5%、三星約 −3.5%）、日經約 −0.7%",
    "sources": [
+    {
+     "name": "CBS News",
+     "url": "https://www.cbsnews.com/news/trump-chip-export-bill-will-not-sign-allow-to-move-forward/"
+    },
+    {
+     "name": "Yahoo Finance",
+     "url": "https://finance.yahoo.com/markets/article/trump-wont-sign-chip-export-control-bill-saying-it-does-serious-damage-to-us-china-relations-221512574.html"
+    },
+    {
+     "name": "investingLive",
+     "url": "https://investinglive.com/stocks/no-veto-from-trump-china-chip-curbs-set-to-become-law-despite-his-farm-warning/"
+    },
+    {
+     "name": "StockAnalysis（Axios 白宮簡訊）",
+     "url": "https://stockanalysis.com/news/white-house-chip-bill-taiwan-attack-warning/"
+    },
+    {
+     "name": "聯合新聞網（本週五件國際事）",
+     "url": "https://udn.com/news/story/6811/9965417"
+    },
+    {
+     "name": "風傳媒（12/28 國際早報）",
+     "url": "https://www.storm.mg/article/11194889"
+    },
+    {
+     "name": "Political.org",
+     "url": "https://political.org/2026/12/27/trump-wont-sign-chip-export-bill-but-will-let-it-become-law/"
+    },
     {
      "name": "中央社（北京回應）",
      "url": "https://www.cna.com.tw/news/acn/202612250151.aspx"
@@ -130,75 +158,33 @@
    ]
   },
   {
-   "date": "2026-12-23",
+   "date": "2026-12-27",
    "level": "重大",
-   "title": "核心 PCE 創三年高，1 月升息機率約八成",
-   "what": "美國 12/23 公布 11 月 PCE 物價：整體年增 3.8%（預期 3.7%），聯準會最看重的核心 PCE 年增 3.4%，是約三年來最高；第三季 GDP 年化成長 4.3%。美股 12/24 提早在下午 1 點收盤，12/25 聖誕節休市。",
-   "why": "通膨降不下來、經濟又強，聯準會 1 月再升息的機率維持在八成以上，10 年期美債殖利率仍在 5% 上下，對高股價的科技股是長期壓力。不過當天美股沒有被數字嚇到，反而因晶片股反彈而收高。聖誕週交易的人少，消息容易讓股價波動放大。",
-   "themes": [
-    "全市場"
-   ],
-   "markets": "12/23 美股：標普 +0.82%（收 7,378）、那斯達克 +1.14%（收 25,029）、道瓊 +0.65%（收 50,106，首次站上 5 萬點）、VIX −9%（約 15.7）；美國 10 年期公債殖利率約 5.03%；期貨市場估 1 月升息機率約 83%",
-   "sources": [
-    {
-     "name": "Vista Partners",
-     "url": "https://vistapglobal.com/dow-closes-above-50000-as-year-end-rally-builds-hot-pce-inflation-fails-to-derail-stocks-ant-eprx-hack-nvda-modd-mp-ser-spcx-tsla/"
-    },
-    {
-     "name": "Yahoo Finance",
-     "url": "https://finance.yahoo.com/markets/live/stock-market-today-wednesday-december-23-dow-sp-500-nasdaq-090642629.html"
-    },
-    {
-     "name": "HK MoneyClub（TradingKey）",
-     "url": "https://www.hkmoneyclub.com/en/2026/12/20/the-week-ahead-final-us-q3-gdp-and-november-pce-due-on-same-day-nasdaq-100-index-rebalancing-us-stocks-early-close-for-christmas-week/"
-    }
-   ]
-  },
-  {
-   "date": "2026-12-23",
-   "level": "重大",
-   "title": "美中貿易休戰再延半年到 2027 年 7 月",
-   "what": "美國財政部長貝森特和貿易代表葛里爾 12/23 宣布，美中同意把原本 1 月 10 日到期的貿易休戰（釜山協議）再延 6 個月，到 2027 年 7 月 10 日；台灣媒體引述中國商務部也證實。新協議具體改了什麼，雙方還沒說清楚。",
-   "why": "原本市場擔心 1 月中休戰到期、關稅和稀土管制又打起來，延長後這個風險往後推半年，對全市場是小利多。但晶片管制法案是另一件事，不在這次休戰範圍內，中國已說若法案生效會反制，休戰仍可能被打亂。",
-   "themes": [
-    "全市場"
-   ],
-   "markets": "12/24 美股（提早收盤）：道瓊 +0.86%（收 50,539）、標普 +0.71%（收 7,431，創新高）、那斯達克 +0.63%，大型股帶頭；12/24 台股 +2.06%（主要是川普對晶片法案鬆口、外資賣壓減少，休戰延長是加分）；12/23 美股四大指數全漲、費半 +1.75%",
-   "sources": [
-    {
-     "name": "Supply Chain Dive",
-     "url": "https://www.supplychaindive.com/news/us-china-extend-trade-truce-by-six-months-as-talks-continue/886770/"
-    },
-    {
-     "name": "ABC News（澳洲）",
-     "url": "https://www.abc.net.au/news/2026-12-24/us-says-china-trade-truce-extended-for-six-months/107534346"
-    },
-    {
-     "name": "經濟日報",
-     "url": "https://money.udn.com/money/story/5607/9959341"
-    },
-    {
-     "name": "方格子（萊姆叔叔）",
-     "url": "https://vocus.cc/article/6b2cdfe8fd897800010349c4"
-    },
-    {
-     "name": "The Motley Fool",
-     "url": "https://www.fool.com/coverage/stock-market-today/2026/12/24/stock-market-today-dec-24-stocks-keep-climbing-as-easing-trade-tensions-fuel-a-santa-claus-rally/"
-    }
-   ]
-  },
-  {
-   "date": "2026-12-22",
-   "level": "重大",
-   "title": "中東油輪接連遇襲，油價 90 美元上下震盪",
-   "what": "12/17 起中東接連有油輪遇襲，伊朗升高攻擊、胡塞組織宣稱攻擊沙烏地能源設施；12/22 油價衝到近 94 美元。12/23 川普說目前沒有攻擊伊朗的計畫，油價大跌，但同一天伊拉克巴斯拉外海又有三艘油輪被無人機擊中。",
-   "why": "油價上漲會推高通膨，讓聯準會更難停止升息，對股市是壓力；台灣的塑化股可能受惠於產品漲價，但航空、運輸和用電多的產業成本會增加。",
+   "title": "伊朗稱多艘油輪觸雷，油價 90 美元上下",
+   "what": "12/17 起中東接連有油輪遇襲，胡塞組織也攻擊沙烏地能源設施。12/23 川普說目前沒有攻擊伊朗的計畫，油價回落，但攻擊沒停：12/24 阿曼外海兩艘油輪遇襲、有船員傷亡；12/26 沙烏地外海一艘油輪被不明飛彈擊中；12/27 伊朗宣稱荷莫茲海峽附近有 4 艘油輪觸雷起火（還沒有獨立證實）。伊朗原子能組織同日說核計畫會「比以前更強」。",
+   "why": "油價上漲會推高通膨，讓聯準會更難停止升息，對股市是壓力；台灣的塑化股可能受惠於產品漲價，但航空、運輸和用電多的產業成本會增加。油市週末休市，週一開盤要看油價有沒有因觸雷消息再跳漲；沒證實的消息引起的漲跌也可能很快回吐。",
    "themes": [
     "全市場",
     "塑化"
    ],
-   "markets": "12/17：布蘭特原油 +4.04%（收 89.66 美元）、WTI +4.05%（收 81.51 美元）；12/18 下午小幅回落：布蘭特約 −0.65%（約 89.1 美元）、WTI 約 −0.6%（約 81.0 美元），本週仍累計上漲約 5%；12/21 伊朗升高中東攻擊、胡塞組織攻擊沙烏地港口，布蘭特再漲約 0.7%（收 90.61 美元）；12/22 布蘭特原油 +3.63%（收 93.90 美元）、美國原油 +3.27%（收 84.34 美元）；12/23 亞洲時段：川普表示目前沒有攻擊伊朗的計畫，布蘭特小跌約 0.5%（約 93.4 美元）、WTI 約 −0.2%（約 84.2 美元）；12/23 收盤：布蘭特 −3.5%（收 90.65 美元）、WTI −3.6%（收 81.29 美元）",
+   "markets": "12/17：布蘭特原油 +4.04%（收 89.66 美元）、WTI +4.05%（收 81.51 美元）；12/18 下午小幅回落：布蘭特約 −0.65%（約 89.1 美元）、WTI 約 −0.6%（約 81.0 美元），本週仍累計上漲約 5%；12/21 伊朗升高中東攻擊、胡塞組織攻擊沙烏地港口，布蘭特再漲約 0.7%（收 90.61 美元）；12/22 布蘭特原油 +3.63%（收 93.90 美元）、美國原油 +3.27%（收 84.34 美元）；12/23 亞洲時段：川普表示目前沒有攻擊伊朗的計畫，布蘭特小跌約 0.5%（約 93.4 美元）、WTI 約 −0.2%（約 84.2 美元）；12/23 收盤：布蘭特 −3.5%（收 90.65 美元）、WTI −3.6%（收 81.29 美元）；12/24 收盤：布蘭特 +0.7%（收 90.80 美元）、WTI −0.44%（收 80.93 美元），一週下來布蘭特 +0.9%、WTI −0.4%，幾乎持平；12/25 起休市，12/27 晚上才重新開盤；12/27 沙烏地股市 −0.66%",
    "sources": [
+    {
+     "name": "The National",
+     "url": "https://www.thenationalnews.com/business/energy/2026/12/25/oil-settles-flat-for-the-week-even-as-iran-escalates-ship-attacks/"
+    },
+    {
+     "name": "Pakistan Today",
+     "url": "https://www.pakistantoday.com.pk/2026/12/27/iran-vows-to-intensify-nuclear-programme-as-gulf-maritime-tensions-escalate"
+    },
+    {
+     "name": "The Company Chronicle",
+     "url": "https://thecompanychronicle.com/story/weekend-brief-december-27-2026"
+    },
+    {
+     "name": "Business Recorder（路透）",
+     "url": "https://www.brecorder.com/news/40455143/oil-steadies-as-trump-eases-iran-fears-amid-tanker-attacks"
+    },
     {
      "name": "中央社",
      "url": "https://www.cna.com.tw/news/afe/202612180010.aspx"
@@ -238,6 +224,68 @@
     {
      "name": "Invezz",
      "url": "https://invezz.com/sg/news/2026/12/23/oil-price-today-trumps-iran-remarks-pushes-brent-towards-dollar90/"
+    }
+   ]
+  },
+  {
+   "date": "2026-12-23",
+   "level": "重大",
+   "title": "核心 PCE 創三年高，1 月升息機率約八成",
+   "what": "美國 12/23 公布 11 月 PCE 物價：整體年增 3.8%（預期 3.7%），聯準會最看重的核心 PCE 年增 3.4%，是約三年來最高；第三季 GDP 年化成長 4.3%。美股 12/24 提早在下午 1 點收盤，12/25 聖誕節休市。",
+   "why": "通膨降不下來、經濟又強，聯準會 1 月再升息的機率維持在八成以上，10 年期美債殖利率仍在 5% 上下，對高股價的科技股是長期壓力。不過當天美股沒有被數字嚇到，反而因晶片股反彈而收高。聖誕週交易的人少，消息容易讓股價波動放大。",
+   "themes": [
+    "全市場"
+   ],
+   "markets": "12/23 美股：標普 +0.82%（收 7,378）、那斯達克 +1.14%（收 25,029）、道瓊 +0.65%（收 50,106，首次站上 5 萬點）、VIX −9%（約 15.7）；美國 10 年期公債殖利率約 5.03%；期貨市場估 1 月升息機率約 83%",
+   "sources": [
+    {
+     "name": "Vista Partners",
+     "url": "https://vistapglobal.com/dow-closes-above-50000-as-year-end-rally-builds-hot-pce-inflation-fails-to-derail-stocks-ant-eprx-hack-nvda-modd-mp-ser-spcx-tsla/"
+    },
+    {
+     "name": "Yahoo Finance",
+     "url": "https://finance.yahoo.com/markets/live/stock-market-today-wednesday-december-23-dow-sp-500-nasdaq-090642629.html"
+    },
+    {
+     "name": "HK MoneyClub（TradingKey）",
+     "url": "https://www.hkmoneyclub.com/en/2026/12/20/the-week-ahead-final-us-q3-gdp-and-november-pce-due-on-same-day-nasdaq-100-index-rebalancing-us-stocks-early-close-for-christmas-week/"
+    }
+   ]
+  },
+  {
+   "date": "2026-12-23",
+   "level": "重大",
+   "title": "美中貿易休戰再延半年到 2027 年 7 月",
+   "what": "美國財政部長貝森特和貿易代表葛里爾 12/23 宣布，美中同意把原本 1 月 10 日到期的貿易休戰（釜山協議）再延 6 個月，到 2027 年 7 月 10 日；台灣媒體引述中國商務部也證實。新協議具體改了什麼，雙方還沒說清楚。",
+   "why": "原本市場擔心 1 月中休戰到期、關稅和稀土管制又打起來，延長後這個風險往後推半年，對全市場是小利多。但晶片管制法案不在休戰範圍內：12/27 川普說中國加倍採購美國農產品的承諾已「泡湯」、雙方好關係被沖掉，中國也說法案生效會反制，休戰隨時可能生變。",
+   "themes": [
+    "全市場"
+   ],
+   "markets": "12/24 美股（提早收盤）：道瓊 +0.86%（收 50,539）、標普 +0.71%（收 7,431，創新高）、那斯達克 +0.63%，大型股帶頭；12/24 台股 +2.06%（主要是川普對晶片法案鬆口、外資賣壓減少，休戰延長是加分）；12/23 美股四大指數全漲、費半 +1.75%",
+   "sources": [
+    {
+     "name": "Supply Chain Dive",
+     "url": "https://www.supplychaindive.com/news/us-china-extend-trade-truce-by-six-months-as-talks-continue/886770/"
+    },
+    {
+     "name": "ABC News（澳洲）",
+     "url": "https://www.abc.net.au/news/2026-12-24/us-says-china-trade-truce-extended-for-six-months/107534346"
+    },
+    {
+     "name": "經濟日報",
+     "url": "https://money.udn.com/money/story/5607/9959341"
+    },
+    {
+     "name": "方格子（萊姆叔叔）",
+     "url": "https://vocus.cc/article/6b2cdfe8fd897800010349c4"
+    },
+    {
+     "name": "The Motley Fool",
+     "url": "https://www.fool.com/coverage/stock-market-today/2026/12/24/stock-market-today-dec-24-stocks-keep-climbing-as-easing-trade-tensions-fuel-a-santa-claus-rally/"
+    },
+    {
+     "name": "investingLive",
+     "url": "https://investinglive.com/stocks/no-veto-from-trump-china-chip-curbs-set-to-become-law-despite-his-farm-warning/"
     }
    ]
   },
@@ -671,89 +719,6 @@
     {
      "name": "Unusual Whales",
      "url": "https://unusualwhales.com/news/stock-market-close-tech-slides-oracle-after-hours-2026-12-14"
-    }
-   ]
-  },
-  {
-   "date": "2026-12-11",
-   "level": "重大",
-   "title": "以色列換總理、美伊戰爭降溫預期，油價暴跌",
-   "what": "以色列國會 12/10 投票由艾森科特（Gadi Eisenkot）取代納坦雅胡出任總理，同一天美國眾議院也通過要求結束對伊朗戰爭的決議（還要參議院同意）。市場押注美伊戰事降溫，12/11 國際油價重挫約 6%，跌到 8 月以來最低；不過目前還沒有任何停火協議。12/14 伊朗革命衛隊聲稱有 5 艘油輪在荷莫茲海峽觸雷，但美軍中央司令部否認有船被擊中、說主要航道暢通；葉門胡塞組織也聲稱攻擊沙烏地目標。",
-   "why": "油價大跌可以減輕通膨壓力，讓聯準會明年不必升息那麼多，對科技股和整體股市是好消息；但塑化等跟著油價走的產業會受壓。戰爭並未結束，荷莫茲海峽油輪遇襲的消息仍不斷，油價可能再大起大落。",
-   "themes": [
-    "全市場",
-    "塑化"
-   ],
-   "markets": "12/11：布蘭特原油約 −6%（約 84.8 美元）、WTI 約 −6%（約 77 美元），都是 8 月以來最低、單週約 −7%；美國 10 年期公債殖利率降到約 4.88%；能源股走弱（雪佛龍 −5.5%）、聯合航空 +10.8%；12/14 油價小幅反彈：布蘭特約 +0.8%（約 85.5 美元）、WTI 約 +0.8%（約 77.8 美元）",
-   "sources": [
-    {
-     "name": "FinanceFeeds（路透）",
-     "url": "https://financefeeds.com/oil-prices-today-netanyahu-ousted-iran-war-vote/"
-    },
-    {
-     "name": "Yahoo Finance",
-     "url": "https://finance.yahoo.com/markets/article/oil-prices-tank-5-to-lowest-level-since-august-153606999.html"
-    },
-    {
-     "name": "CEO Economy",
-     "url": "https://ceoeconomy.com/article/markets-wrap-2026-12-11"
-    },
-    {
-     "name": "Eurasia Business News",
-     "url": "https://eurasiabusinessnews.com/2026/12/12/stock-market-at-close-december-11-2026-nasdaq-rebounds-1-1-but-wall-street-ends-a-rough-week/"
-    },
-    {
-     "name": "The Motley Fool",
-     "url": "https://www.fool.com/coverage/stock-market-today/2026/12/11/stock-market-today-dec-11-broadcom-jumps-nearly-9-as-nasdaq-bounces-but-dow-slips/"
-    },
-    {
-     "name": "investingLive",
-     "url": "https://investinglive.com/stock-market-update/nikkei-jumps-2-on-tankan-and-chip-rebound-as-oil-shrugs-off-rival-hormuz-mine-claims/"
-    },
-    {
-     "name": "Euronews",
-     "url": "https://www.euronews.com/2026/12/14/european-stocks-edge-higher-as-oil-rebounds-from-four-month-lows"
-    }
-   ]
-  },
-  {
-   "date": "2026-12-11",
-   "level": "注意",
-   "title": "美參院通過短期預算，政府關門危機解除",
-   "what": "美國參議院在美東時間 12/11 週五晚間以 82 比 14 通過短期預算，川普已簽署，政府經費延到明年 3/19，這次不會關門。原本想一起綁進去的國防法案（含晶片出口限制）和農業法案都被拿掉，之後另外處理。",
-   "why": "政府關門的風險暫時消失，少了一個干擾市場的變數；但明年 3 月還會再面對一次預算期限。國防法案裡的晶片條款何時、能否過關仍不確定（見另一則）。",
-   "themes": [
-    "全市場"
-   ],
-   "markets": "",
-   "sources": [
-    {
-     "name": "CEO Economy",
-     "url": "https://ceoeconomy.com/article/senate-blocks-year-end-funding-megabill-raising-shutdown-risk-before-f"
-    },
-    {
-     "name": "News On 6",
-     "url": "https://www.newson6.com/national-politics-oklahoma/congress-government-funding-deadline-2026"
-    },
-    {
-     "name": "Political.org",
-     "url": "https://political.org/2026/12/10/shutdown-looms-friday-as-house-passes-stopgap-344-74-and-senate-must-act-before-christmas/"
-    },
-    {
-     "name": "GV Wire（紐約時報）",
-     "url": "https://gvwire.com/2026/12/10/shutdown-threat-dims-as-senate-plans-vote-on-stopgap-spending-bill/"
-    },
-    {
-     "name": "Yahoo News（USA TODAY）",
-     "url": "https://www.yahoo.com/news/politics/articles/government-shut-down-friday-latest-145114489.html"
-    },
-    {
-     "name": "ABC News",
-     "url": "https://abcnews.com/Politics/senate-tees-friday-test-vote-funding-bill-avoid/story?id=138836823"
-    },
-    {
-     "name": "ETtoday",
-     "url": "https://www.ettoday.net/news/20261212/3287457.htm"
     }
    ]
   }
