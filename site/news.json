@@ -1,25 +1,37 @@
 {
- "updated": "2026-12-31 18:40",
+ "updated": "2027-01-01 07:25",
  "items": [
   {
    "date": "2026-12-31",
    "level": "重大",
-   "title": "傳川普考慮再空襲伊朗，油價急漲 4%",
-   "what": "《紐約時報》引述美國和以色列官員報導，川普正在考慮對伊朗發動新一輪大規模空襲，但還沒做最後決定。消息在台灣時間 12/31 傳出，油價和黃金立刻上漲，美股期貨下跌。",
-   "why": "美伊如果再開打，荷莫茲海峽的油運可能受影響，油價上漲會推高通膨，讓聯準會更有理由繼續升息，對股市（尤其高股價的科技股）是壓力。台股 12/31 已經收盤，影響要看 1/4（週一）開盤；台灣的塑化股可能因油價上漲受惠，但航空、運輸等成本會增加。目前還只是「考慮中」，如果川普最後沒有出手，油價可能很快回落。",
+   "title": "傳川普考慮再空襲伊朗，油價大漲 7%",
+   "what": "《紐約時報》引述美國和以色列官員報導，川普正在考慮對伊朗發動新一輪大規模空襲，但還沒做最後決定；伊朗外長回應已準備好開戰。消息讓 12/31 油價大漲、美債殖利率升到 1999 年以來最高的年底水準，美股封關日四大指數全跌。",
+   "why": "美伊如果再開打，荷莫茲海峽的油運可能受影響，油價上漲會推高通膨，讓聯準會更有理由繼續升息，對股市（尤其高股價的科技股）是壓力。川普 11 月就說過要等 1/1 過後再評估要不要恢復空襲，所以接下來隨時可能有消息。台股 1/1 休市，影響要看 1/4（週一）開盤，費半和台積電 ADR 12/31 都小跌；塑化股可能因油價上漲受惠，航空、運輸成本會增加。如果川普最後沒有出手，油價可能很快回落。",
    "themes": [
     "全市場",
     "塑化"
    ],
-   "markets": "12/31 台灣時間下午到歐洲早盤：布蘭特 +4.1%～+4.3%（約 87.8～87.9 美元）、WTI +4.4%（約 79.75 美元）；黃金 +1%～+1.3%（約 3,560～3,570 美元）；美股期貨標普 −0.4%～−0.5%、那斯達克 100 約 −0.5%；美國 10 年期公債殖利率 +6 個基點到約 5.13%；歐股 STOXX 600 約 −0.1%、恆生 +0.2%。",
+   "markets": "12/31 美股封關：標普 −0.90%（收 7,265.61）、那斯達克 −0.96%、道瓊 −0.88%（收 49,520.78）、費半 −1.60%（收 9,339.92）、台積電 ADR −0.67%；布蘭特 +7.1%（收 90.33 美元）、WTI +5.9%（收 80.87 美元）；美國 10 年期公債殖利率 +13 個基點到約 5.2%；美股全年：標普 +6.1%、那斯達克 +5.4%、費半 +31.9%。美股和台股 1/1 都休市，台指期沒有夜盤。｜12/31 台灣時間下午到歐洲早盤：布蘭特 +4.1%～+4.3%、黃金 +1%～+1.3%、美股期貨 −0.4%～−0.5%。",
    "sources": [
+    {
+     "name": "鉅亨網（12/31 美股盤後）",
+     "url": "https://news.cnyes.com/news/id/6710487"
+    },
+    {
+     "name": "Unusual Whales（12/31 收盤）",
+     "url": "https://unusualwhales.com/news/stock-market-close-final-day-of-2026-oil-iran-copper-2026-12-31"
+    },
+    {
+     "name": "World Today News（12/31 美股）",
+     "url": "https://www.world-today-news.com/stocks-fall-final-2026-iran-risk-lifts-yield-hits/"
+    },
+    {
+     "name": "Sunday Guardian（川普：1/1 後再評估）",
+     "url": "https://sundayguardianlive.com/world/us-israel-iran-war-latest-live-updates-will-trump-launch-another-attack-on-iran-in-2027-us-president-says-no-immediate-decision-leaves-military-options-open-324869/"
+    },
     {
      "name": "swissinfo（彭博市場綜述）",
      "url": "https://www.swissinfo.ch/eng/oil-jolt-weighs-on-stocks-and-bonds-into-year-end:-markets-wrap/92616744"
-    },
-    {
-     "name": "PreMarket Daily（12/31 盤前）",
-     "url": "https://premarketdaily.com/2026/12/31/wti-crude-jumps-4-4-on-report-trump-is-weighing-new-strikes-on-iran/"
     }
    ]
   },
@@ -33,8 +45,12 @@
     "PCB／載板／銅箔基板",
     "電源／電力"
    ],
-   "markets": "12/31：倫敦銅一度 +8.1%～+8.5%（約 12,970～13,030 美元／噸），上海銅期貨一度漲停；銅價原本今年可能是 2022 年以來第一次年度下跌。",
+   "markets": "12/31 美股：紐約銅期貨一度 +18%，銅礦股自由港麥克莫蘭 +12.5%、南方銅業 +4.5%。｜12/31：倫敦銅一度 +8.1%～+8.5%（約 12,970～13,030 美元／噸），上海銅期貨一度漲停；銅價原本今年可能是 2022 年以來第一次年度下跌。",
    "sources": [
+    {
+     "name": "鉅亨網（12/31 美股盤後）",
+     "url": "https://news.cnyes.com/news/id/6710487"
+    },
     {
      "name": "The National（銅關稅與中國車禁令）",
      "url": "https://www.thenationalnews.com/business/markets/2026/12/31/copper-surges-as-trump-imposes-15-tariff-and-signs-chinese-car-ban-into-law/"
@@ -54,8 +70,12 @@
    "themes": [
     "全市場"
    ],
-   "markets": "12/31 台股封關：加權指數 −240 點（−0.62%，收 38,835），台積電 −1.15%（收 2,150 元，貢獻大部分跌點），資安股、緯創漲停；外資賣超 214 億；全年仍大漲 9,871 點（約 +34%）。12/31 台灣時間下午：美國 10 年期公債殖利率 +6 個基點到約 5.13%、美股期貨 −0.4%～−0.5%（主因油價急漲）。｜12/30 美股：標普 −0.84%（收 7,331）、那斯達克 −0.83%、道瓊 −0.98%（收 49,962，跌破 5 萬點）、費半 −1.49%（收 9,491）、輝達 −2.5%、台積電 ADR −0.35%、VIX 約 +8%（約 16.8）；美國 10 年期公債殖利率約 5.06%（紀錄公布後幾乎沒動）；資安股逆勢大漲（Okta +4.8%）；台指期夜盤 −720 點（−1.84%，收 38,470）。｜12/30 台灣時間下午：美國 10 年期公債殖利率持平約 5.06%～5.07%、美股期貨小漲，市場在等紀錄。｜12/29：美國 10 年期公債殖利率約 5.07%（+3 個基點）；7 年期公債標售需求是 2021 年 12 月以來最弱",
+   "markets": "12/31 美股封關連四跌（標普 −0.90%），美國 10 年期公債殖利率升到約 5.2%、2 年期約 4.99%，主因油價大漲加上紀錄顯示還會再升息。｜12/31 台股封關：加權指數 −240 點（−0.62%，收 38,835），台積電 −1.15%（收 2,150 元，貢獻大部分跌點），資安股、緯創漲停；外資賣超 214 億；全年仍大漲 9,871 點（約 +34%）。12/31 台灣時間下午：美國 10 年期公債殖利率 +6 個基點到約 5.13%、美股期貨 −0.4%～−0.5%（主因油價急漲）。｜12/30 美股：標普 −0.84%（收 7,331）、那斯達克 −0.83%、道瓊 −0.98%（收 49,962，跌破 5 萬點）、費半 −1.49%（收 9,491）、輝達 −2.5%、台積電 ADR −0.35%、VIX 約 +8%（約 16.8）；美國 10 年期公債殖利率約 5.06%（紀錄公布後幾乎沒動）；資安股逆勢大漲（Okta +4.8%）；台指期夜盤 −720 點（−1.84%，收 38,470）。｜12/30 台灣時間下午：美國 10 年期公債殖利率持平約 5.06%～5.07%、美股期貨小漲，市場在等紀錄。｜12/29：美國 10 年期公債殖利率約 5.07%（+3 個基點）；7 年期公債標售需求是 2021 年 12 月以來最弱",
    "sources": [
+    {
+     "name": "鉅亨網（12/31 美股盤後）",
+     "url": "https://news.cnyes.com/news/id/6710487"
+    },
     {
      "name": "Yahoo Finance（12/30 美股直播）",
      "url": "https://finance.yahoo.com/markets/live/stock-market-today-wednesday-december-30-dow-sp-500-nasdaq-123530806.html"
@@ -674,148 +694,6 @@
     {
      "name": "HK MoneyClub",
      "url": "https://www.hkmoneyclub.com/en/2026/12/18/japan-south-korea-stocks-diverge-at-close-nikkei-closes-up-1-20-kospi-down-0-06-samsung-sk-hynix-fall/"
-    },
-    {
-     "name": "MLQ.ai",
-     "url": "https://mlq.ai/news/european-stocks-open-little-changed-as-chip-stocks-slip-after-micron/"
-    }
-   ]
-  },
-  {
-   "date": "2026-12-17",
-   "level": "重磅",
-   "title": "輝達飆近 12%，費半暴漲 8.7%",
-   "what": "美國商務部長盧特尼克 12/17 到參議院作證，說他不認為黃仁勳危害國安或該被起訴，市場解讀輝達的法律風險變小；財政部長貝森特也說，未來可能准許賣更高階的晶片到中國。另有報導說 Anthropic 正洽談借 170 億美元買輝達晶片，加上前兩個月跌深，晶片股全面大漲。不過盧特尼克也說，輝達如果沒有好好查核客戶，仍可能被重罰。",
-   "why": "輝達供應鏈是台股的重心，12/18 台股開盤一度大漲超過 1,100 點，但收盤只剩 170 點，代表高檔有很多人獲利了結，記憶體股更是逆勢大跌。輝達在 12/17 大漲後的盤後也回跌約 2%～3%；美國 10 年期公債殖利率接近 5%，風險並沒有消失。",
-   "themes": [
-    "全市場",
-    "晶圓代工",
-    "IC 設計／矽智財",
-    "封裝測試",
-    "記憶體",
-    "伺服器／電腦代工"
-   ],
-   "markets": "12/17 美股：標普 +3.19%（收 7,196.60）、道瓊 +2.21%（+1,057 點）、那斯達克 +4.14%、費半 +8.65%、VIX 約 20.4（約 −14%）、輝達 +11.75%、AMD +11.6%、台積電 ADR +7.10%（收 357.07 美元）、日月光 ADR +8.74%、聯電 ADR +7.29%；美國 10 年期公債殖利率約 4.97%～4.99%；台指期夜盤 +1,538 點（+3.99%，收 40,075）；12/18 台股 +170 點（+0.44%，收 38,437，盤中最高 39,409）、台積電 +1.67%（收 2,125 元）、日經 +1.20%、韓股 −0.06%",
-   "sources": [
-    {
-     "name": "Investing.com（路透）",
-     "url": "https://www.investing.com/news/stock-market-news/nvidia-shares-jump-aslutnick-defends-china-chip-controls-5093197"
-    },
-    {
-     "name": "自由財經",
-     "url": "https://ec.ltn.com.tw/article/breakingnews/5676387"
-    },
-    {
-     "name": "The Motley Fool",
-     "url": "https://www.fool.com/coverage/stock-market-today/2026/12/17/stock-market-today-dec-17-nvidia-jumps-on-renewed-ai-chip-demand-ahead-of-micron-earnings/"
-    },
-    {
-     "name": "壹蘋新聞網",
-     "url": "https://news.nextapple.com/finance/20261218/031BAC82A7214F8A694563CBB62EAA89"
-    },
-    {
-     "name": "ETtoday 財經雲",
-     "url": "https://finance.ettoday.net/news/3290741"
-    },
-    {
-     "name": "時空旅人（vocus）",
-     "url": "https://vocus.cc/article/6b246402fd89780001219594"
-    },
-    {
-     "name": "Chip Dispatch",
-     "url": "https://chipdispatch.com/articles/s-p-500-jumps-3-2-as-nvidia-rallies-12-on-chip-export-testimony"
-    },
-    {
-     "name": "聯合新聞網",
-     "url": "https://udn.com/news/story/7251/9948429"
-    },
-    {
-     "name": "HK MoneyClub",
-     "url": "https://www.hkmoneyclub.com/en/2026/12/18/japan-south-korea-stocks-diverge-at-close-nikkei-closes-up-1-20-kospi-down-0-06-samsung-sk-hynix-fall/"
-    },
-    {
-     "name": "彭博（swissinfo）",
-     "url": "https://www.swissinfo.ch/eng/us-futures-fall-on-micron,-bitcoin-resumes-slide:-markets-wrap/92564074"
-    },
-    {
-     "name": "Investing.com（Yahoo Finance）",
-     "url": "https://finance.yahoo.com/markets/articles/micron-guidance-underwhelms-bank-japan-093423379.html"
-    }
-   ]
-  },
-  {
-   "date": "2026-12-17",
-   "level": "重大",
-   "title": "台灣央行升息半碼，房市管制反而鬆綁",
-   "what": "央行 12/17 理監事會決定升息半碼（0.125 個百分點），結束連續 10 次不動，重貼現率升到 2.125%，是 18 年來最高；12/18 起生效。同時放寬房市管制，包括提高豪宅認定標準、不再限制第二戶房貸成數。央行也把今年經濟成長預測上調到 13.5%，物價預測同步調高。",
-   "why": "升息代表房貸和企業借錢的利息會變多一點，對金融股（存放款利差）偏有利、對高負債公司和營建偏不利；但這次升幅小，又同時鬆綁房市，衝擊應該有限。12/18 是公布後第一個交易日，大盤仍收小漲，沒有出現明顯衝擊。",
-   "themes": [
-    "全市場"
-   ],
-   "markets": "決議在 12/17 台股收盤後公布；12/18 台股 +0.44%（當天主要受美股和美光影響）",
-   "sources": [
-    {
-     "name": "中央社",
-     "url": "https://www.cna.com.tw/news/afe/202612170233.aspx"
-    },
-    {
-     "name": "聯合新聞網",
-     "url": "https://udn.com/news/story/7251/9948429"
-    }
-   ]
-  },
-  {
-   "date": "2026-12-17",
-   "level": "重大",
-   "title": "美光財報後下跌，台灣記憶體股重挫",
-   "what": "美光 12/17 盤後公布季報：營收 636.1 億美元，是去年同期的四倍多，高於市場預期；下一季營收預估約 680 億美元，但部分投資人原本期待超過 700 億。美光也提醒出口管制、資料中心規定和消費需求疲弱可能影響 2027～2028 年的需求，盤後股價因此下跌，12/18 台灣記憶體股跟著重挫。",
-   "why": "數字證明記憶體需求還很強，但股價已先漲一大段，「好還不夠好」就會被賣。市場擔心的是成長變慢、記憶體現貨價最近開始下跌。台灣記憶體股和美光常常同方向走，短線波動會很大。",
-   "themes": [
-    "記憶體",
-    "IC 設計／矽智財",
-    "伺服器／電腦代工"
-   ],
-   "markets": "美光 12/17 正常盤 +7.24%，財報後盤後約 −6%～−7%；12/18 台股：華邦電 −9.78%（跌停）、南亞科 −8.98%、力積電 −3.27%、旺宏 −1.73%；12/18 台灣時間傍晚，那斯達克 100 期貨約 −0.7%～−1%，歐洲晶片股早盤多跌 2%～3%",
-   "sources": [
-    {
-     "name": "Yahoo Finance（Proactive）",
-     "url": "https://finance.yahoo.com/technology/articles/micron-shares-fall-despite-earnings-212400328.html"
-    },
-    {
-     "name": "首爾經濟日報",
-     "url": "https://en.sedaily.com/world/2026/12/18/micron-beats-estimates-but-shares-slide-as-investors-want"
-    },
-    {
-     "name": "時空旅人（vocus）",
-     "url": "https://vocus.cc/article/6b246402fd89780001219594"
-    },
-    {
-     "name": "The Motley Fool",
-     "url": "https://www.fool.com/coverage/stock-market-today/2026/12/16/stock-market-today-dec-16-stocks-rebound-as-chipmakers-rally-on-us-china-trade-hopes/"
-    },
-    {
-     "name": "風傳媒",
-     "url": "https://www.storm.mg/article/11192301"
-    },
-    {
-     "name": "工商時報",
-     "url": "https://www.ctee.com.tw/news/20261218700869-430201"
-    },
-    {
-     "name": "中時新聞網",
-     "url": "https://www.chinatimes.com/realtimenews/20261218002843-260410"
-    },
-    {
-     "name": "彭博（swissinfo）",
-     "url": "https://www.swissinfo.ch/eng/us-futures-fall-on-micron,-bitcoin-resumes-slide:-markets-wrap/92564074"
-    },
-    {
-     "name": "Investing.com（Yahoo Finance）",
-     "url": "https://finance.yahoo.com/markets/articles/micron-guidance-underwhelms-bank-japan-093423379.html"
-    },
-    {
-     "name": "路透（KELO）",
-     "url": "https://kelo.com/2026/12/18/european-shares-steady-as-investors-digest-ecb-decision-novo-nordisk-gains/"
     },
     {
      "name": "MLQ.ai",
