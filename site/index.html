@@ -85,6 +85,10 @@ th{font-weight:500;color:var(--mut);font-size:12px;white-space:nowrap}
 th:first-child,td:first-child{text-align:left}
 .badge{display:inline-block;font-size:11px;padding:1px 7px;border-radius:999px;border:1px solid currentColor;font-weight:500;white-space:nowrap}
 .verdict{border-radius:8px;padding:8px 10px;margin:8px 0;font-size:13px}
+.verdict.sgbox{background:#fff3ea;color:#7c2d12}
+.lwait{background:var(--soft);color:var(--ink);border-radius:8px;padding:8px 10px;margin:8px 0;font-size:13px}.lwait summary{cursor:pointer;color:var(--blue);font-size:12px;margin-top:4px}.lwait .small{margin:2px 0 0}
+.rulebox{display:flex;gap:8px;align-items:flex-start;border-top:1px solid var(--line);margin-top:10px;padding-top:10px;cursor:pointer}.rulebox input{margin-top:3px;width:18px;height:18px;flex:none}
+.ckrow{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid var(--line)}.ckrow b{color:#b45309;text-align:right}
 .verdict.good{background:var(--blue2);color:#0b3d91}.verdict.meh{background:var(--soft)}.verdict.bad{background:var(--warnbg);color:#7a3d00}
 .cases{list-style:none;margin:0;padding:0}
 .cases button{width:100%;display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:8px;align-items:center;border:0;border-bottom:1px solid var(--line);background:none;padding:8px 2px;text-align:left;font-size:13px}
@@ -620,9 +624,29 @@ function drawRiver(){
 }
 
 /* ---------- 右側：模擬交易 ---------- */
+/* 下單前確認（P13 F7）：只在買太多時跳，可以照買。總資金沒確認過的先問一次 */
+function orderCheck(o){
+  const amt=o.px*o.q,cap=+prefs.cap||0,P=perf(),etf=D.ov[o.sid].etf,rows=[];
+  const same=store.positions.filter(p=>p.sid===o.sid&&p.side===o.side).reduce((a,p)=>a+Math.abs(p.cost),0)+store.orders.filter(x=>x.sid===o.sid&&x.side===o.side).reduce((a,x)=>a+x.limit*x.q,0);
+  const one=(same+amt)/cap,all=(P.inv+P.ord+amt)/cap,risk=Math.abs(o.px-o.sl)*o.q,lim=(+prefs.risk||2)/100;
+  if(!etf&&one>0.1001)rows.push([same?'這檔買完後占總資金':'這筆占總資金',`${pct(one,0)}（建議最多 10%）`]);
+  if(all>1.0001)rows.push(['買完後總投入',`${pct(all,0)}，超過本金`]);
+  if(!etf&&!o.rule&&o.sl>0&&o.q>riskQty(o.px,o.sl).q&&risk>cap*lim*1.001)rows.push(['碰到停損會虧',`${money(risk)} 元（總資金 ${pct(risk/cap,1)}，你設定最多 ${pct(lim,0)}）`]);
+  return rows;
+}
+function askCap(next){
+  modal(`<h3>你的總資金是多少？</h3><p>用來檢查一筆會不會買太多，只問這一次。</p><label class="f">總資金（元）<input id="mcap" type="number" min="0" step="10000" inputmode="numeric" value="${prefs.cap}"></label><p class="small">之後可以在「用你的總資金…算」旁邊的「修改」調整。</p>`,
+    [['取消',''],['確定','pri',()=>{if(!(+prefs.cap>0)){toast('請填大於 0 的總資金。');return}prefs.capok=1;savePrefs();next()}]]);
+}
+function confirmOrder(o,go){
+  if(!prefs.capok){askCap(()=>confirmOrder(o,go));return}
+  const r=orderCheck(o);if(!r.length){go();return}
+  modal(`<h3>這筆買得有點多</h3>${r.map(([a,b])=>`<div class="ckrow"><span>${a}</span><b>${b}</b></div>`).join('')}<p class="small" style="margin:8px 0 0">用你設定的總資金 ${money(prefs.cap)} 元算。一次大跌會傷很重，買少一點、分散一點比較安全。</p>`,
+    [['仍要下單','',go],['回去修改','pri']]);
+}
 let store={orders:[],positions:[],history:[]};
 const FEE=0.001425,TAX=0.003,BORROW=0.0008,fee=a=>Math.max(20,Math.round(a*FEE));
-let simForm={side:'long',type:'close'};
+let simForm={side:'long',type:'close',rule:''};   // rule：哪一檔勾了照噴出規則（+20% 停利、第 20 個交易日收盤賣、不設停損）
 function lastPx(sid){return D.ov[sid].price}
 const nameOf=sid=>D.ov[sid]?D.ov[sid].name:sid;
 const qtyTxt=q=>lots(q);
@@ -650,7 +674,7 @@ async function processSim(){
         const hit=o.side==='long'?lo<=o.limit:hi>=o.limit;
         if(hit){const px=Math.round((o.side==='long'?Math.min(op,o.limit):Math.max(op,o.limit))*100)/100;
           store.orders.splice(store.orders.indexOf(o),1);
-          store.positions.push({sid,side:o.side,q:o.q,px,cost:entryCost(o.side,px,o.q),sl:o.sl,tp:o.tp,d1:s.d[i],chk:s.d[i],via:'限價成交',unseen:1});changed=true;break}
+          store.positions.push({sid,side:o.side,q:o.q,px,cost:entryCost(o.side,px,o.q),sl:o.sl,tp:o.rule?Math.round(px*120)/100:o.tp,d1:s.d[i],chk:s.d[i],via:'限價成交',unseen:1,...(o.rule?{rule:o.rule,by:addTD(s.d[i],19)}:{})});changed=true;break}
         if(k>=20){store.orders.splice(store.orders.indexOf(o),1);store.history.push({sid,side:o.side,q:o.q,pl:0,d1:o.date,d2:s.d[i],why:'限價單 20 天沒成交，自動取消',cancel:true,unseen:1});changed=true;break}
       }
     }
@@ -659,9 +683,9 @@ async function processSim(){
       for(let i=0;i<s.d.length;i++){
         if(s.d[i]<=(p.chk||p.d1))continue;
         const f=s.rc[i]/s.c[i],op=s.o[i]*f,hi=s.h[i]*f,lo=s.l[i]*f;let x=null,why='';
-        if(p.byNext){x=op;why='跌破保護線，開盤賣出'}else if(p.side==='long'){if(op<=p.sl){x=op;why='開盤就跌破停損'}else if(lo<=p.sl){x=p.sl;why='碰到停損'}else if(p.tp&&op>=p.tp){x=op;why='開盤就超過停利'}else if(p.tp&&hi>=p.tp){x=p.tp;why=p.by?'限價賣單成交':'碰到停利'}}
+        if(p.byNext){x=op;why='跌破保護線，開盤賣出'}else if(p.side==='long'){if(op<=p.sl){x=op;why='開盤就跌破停損'}else if(lo<=p.sl){x=p.sl;why='碰到停損'}else if(p.tp&&op>=p.tp){x=op;why='開盤就超過停利'}else if(p.tp&&hi>=p.tp){x=p.tp;why=p.rule?'碰到 +20% 停利':p.by?'限價賣單成交':'碰到停利'}}
         else{if(op>=p.sl){x=op;why='開盤就漲過停損'}else if(hi>=p.sl){x=p.sl;why='碰到停損'}else if(p.tp&&op<=p.tp){x=op;why='開盤就低於停利'}else if(p.tp&&lo<=p.tp){x=p.tp;why='碰到停利'}}
-        if(x==null&&p.by&&s.d[i]>=p.by){x=s.c[i]*f;why='賣單到期沒成交，收盤賣出'}
+        if(x==null&&p.by&&s.d[i]>=p.by){x=s.c[i]*f;why=p.rule?'照噴出規則：第 20 個交易日收盤賣出':'賣單到期沒成交，收盤賣出'}
         if(x==null&&p.guard&&s.c[i]*f<=p.guard)p.byNext=1;
         p.chk=s.d[i];
         if(x!=null){x=Math.round(x*100)/100;store.positions.splice(store.positions.indexOf(p),1);
@@ -685,20 +709,21 @@ function paneSim(){
   let h=`<div class="card"><h3>我的模擬績效</h3><dl class="kv"><dt>目前投入</dt><dd class="num"><b>${money(P.inv)} 元</b>${P.ord?`<br><span class="small">另有限價單預留 ${money(P.ord)} 元</span>`:''}</dd><dt>持倉現值</dt><dd class="num">${money(P.mv)} 元</dd><dt>已結束的交易</dt><dd class="num">${P.n} 筆${P.n?`（賺 ${P.w}、賠 ${P.n-P.w}）`:''}</dd><dt>勝率</dt><dd class="num">${P.n?pct(P.w/P.n,0):'—'}</dd><dt>已實現損益</dt><dd class="num ${cls(P.tot)}">${P.tot>=0?'+':''}${money(P.tot)} 元</dd><dt>平均每筆</dt><dd class="num ${cls(P.avg)}">${P.n?(P.avg>=0?'+':'')+money(P.avg)+' 元':'—'}</dd><dt>單筆最多虧</dt><dd class="num ${cls(P.worst)}">${P.n?money(P.worst)+' 元':'—'}</dd><dt>持倉未實現</dt><dd class="num ${cls(P.unr)}">${P.unr>=0?'+':''}${money(P.unr)} 元</dd></dl><p class="small">每天收盤後，系統會用當天的最高價和最低價檢查：限價單有沒有成交、持倉有沒有碰到停損或停利，碰到就自動平倉。</p></div>`;
   if(o0.index)h+=`<div class="card"><h3>指數不能直接買賣</h3><p class="small">想模擬投資大盤，可以選 0050 或 006208。</p></div>`;
   else if(!D.stocks[st.sid].thin){
-    const px=lastPx(st.sid),side=simForm.side,sl=suggestStop(side),RQ=riskQty(px,sl),q0=side==='short'?Math.max(1000,Math.floor(RQ.q/1000)*1000):Math.max(1,RQ.q),bs=D.bt_short[side==='long'?'long':'short'],tp=bs&&!bs.r?'':Math.round((side==='long'?px+(bs?bs.r:2)*(px-sl):px-(bs?bs.r:2)*(sl-px))*100)/100;
+    const px=lastPx(st.sid),side=simForm.side,rule=simForm.rule===st.sid&&side==='long'&&!o0.etf,sl=suggestStop(side),RQ=rule?{q:surgeQty(px)}:riskQty(px,sl),q0=side==='short'?Math.max(1000,Math.floor(RQ.q/1000)*1000):Math.max(1,RQ.q),bs=D.bt_short[side==='long'?'long':'short'],tp=bs&&!bs.r?'':Math.round((side==='long'?px+(bs?bs.r:2)*(px-sl):px-(bs?bs.r:2)*(sl-px))*100)/100;
     h+=`<div class="card"><h3>模擬下單：${esc(o0.name)} <span class="badge mut">不是真的下單</span></h3>
     <div class="modes"><button data-side="long" aria-pressed="${side==='long'}">買進（作多）</button><button data-side="short" aria-pressed="${side==='short'}">放空（融券）</button></div>
     <div class="modes"><button data-otype="close" aria-pressed="${simForm.type==='close'}">用今天收盤價</button><button data-otype="limit" aria-pressed="${simForm.type==='limit'}">限價單</button></div>
     ${simForm.type==='limit'?`<label class="f">${side==='long'?'跌到多少才買':'漲到多少才空'}<input id="lim" type="number" step="0.01" value="${Math.round((side==='long'?px*0.97:px*1.03)*100)/100}"></label><p class="small">之後 20 個交易日內，盤中碰到這個價格就成交；沒碰到會自動取消。</p>`:`<p class="small">以最新收盤價 <b class="num">${nf(px)}</b>（${esc(D.generated)}）成交。</p>`}
     <label class="f">數量（股，1 張 = 1000 股${side==='short'?'；放空只能整張':''}）<span class="stepper"><button data-step="-1000" aria-label="減 1 張">−</button><input id="qty" type="number" min="1" step="${side==='short'?1000:1}" value="${q0}" inputmode="numeric"><button data-step="1000" aria-label="加 1 張">+</button></span></label>
-    <div class="calc" style="margin-top:8px"><label class="f">停損價<input id="sl" type="number" step="0.01" value="${sl}"></label><label class="f">停利價（空白 = 不設）<input id="tp" type="number" step="0.01" value="${tp}"></label></div>
-    <p class="small" id="riskq">${riskNote(px,sl)}</p>
-    <p class="small">停損預設在最近一個轉折${side==='long'?'低':'高'}點，停利預設為停損距離的 2 倍。股數預設照上面的風險設定算，可以自己改。費用照手續費 0.1425%（最低 20 元）、證交稅 0.3%${side==='short'?'、借券費約 0.08%':''}估算。</p>
-    <p id="simsum" class="small"></p><button class="big" id="buy" style="${side==='short'?'background:var(--dn)':''}">${simForm.type==='limit'?'送出限價單':side==='long'?'買進':'放空'}（模擬）</button></div>`;
+    ${side==='long'&&!o0.etf?`<label class="rulebox" style="margin:8px 0 0"><input type="checkbox" id="simrule" ${rule?'checked':''}><span>照噴出規則買${surgeRank(st.sid)?`（這檔今天是噴出清單第 ${surgeRank(st.sid)} 名）`:''}<br><span class="small">漲 20% 賣，或第 20 個交易日收盤賣，不設停損</span></span></label>`:''}
+    ${rule?`<input id="sl" type="hidden" value="0"><input id="tp" type="hidden" value="${Math.round(px*120)/100}"><p class="small">停利 <b class="num">${nf(px*1.2)}</b>，最晚 <b>${mdw(addTD(D.generated,20))}</b>收盤賣。單一檔不超過總資金 10%，建議 <b>${qtyTxt(RQ.q)}</b>。</p>`:`<div class="calc" style="margin-top:8px"><label class="f">停損價<input id="sl" type="number" step="0.01" value="${sl}"></label><label class="f">停利價（空白 = 不設）<input id="tp" type="number" step="0.01" value="${tp}"></label></div>
+    <p class="small" id="riskq">${riskNote(px,sl)}</p>`}
+    <p class="small">${rule?'':`停損預設在最近一個轉折${side==='long'?'低':'高'}點，停利預設為停損距離的 2 倍。股數預設照上面的風險設定算，可以自己改。`}費用照手續費 0.1425%（最低 20 元）、證交稅 0.3%${side==='short'?'、借券費約 0.08%':''}估算。</p>
+    ${side==='long'&&!o0.etf?liveWait(rule?'surge':'score'):''}<p id="simsum" class="small"></p><button class="big" id="buy" style="${side==='short'?'background:var(--dn)':''}">${simForm.type==='limit'?'送出限價單':side==='long'?'買進':'放空'}（模擬）</button></div>`;
   }
   const ord=store.orders.map((o,k)=>`<tr><td style="text-align:left">${esc(nameOf(o.sid))}<div class="small">${o.side==='long'?'限價買':'限價空'} ${qtyTxt(o.q)} @ <span class="num">${nf(o.limit)}</span>，${esc(o.date)} 起 20 天</div></td><td><button class="ghost" data-cancel="${k}">取消</button></td></tr>`).join('');
   const pos=store.positions.map((p,k)=>{const cur=lastPx(p.sid),pl=pnl(p,cur);
-    return`<tr><td style="text-align:left">${esc(nameOf(p.sid))} <span class="badge ${p.side==='long'?'up':'dn'}">${p.side==='long'?'多':'空'}</span><div class="small">${qtyTxt(p.q)} @ ${nf(p.px)}｜停損 ${nf(p.sl)}／${p.by?'賣單 '+nf(p.tp)+'，到 '+esc(p.by.slice(5)):'停利 '+(p.tp?nf(p.tp):'不設')}</div></td><td class="num">${nf(cur)}</td><td class="num ${cls(pl)}">${pl>=0?'+':''}${money(pl)}<div class="small">${spct(pl/Math.abs(p.cost))}</div></td><td><button class="ghost" data-close="${k}">平倉</button>${p.side==='long'&&!p.by?`<button class="ghost" data-sellplan="${k}" style="margin-top:4px">掛賣單</button>`:''}</td></tr>`}).join('');
+    return`<tr><td style="text-align:left">${esc(nameOf(p.sid))} <span class="badge ${p.side==='long'?'up':'dn'}">${p.side==='long'?'多':'空'}</span><div class="small">${qtyTxt(p.q)} @ ${nf(p.px)}｜停損 ${p.sl>0?nf(p.sl):'不設'}／${p.rule?'停利 '+nf(p.tp)+'，最晚 '+esc(p.by.slice(5))+'（噴出規則）':p.by?'賣單 '+nf(p.tp)+'，到 '+esc(p.by.slice(5)):'停利 '+(p.tp?nf(p.tp):'不設')}</div></td><td class="num">${nf(cur)}</td><td class="num ${cls(pl)}">${pl>=0?'+':''}${money(pl)}<div class="small">${spct(pl/Math.abs(p.cost))}</div></td><td><button class="ghost" data-close="${k}">平倉</button>${p.side==='long'&&!p.by?`<button class="ghost" data-sellplan="${k}" style="margin-top:4px">掛賣單</button>`:''}</td></tr>`}).join('');
   const his=store.history.slice(-30).reverse().map(p=>`<tr><td style="text-align:left">${esc(nameOf(p.sid))} <span class="badge ${p.side==='short'?'dn':'up'}">${p.side==='short'?'空':'多'}</span><div class="small">${esc(p.d1)} → ${esc(p.d2)}｜${esc(p.why||'手動平倉')}</div></td><td class="num ${cls(p.pl)}">${p.cancel?'—':(p.pl>=0?'+':'')+money(p.pl)}</td></tr>`).join('');
   return h+(ord?`<div class="card"><h3>等待成交的限價單</h3><table><tbody>${ord}</tbody></table></div>`:'')+
     `<div class="card"><h3>持倉 <span class="small">${store.positions.length} 筆</span></h3>${pos?`<table><thead><tr><th>股票</th><th>現價</th><th>未實現</th><th></th></tr></thead><tbody>${pos}</tbody></table>`:'<p class="small">還沒有模擬持倉。</p>'}</div>`+
@@ -711,7 +736,7 @@ function simSummary(){
   let q=Math.max(1,Math.floor(+$('#qty').value||0));if(side==='short')q=Math.max(1000,Math.floor(q/1000)*1000);
   const sl=+$('#sl').value,tp=+$('#tp').value,amt=px*q;
   const risk=Math.abs(px-sl)*q,rew=Math.abs(tp-px)*q;
-  sum.innerHTML=`約 <b class="num">${money(amt)}</b> 元。碰到停損約虧 <b class="num dn">${money(risk)}</b> 元${tp?`，碰到停利約賺 <b class="num up">${money(rew)}</b> 元`:'，不設停利'}（未扣費用）。`;
+  sum.innerHTML=`約 <b class="num">${money(amt)}</b> 元。${sl>0?`碰到停損約虧 <b class="num dn">${money(risk)}</b> 元`:'不設停損'}${tp?`，碰到停利約賺 <b class="num up">${money(rew)}</b> 元`:'，不設停利'}（未扣費用）。`;
   const ok=side==='long'?(sl<px&&(!tp||tp>px)):(sl>px&&(!tp||tp<px));
   $('#buy').disabled=!(ok&&px>0);
 }
@@ -963,14 +988,37 @@ function btShortLine(dir){
 }
 /* 交易計畫：最上面一張結論卡，回答「這檔現在能不能買／我有這檔該怎麼辦」；其他收進「為什麼」 */
 function altStocks(sid){
-  const o=D.ov[sid],ok=x=>!x.etf&&!x.index&&x.mscore!=null&&x.mscore>=80&&x.sid!==sid;
+  const o=D.ov[sid],ok=x=>!x.etf&&!x.index&&x.mscore!=null&&x.mscore>=80&&x.sid!==sid&&(x.dma==null||x.dma>=0);   // 年線下的不推薦（P13 F5）
   let a=D.overview.filter(x=>ok(x)&&x.group===o.group).sort((p,q)=>q.mscore-p.mscore).slice(0,3),same=true;
   if(!a.length){same=false;a=D.overview.filter(ok).sort((p,q)=>q.mscore-p.mscore).filter((x,i,arr)=>arr.findIndex(y=>y.group===x.group)===i).slice(0,3)}
-  return a.length?`<p class="small" style="margin:6px 0 0">${same?'同族群現在相對強的':'現在相對強的（不同族群）'}：${a.map(x=>`<a href="#" data-gochart="${x.sid}">${esc(x.name)}（${x.mscore}）</a>`).join('、')}</p>`:'';
+  return a.length?`<p class="small" style="margin:6px 0 0">${same?'同族群現在相對強、站上年線的':'現在相對強、站上年線的（不同族群）'}：${a.map(x=>`<a href="#" data-gochart="${x.sid}">${esc(x.name)}（${x.mscore}）</a>`).join('、')}</p>`:'';
 }
 function capLine(noRisk){return`<p class="small mut" style="margin:8px 0 0">用你的總資金 ${money(prefs.cap)} 元${noRisk?'':'、每筆最多虧 '+prefs.risk+'%'} 算・<a href="#" data-setcap>修改</a></p>`}
 /* 部位大小（2026-12-16）：碰到停損最多虧總資金的 prefs.risk%，而且單一檔不超過總資金 10%（回測的分散做法）。
    回傳 {q 股數, risk 預算, dist 停損距離, wide 停損離太遠(>15%)} */
+/* P13（2027-01-02）同口徑回測：每天成交 5,000 萬以上、隔天開盤買（開盤漲停放現金）、含手續費稅和一般滑價、模型 1.4；
+   噴出＝前 10 檔、+20% 停利或第 20 天賣；分數＝前 10 名、抱 20 天。0050 是同期間含息。報告：2027-01-02_P13_self_review.md */
+const P13={per:'2017 年到 2026 年 10 月，不含 2026 年 11 月起的大跌',surge:0.19,surge_lo:0.05,surge_hi:0.36,surge_mdd:0.49,surge_worst:0.60,score:0.12,score_lo:0.06,score_hi:0.21,score_mdd:0.34,bench:0.24,bench_mdd:0.34};
+const p13Score=()=>`扣掉成本和滑價後，過去「分數前 10 名」年化約 <b>${pct(P13.score,0)}</b>，同期 0050 約 <b>${pct(P13.bench,0)}</b>（每天成交 5,000 萬以上、抱 20 天；${P13.per}）。`;
+const mdw=d=>d?`${+d.slice(5,7)}/${+d.slice(8,10)} 週${'日一二三四五六'[new Date(d+'T12:00:00Z').getUTCDay()]}`:'—';
+/* 上線還沒滿 20 個已對答案的交易日：寫清楚不能判斷；暫時數字收起來。滿 20 天後交給事先訂好的警報 */
+function liveWait(kind){
+  const L=kind==='surge'?(SG&&SG.live):D.live_m,A=L&&L.alarm;if(!A||A.state!=='collecting')return'';const I=L.interim;
+  return`<div class="lwait"><b>上線未滿 20 天，還不能判斷</b><div class="small">目前只有回測成績，${L.checked?`已對答案 ${L.checked} 天`:`第一次對答案約 ${mdw(L.due_hint)}`}。</div>${I?`<details><summary>看目前的暫時數字</summary><p class="small">到 ${mdw(I.to)}收盤：${kind==='surge'?'噴出前 10 檔':'分數 80 以上'}平均 <b class="num ${cls(I.top)}">${spct(I.top,1)}</b>，全部股票 <span class="num">${spct(I.all,1)}</span>。從每天名單的收盤算起、${I.days} 天平均、沒扣成本。還沒抱滿 20 天，不是正式結果。</p></details>`:''}</div>`;
+}
+/* 這檔今天是不是噴出清單前 10 名（0＝不是）。清單還沒載入時是 0 */
+function surgeRank(sid){return SG?surgeList().slice(0,10).findIndex(r=>r.sid===sid)+1:0}
+function surgeBox(sid){
+  const k=surgeRank(sid);if(!k)return'';const al=surgeAlarm();
+  return`<div class="card"><div class="verdict sgbox" style="margin:0"><div style="font-size:18px;font-weight:700">噴出清單第 ${k} 名</div><div style="margin-top:6px">${al?`<div style="margin-bottom:6px">${al}</div>`:''}想賭一個月內大漲：照噴出規則，<b>漲 20% 就賣，或第 20 個交易日（約 ${mdw(SG.exit_hint)}）賣</b>。沒有停損，<b>風險高</b>：過去約 4 成碰到 +20%，也約 4 成中途跌超過 15%。<a href="#" data-goview="surge">看噴出頁的做法</a></div></div>
+    <p class="small" style="margin:8px 0 0">下面是另一個模型「綜合分數」的看法（抱約 3 個月）。<b>兩個模型看的東西不同，選一種做法照著走，不要混用。</b></p></div>`;
+}
+/* 年線下的高分股：不列為買進建議（P13 F5；跟持股頁「年線下出場換股」同一條規則，P2） */
+function belowMA(sc,px,ma200,dd){
+  const B=D.hold_rules&&D.hold_rules[dd<-0.4?'deep_hi':'hi_below'];
+  return`<b class="num">${sc}</b> 分，股價 <span class="num">${nf(px)}</span>，年線 <span class="num">${nf(ma200)}</span>（低 ${pct(1-px/ma200,0)}）。<br>${B&&B.adv<0?`過去這類股票抱 60 個交易日，平均比換成 0050 <b>少 ${pct(-B.adv,1)}</b>。`:''}買了以後，持股頁也會建議換股。`+liveWait('score')+
+    `<details class="more"><summary>為什麼這樣分？</summary><p class="small">這跟持股頁用的是同一條規則（P2 研究），不是新加的條件。分數和排名照常顯示。${B?`這類股票指「${esc(B.name)}」。`:''}</p><p class="small">另外補算過（事後）：${P13.per}，每次只買年線下分數最高的 10 檔，扣掉成本後年化約 0%；只買年線上的約 11%。同期 0050 約 ${pct(P13.bench,0)}。</p></details>`;
+}
 /* 上線紀錄的警報（PROTOCOL 第 5 節，2026-12-16 事先訂好）：pause＝暫停買進建議；caution＝加註 */
 function liveAlarm(){const A=D.live_m&&D.live_m.alarm;return A?A.state:null}
 function alarmLine(){const A=D.live_m&&D.live_m.alarm,s_=A&&A.state;
@@ -990,10 +1038,11 @@ function shortShares(P){const per=Math.abs(P.price-P.stop),risk=prefs.cap*(+pref
 function panePlan(){
   const S=D.stocks[st.sid],o=D.ov[st.sid],m=modeFor(st.sid);
   if(S.thin)return`<div class="card"><h3>資料還太短</h3><p class="small">${esc(S.note)}。上市滿 ${70} 個交易日後，這裡會自動出現交易計畫。</p></div>`;
-  const nf_=newsFor(st.sid),ow=ovWarn(),held=holds.items.find(x=>x.sid===st.sid);
+  if(!SG&&!SGask){SGask=1;loadSurge().then(j=>{if(j&&st.tab==='plan')renderPane()})}
+  const nf_=newsFor(st.sid),ow=ovWarn(),held=holds.items.find(x=>x.sid===st.sid),sgk=held?0:surgeRank(st.sid);
   let h=(ow?`<div class="verdict bad"><b>今天開盤可能大幅跳空</b>（${ow.vals.TXN!=null?'台指期夜盤 '+spct(ow.vals.TXN,1):LVT[ow.level]+'級國際行情'}）。下面的價格是用 ${esc(D.generated)} 收盤算的，下單前用開盤價重新確認。</div>`:'')+
     (nf_.length?`<div class="verdict meh"><b>相關重磅消息</b>：${nf_.map(n=>esc(n.title)).join('；')}<span class="small">（細節在總覽）</span></div>`:'')+
-    (o.noscore&&!o.etf&&!o.index?`<p class="small mut">這檔今天沒有綜合分數：${esc(o.noscore)}。下面改用技術面規則判斷。</p>`:'');
+    (o.noscore&&!o.etf&&!o.index?`<p class="small mut">這檔今天沒有綜合分數：${esc(o.noscore)}。下面改用技術面規則判斷。</p>`:'')+(sgk?surgeBox(st.sid):'');
   const card=(cls_,title,body)=>`<div class="card"><div class="verdict ${cls_}" style="margin:0"><div style="font-size:18px;font-weight:700">${title}</div>${body?`<div style="margin-top:6px">${body}</div>`:''}</div>`;
   let why='',more='';
   /* ---- 1. 你持有這檔：跟持股頁同一個結論 ---- */
@@ -1032,32 +1081,34 @@ function panePlan(){
       const c=S.series.c,ma200=sma1(c,200),N=MKT?10:(D.overview.filter(x=>!x.etf&&!x.index&&x.mscore!=null&&x.mscore>=80).length||1);
       const per=prefs.cap/N,RQ=riskQty(P.price,suggestStop('long')),shN=Math.min(Math.floor(per/P.price),RQ.q||Math.floor(per/P.price)),H=D.model&&D.model.hold_period,cb=D.model&&D.model.calib&&D.model.calib.bins;
       const top=cb?cb[cb.length-1]:null,until=addTD(S.series.d[S.series.d.length-1],60);
-      if(liveAlarm()==='pause'){h+=card('meh','暫停買進建議',alarmLine())+capLine(1)+'</div>';}
-      else h+=card('good',`可以買：分數 ${sc}，買了抱約 3 個月`,(liveAlarm()==='caution'?`<div style="color:#b45309;margin-bottom:6px">${alarmLine()}</div>`:'')+
+      const H3=sgk?'抱 3 個月：':'',dd_=c[c.length-1]/Math.max(...c.slice(-252))-1;
+      if(liveAlarm()==='pause'){h+=card('meh',H3+'暫停買進建議',alarmLine())+capLine(1)+'</div>';}
+      else if(ma200&&P.price<ma200)h+=card('bad',H3+'分數高，但在年線下：不列為買進建議',(liveAlarm()==='caution'?`<div style="margin-bottom:6px">${alarmLine()}</div>`:'')+belowMA(sc,P.price,ma200,dd_))+altStocks(st.sid)+`</div>`;
+      else h+=card('good',`${H3}可以買：分數 ${sc}，買了抱約 3 個月`,(liveAlarm()==='caution'?`<div style="color:#b45309;margin-bottom:6px">${alarmLine()}</div>`:'')+
         `抱到 <b class="num">${until}</b> 左右（60 個交易日）再看：分數還在 80 以上就續抱，掉下來就換成當時分數高的股票。`+
-        (ma200?(P.price<ma200?`現在已經在年線 <span class="num">${nf(ma200)}</span> 下面，中間如果<b>分數掉到 80 以下</b>，就照持股健檢換掉。`:`中間如果<b>跌破年線 <span class="num">${nf(ma200)}</span>、而且分數掉到 80 以下</b>，就照持股健檢換掉。`):'')+
+        (ma200?`中間如果<b>收盤跌破年線 <span class="num">${nf(ma200)}</span></b>，就照持股健檢換掉。`:'')+
         (half?`<br>大盤正處於「${esc(rw.r.name)}」。回測（P5）：這種時候「先不買」或「只買一半」，長期報酬反而比較差；急跌的起點事先看不出來，所以風險要靠分散和股數大小控制。`:'')+
         (RQ.wide?`<br><b style="color:#b45309">這檔波動很大</b>：最近的轉折低點在 ${pct(RQ.dist,0)} 以下，照每筆最多虧 ${+prefs.risk||2}% 算，最多買 ${qtyTxt(RQ.q)}。`:'')+
-        (MKT?`<div class="small" style="margin-top:6px"><b>不要只買這一檔</b>：分散買 10 檔左右分數高的股票、每檔約總資金的十分之一（約 ${money(per)} 元、${lots(shN)}）。全市場回測「每次買分數最高的 10 檔」，每年比全部平均多約 ${spct(M_.port_cagr-M_.eq_cagr,1)}（起始日不同，年化從 ${spct(M_.port_cagr_lo,0)} 到 ${spct(M_.port_cagr_hi,0)}），抱久一點比每 20 天換好、成本也低。`:
+        (MKT?`<div class="small" style="margin-top:6px"><b>不要只買這一檔</b>：分散買 10 檔左右分數高的股票、每檔約總資金的十分之一（約 ${money(per)} 元、${lots(shN)}）。${p13Score()}抱久一點比每 20 天換好、成本也低。`:
         `<div class="small" style="margin-top:6px">過去的做法是<b>同時買現在所有 80 分以上的 ${N} 檔、平均分配</b>（用你的總資金，每檔約 ${money(per)} 元、${lots(shN)}）${H?`：每年比全部平均多賺約 ${spct(H.site.h60.excess_med,1)}，比每 20 天就換好（${H.site.years} 年裡 ${H.site.better} 年）`:''}。`)+
-        (top?`單一檔差很多：80 分以上的股票，之後 20 天贏過一半股票的機率約 ${pct(top.win,0)}，不是穩賺，<b>只買 1、2 檔結果主要看運氣</b>。`:'')+`</div>`)+capLine(1)+`</div>`;
+        (top?`單一檔差很多：80 分以上的股票，之後 20 天贏過一半股票的機率約 ${pct(top.win,0)}，不是穩賺，<b>只買 1、2 檔結果主要看運氣</b>。`:'')+`</div>`+liveWait('score'))+capLine(1)+`</div>`;
       more=`<details class="more"><summary>其他做法：短線計畫（有停損、最多 ${D.bt_short.long.t} 天）</summary>
         <p class="small">今天收盤買進，收盤跌破 <b class="num">${nf(P.stop)}</b> 就賣${P.target?`，漲到 <b class="num">${nf(P.target)}</b> 賣`:''}；最晚 <b class="num">${esc(P.exit_by)}</b> 收盤賣出。買多少依「每筆最多虧 ${prefs.risk}%」算，見下面。</p>
         <p class="small"><b>為什麼不是主要建議</b>：這種「分數剛到 80 就進場、停損、20 天內出場」的做法，跟隨便挑一天買幾乎沒有差別${H&&H.short_plan?`；改成可以抱 40、60 天也沒有通過驗證（${H.short_plan.years} 年裡 ${H.short_plan.years_better} 年較好）`:''}。</p>
         <dl class="kv" id="pout"></dl>${btShortLine(1)}</details>`;
     }else if(P.dir>0){
-      let sh=shortShares(P);if(half)sh=Math.floor(sh/2);
+      const sh=shortShares(P);
       const b=D.bt_short.long;
       h+=card('good',`可以買：${lots(sh)}（約 ${money(sh*P.price)} 元）`,
         `收盤跌破 <b class="num">${nf(P.stop)}</b> 就賣（${pct(P.stop_pct,0)}，最多虧約 ${money(sh*Math.abs(P.price-P.stop))} 元）${P.target?`，漲到 <b class="num">${nf(P.target)}</b> 賣`:''}；最晚 <b class="num">${esc(P.exit_by)}</b> 收盤賣出。`+
-        (half?`<br><b>大盤正處於「${esc(rw.r.name)}」</b>，是模型最容易錯的時候，所以部位已經減半。`:'')+
+        (half?`<br><b>大盤正處於「${esc(rw.r.name)}」</b>，是模型最容易錯的時候。`:'')+
         `<div class="small" style="margin-top:4px">過去這樣做：平均每筆 ${spct(b.out.avg,1)}、勝率 ${pct(b.out.win,0)}（${sc!=null?'綜合分數 '+sc:'技術面規則'}，2021 年後）。大約一半會賠錢，要靠停損控制。</div>`)+
         (sh===0?'<p class="small" style="color:var(--warn)">這個資金和風險設定連 1 股都買不了。</p>':'')+capLine()+`</div>`;
       more=`<details class="more"><summary>完整的買賣價位</summary><dl class="kv" id="pout"></dl></details><details class="more"><summary>過去這樣做的結果</summary>${btShortLine(1)}</details>`;
     }else if(P.dir===0){
-      h+=card('meh',`先不要買`,sc!=null?`綜合分數 <b>${sc}</b>，要到 80 以上（排進前 20%）才建議買。分數每天收盤後重算。`:`技術面還不明確，等趨勢、動能、訊號有兩項偏多再看。`)+altStocks(st.sid)+`</div>`;
+      h+=card('meh',sgk?'抱 3 個月：先不要買':`先不要買`,sc!=null?`綜合分數 <b>${sc}</b>，要到 80 以上（排進前 20%）才建議買。分數每天收盤後重算。`:`技術面還不明確，等趨勢、動能、訊號有兩項偏多再看。`)+altStocks(st.sid)+`</div>`;
     }else{
-      h+=card('bad',`不要買`,sc!=null?`綜合分數 <b>${sc}</b>，排在後 20%，接下來比較可能輸給其他股票。也不建議放空：回測裡放空平均是賠錢的。`:`技術面偏空：趨勢和動能都轉弱。`)+altStocks(st.sid)+`</div>`;
+      h+=card('bad',sgk?'抱 3 個月：不要買':`不要買`,sc!=null?`綜合分數 <b>${sc}</b>，排在後 20%，接下來比較可能輸給其他股票。也不建議放空：回測裡放空平均是賠錢的。`:`技術面偏空：趨勢和動能都轉弱。`)+altStocks(st.sid)+`</div>`;
     }
     why=(sc!=null?`<div class="meter"><i style="left:calc(${sc}% - 1px)"></i></div><div class="small" style="display:flex;justify-content:space-between"><span>0 相對弱</span><span>20</span><span>普通</span><span>80</span><span>相對強 100</span></div>
       <p class="small" style="margin-top:8px">綜合分數是 ${D.model&&D.model.universe_kind==='market'?`全市場成交量夠的 ${D.score_n} 檔`:`${D.universe} 檔`}股票的排名（${sc} 分 = 排在 ${sc}% 的股票前面），<b>不是會漲的機率</b>。會不會漲主要看大盤。</p>`+
@@ -1074,15 +1125,14 @@ function calcPlan(){
   const S=D.stocks[st.sid],m=modeFor(st.sid),cap=Math.max(0,+prefs.cap||0),inv=Math.max(0,+prefs.inv||0);
   if(m==='short'){
     const P=S.short;if(P.dir<=0)return;
-    const per=Math.abs(P.price-P.stop),riskAmt=cap*(+prefs.risk||0)/100,rw=regimeWarn();
-    let sh=shortShares(P);if(rw&&rw.bad)sh=Math.floor(sh/2);
+    const per=Math.abs(P.price-P.stop),riskAmt=cap*(+prefs.risk||0)/100,sh=shortShares(P);
     const amt=sh*P.price,loss=sh*per+amt*(P.dir>0?D.cost_round:D.cost_short),gain=P.target?sh*Math.abs(P.target-P.price)-amt*(P.dir>0?D.cost_round:D.cost_short):null;
     const capped=Math.floor(riskAmt/per)>sh;
     out.innerHTML=`<dt>進場價</dt><dd class="num">${nf(P.price)}（今日收盤）</dd>`+
       `<dt>停損價</dt><dd class="num"><b>${nf(P.stop)}</b>（${P.dir>0?'跌':'漲'} ${pct(P.stop_pct)}）</dd>`+
       (P.target?`<dt>停利價</dt><dd class="num"><b>${nf(P.target)}</b>（${P.dir>0?'漲':'跌'} ${pct(Math.abs(P.target/P.price-1))}）</dd>`:`<dt>停利</dt><dd><b>不設</b><br><span class="small">回測顯示「漲到某價就賣」反而少賺：大漲的股票常常繼續漲。讓它跑到最晚出場日再賣。</span></dd>`)+
       `<dt>最晚出場</dt><dd>約 <b class="num">${esc(P.exit_by)}</b><br><span class="small">第 ${P.t} 個交易日${P.target?'，沒碰到停損停利也出場':'收盤賣出，除非先跌破停損'}</span></dd>`+
-      `<dt>${P.dir>0?'可買':'可空'}</dt><dd><b class="num">${lots(sh)}</b><br><span class="small num">約 ${money(amt)} 元${capped?'（受資金或大盤風險限制）':''}</span></dd>`+
+      `<dt>${P.dir>0?'可買':'可空'}</dt><dd><b class="num">${lots(sh)}</b><br><span class="small num">約 ${money(amt)} 元${capped?'（受資金限制）':''}</span></dd>`+
       `<dt>碰到停損</dt><dd class="num dn">−${money(loss)} 元</dd>`+(gain!=null?`<dt>碰到停利</dt><dd class="num up">+${money(gain)} 元</dd>`:`<dt>過去平均</dt><dd class="small">這種進場方式平均每筆 <span class="num ${cls(D.bt_short[P.dir>0?'long':'short'].out.avg)}">${spct(D.bt_short[P.dir>0?'long':'short'].out.avg,1)}</span>，約 ${money(sh*P.price*D.bt_short[P.dir>0?'long':'short'].out.avg)} 元（只是平均，每筆差很多）</dd>`)+
       (sh===0?`<dt></dt><dd class="small" style="color:var(--warn)">${P.dir<0?'放空只能整張，這個本金和風險設定不夠空 1 張':'這個本金和風險設定連 1 股都買不了'}</dd>`:'');
   }else{
@@ -1124,7 +1174,7 @@ function pageHome(){
   </div>
   <div class="card"><h3>族群強弱</h3><div id="hm-ind"><p class="small">載入中…</p></div></div>
   <div class="sumgrid">
-    <div class="card" style="border-top:3px solid #1a6dff"><h3>全市場今天分數最高</h3><div id="hm-top"><p class="small">載入中…</p></div></div>
+    <div class="card" style="border-top:3px solid #1a6dff"><h3>分數最高，而且站上年線</h3><div id="hm-top"><p class="small">載入中…</p></div></div>
     <div class="card" style="border-top:3px solid #ea580c"><h3>這個月可能噴的股票 <span class="tg" style="font-size:11px;padding:0 5px;border-radius:4px;background:var(--warnbg);color:var(--warn);font-weight:400">高風險</span></h3><div id="hm-surge"><p class="small">載入中…</p></div></div>
   </div>
   ${M_.q5_ex?`<p class="small">分數可信嗎：回測（每年只用以前的資料），全市場分數最高的 20% 股票，之後 20 天平均贏全部股票 <b class="num">${spct(M_.q5_ex.mean,1)}</b>；單一檔差很多，不是穩賺。<a href="#" data-goview="stats">看統計</a></p>`:''}
@@ -1196,7 +1246,7 @@ async function plChart(){
 function homeHold(){
   const h=$('#hm-hold');if(!h||st.view!=='home')return;
   const V=Object.entries(holdInfo),bad=V.filter(([,v])=>v.cls==='bad');
-  const why=v=>v.trailHit?'收盤跌破移動停利線，賣出保住獲利':v.sell?'跌破年線，出場換股':'單一檔太集中，減碼到 30% 以下';
+  const why=v=>v.trailHit?'收盤跌破移動停利線，賣出保住獲利':v.k==='surge'&&v.sell?v.act:v.stopHit?'收盤跌破你設的停損，請決定是否出場':v.sell?'跌破年線，出場換股':'單一檔太集中，減碼到 30% 以下';
   h.innerHTML=plSummary(true)+(bad.length?`<p style="margin-top:10px"><b>${bad.length} 檔要處理：</b></p><ul style="padding-left:18px;margin:4px 0">${bad.map(([s,v])=>`<li><a href="#" data-gochart="${s}">${esc(v.name)}</a>：${why(v)}</li>`).join('')}</ul>`:
     `<p>持股 ${V.length} 檔，<b>今天不用動作</b>。都在可以續抱的狀況，守住各自的停損／停利線就好。</p>`)+`<p><button class="ghost" data-goview="hold">看持股健檢</button></p>`;
 }
@@ -1264,9 +1314,9 @@ async function homeFill(){
     !SCRN.prev_day?'<p class="small">明天開始會顯示變化（要跟上一個交易日比）。</p>':
     `<p class="small" style="margin:0">追蹤的 ${fl.length} 檔，跟 ${esc(SCRN.prev_day)} 比：</p><div class="chips2">${HEVT.map(([k,t])=>{const n=ev.filter(e=>e[0]===k).length;return`<button data-hev="${k}" aria-pressed="false" ${n?'':'disabled style="opacity:.5"'}>${t}<b class="num">${n}</b></button>`}).join('')}</div><div id="hm-evl"><p class="small mut">點上面的標籤看是哪幾檔。</p></div>`+
     `<p><button class="ghost" data-goview="fol">看全部追蹤（${fl.length} 檔）</button></p>`;
-  const top=SCRN.rows.filter(r=>r[4]!=null&&r[7]!=null&&r[7]>=5000).sort((a,b)=>(a[14]??1e9)-(b[14]??1e9)).slice(0,5);
+  const top=SCRN.rows.filter(r=>r[4]!=null&&r[4]>=80&&r[7]!=null&&r[7]>=5000&&r[10]!=null&&r[10]>=0).sort((a,b)=>(a[14]??1e9)-(b[14]??1e9)).slice(0,5);
   surgeHome();
-  t.innerHTML=(alarmLine()?`<p class="small" style="color:#b45309">${alarmLine()}</p>`:'')+`<ul class="mini">${top.map(r=>`<li><a href="#" data-go="${r[0]}"><span><b>${esc(r[1])}</b> <span class="mut">${r[0]}</span><br><span class="sub">${esc(r[3]||'')}・${nf(r[5])} <span class="${cls(r[6])}">${spct(r[6],2)}</span></span></span>${scoreBar(r[4])}</a></li>`).join('')}</ul><p class="small">每天成交 5,000 萬以上的股票裡排名最前面的 5 檔。分數 80 以上不代表一定會漲；回測過的做法是分散買 10 檔左右、抱約 3 個月。</p><p><button class="ghost" data-goview="pick">看選股頁</button></p>`;
+  t.innerHTML=(alarmLine()?`<p class="small" style="color:#b45309">${alarmLine()}</p>`:'')+`${top.length?'':'<p>今天沒有「分數 80 以上、又站上年線」的股票。</p>'}<ul class="mini">${top.map(r=>`<li><a href="#" data-go="${r[0]}"><span><b>${esc(r[1])}</b> <span class="mut">${r[0]}</span><br><span class="sub">${esc(r[3]||'')}・${nf(r[5])} <span class="${cls(r[6])}">${spct(r[6],2)}</span></span></span>${scoreBar(r[4])}</a></li>`).join('')}</ul><p class="small">分數 80 以上、站上年線、每天成交 5,000 萬以上的股票裡，排名最前面的 5 檔。不代表一定會漲；回測過的做法是分散買 10 檔左右、抱約 3 個月。</p><p><button class="ghost" data-goview="pick">看選股頁</button></p>`;
 }
 
 /* ---------- 右側面板切換 ---------- */
@@ -1329,9 +1379,10 @@ function liteHoldCard(it,L){
   const sit=plp<=-0.03?'loss':plp>=0.03?'gain':'flat',T_=liteTech(L);
   const tech=[T_.ma20&&['月線（20 日）',T_.ma20],T_.ma60&&['季線（60 日）',T_.ma60],T_.ma200&&['年線（200 日）',T_.ma200]].filter(Boolean).map(([n,v])=>`<li>${px>=v?'▲ 站在':'▼ 跌破'}${n} <span class="num">${nf(v)}</span></li>`).join('');
   const S={lite:true,noscore:L.noscore,atr:L.atr||px*0.02,series:{c:L.c},short:{mscore:L.score}};
+  const dates=liteDates(L),LN=holdLines(it,dates,L.c,px,L.support,S.atr,sit==='gain');
   return`<dl class="kv"><dt>持有</dt><dd class="num">${lots(q)}，成本 ${nf(it.cost)}</dd><dt>現價</dt><dd class="num">${nf(px)}（${esc(L.day)}）</dd><dt>帳上損益（扣賣出費用）</dt><dd class="num ${cls(pl)}"><b>${pl>=0?'+':''}${money(pl)} 元（${spct(plp)}）</b></dd></dl>
     <p><span class="vd ${sit==='loss'?'s':sit==='gain'?'l':'n'}">${sit==='loss'?'目前套牢':sit==='gain'?'目前有賺':'接近成本'}</span>　${L.score!=null?`綜合分數 <b>${L.score}</b>（全市場第 ${L.rank} 名）`:'沒有綜合分數'}</p>
-    <ul class="small" style="padding-left:18px;margin:6px 0">${tech}</ul>`+holdVerdict(it,S,{px,q,pl,plp,sit,support:L.support,atr:S.atr,lst:0,lp:null})+
+    <ul class="small" style="padding-left:18px;margin:6px 0">${tech}</ul>`+holdVerdict(it,S,{px,q,pl,plp,sit,support:LN.sl,sug:L.support,LN,atr:S.atr,lst:0,lp:null,dates,h:null})+
     `<p class="small mut">這檔不在自選股，用簡易資料判斷（沒有型態和長期判斷）。<a href="#" data-gochart="${esc(it.sid)}">看這檔的簡易頁</a></p>`;
 }
 function liteChart(L){
@@ -1350,12 +1401,14 @@ function litePage(L){
   const T_=liteTech(L),sc=L.score,M_=D.model||{},cb=M_.calib&&M_.calib.bins,top=cb?cb[cb.length-1]:null,held=holds.items.find(x=>x.sid===L.sid);
   const box=(c_,t,b)=>`<div class="card"><div class="verdict ${c_}" style="margin:0"><div style="font-size:18px;font-weight:700">${t}</div><div style="margin-top:6px">${b}</div></div></div>`;
   const thin=L.liq!=null&&L.liq<5e7?`<div class="small" style="margin-top:6px">這檔每天平均成交約 ${money(Math.round(L.liq/1e4))} 萬元，量不大：買賣的價差和滑價會吃掉一部分報酬，大筆買賣也不容易成交。</div>`:'';
+  const sgb=held?'':surgeBox(L.sid),H3=sgb?'抱 3 個月：':'';
   let v;
   if(sc==null)v=box('meh','今天沒有綜合分數',`原因：${esc(L.noscore||'資料不足')}。模型只在「成交量夠、上市滿 120 個交易日」的股票驗證過，所以這檔不給買賣建議。`);
-  else if(sc>=80&&liveAlarm()==='pause')v=box('meh',`分數 ${sc}：暫停買進建議`,alarmLine());
-  else if(sc>=80)v=box('good',`分數 ${sc}：可以列入候選`,(liveAlarm()==='caution'?`<div style="color:#b45309;margin-bottom:6px">${alarmLine()}</div>`:'')+`全市場 <b>${L.n}</b> 檔裡排第 <b>${L.rank}</b> 名（前 20%）。回測過的做法是買了抱約 3 個月：到 <b class="num">${addTD(L.day,60)}</b> 左右再看，分數還在 80 以上就續抱，掉下來就換成當時分數高的股票。`+
-    `<div class="small" style="margin-top:6px"><b>不要只買這一檔</b>：分散買 10 檔左右分數高的股票、每檔約總資金的十分之一。${M_.port_cagr!=null?`全市場回測「每次買分數最高的 10 檔」，每年比全部平均多約 ${spct(M_.port_cagr-M_.eq_cagr,1)}。`:''}${top?`單一檔差很多：80 分以上的股票，之後 20 天贏過一半股票的機率約 ${pct(top.win,0)}，不是穩賺。`:''}</div>`+thin);
-  else v=box('meh','先不要買',`綜合分數 <b>${sc}</b>${L.score1!=null?`（今天單日 ${L.score1}）`:''}，全市場 ${L.n} 檔裡排第 ${L.rank} 名。要到 80 以上（排進前 20%）才建議買。分數每天收盤後重算。`+thin);
+  else if(sc>=80&&liveAlarm()==='pause')v=box('meh',`${H3}分數 ${sc}，暫停買進建議`,alarmLine());
+  else if(sc>=80&&T_.ma200&&L.px<T_.ma200)v=box('bad',H3+'分數高，但在年線下：不列為買進建議',(liveAlarm()==='caution'?`<div style="margin-bottom:6px">${alarmLine()}</div>`:'')+belowMA(sc,L.px,T_.ma200,T_.dd)+thin);
+  else if(sc>=80)v=box('good',`${H3}分數 ${sc}，可以列入候選`,(liveAlarm()==='caution'?`<div style="color:#b45309;margin-bottom:6px">${alarmLine()}</div>`:'')+`全市場 <b>${L.n}</b> 檔裡排第 <b>${L.rank}</b> 名（前 20%）。回測過的做法是買了抱約 3 個月：到 <b class="num">${addTD(L.day,60)}</b> 左右再看，分數還在 80 以上就續抱，掉下來就換成當時分數高的股票。`+
+    `<div class="small" style="margin-top:6px"><b>不要只買這一檔</b>：分散買 10 檔左右分數高的股票、每檔約總資金的十分之一。${p13Score()}${top?`單一檔差很多：80 分以上的股票，之後 20 天贏過一半股票的機率約 ${pct(top.win,0)}，不是穩賺。`:''}</div>`+liveWait('score')+thin);
+  else v=box('meh',H3+'先不要買',`綜合分數 <b>${sc}</b>${L.score1!=null?`（今天單日 ${L.score1}）`:''}，全市場 ${L.n} 檔裡排第 ${L.rank} 名。要到 80 以上（排進前 20%）才建議買。分數每天收盤後重算。`+thin);
   const why=sc!=null?`<div class="meter"><i style="left:calc(${sc}% - 1px)"></i></div><div class="small" style="display:flex;justify-content:space-between"><span>0 相對弱</span><span>20</span><span>普通</span><span>80</span><span>相對強 100</span></div>`+
     (L.why&&L.why.length?`<h4>影響最大的幾項指標，這檔排在哪</h4><ul class="why2">${L.why.map(w=>`<li><span>${esc(w.name)}</span><i style="width:${Math.round(w.pct*100)}%"></i><b class="num">${Math.round(w.pct*100)}</b></li>`).join('')}</ul><p class="small">數字是在今天全市場有分數的股票裡的百分位，越高代表這項數值越大，不是越大越好。</p>`:''):'';
   const tl=[T_.ma20&&['月線（20 日）',T_.ma20],T_.ma60&&['季線（60 日）',T_.ma60],T_.ma200&&['年線（200 日）',T_.ma200]].filter(Boolean).map(([n,x])=>`<li>${L.px>=x?'▲ 站在':'▼ 跌破'}${n} <span class="num">${nf(x)}</span></li>`).join('')+`<li>離一年最高點 <span class="num">${spct(T_.dd,0)}</span></li>`;
@@ -1367,7 +1420,7 @@ function litePage(L){
   return`<h2>${esc(L.name)} <span class="mut" style="font-weight:400">${esc(L.sid)}</span></h2>
     <p class="lead"><span class="num ${cls(L.chg)}" style="font-size:20px;font-weight:700">${nf(L.px)}</span> <span class="num ${cls(L.chg)}">${spct(L.chg,2)}</span>　${esc(L.mkt)}${L.ind?'・'+esc(L.ind):''}・${esc(L.day)} 收盤</p>
     <p class="small mut">簡易頁：這檔不在自選股，只有分數、走勢和基本數字。</p>
-    <div style="max-width:760px">${v}
+    <div style="max-width:760px">${sgb}${v}
     <p style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">${followBtn(L.sid)}${held?`<a href="#" data-lhold="${esc(L.sid)}">這檔已經在持股健檢裡，去看</a>`:`<button class="ghost" data-lhold="${esc(L.sid)}">我有這檔：加到持股健檢</button>`}</p>
     <div class="card"><h3>近一年走勢</h3>${liteChart(L)}<ul class="small" style="padding-left:18px;margin:6px 0">${tl}</ul></div>
     <div class="card"><h3>基本數字</h3>${kv}</div>
@@ -1381,6 +1434,7 @@ async function openLite(sid){
   setView('lite');scrollTo(0,0);
   const el=$('#p-lite');el.innerHTML='<p class="small" style="padding:16px">載入中…</p>';
   let L;try{L=await loadLite(sid)}catch(e){el.innerHTML=`<div class="card"><p>${esc(sid)} 沒有資料：可能已經下市、停止交易，或不是上市櫃普通股。</p>${isFol(sid)?followBtn(sid):''}</div>`;return}
+  await loadSurge();
   if(st.view==='lite')el.innerHTML=litePage(L);
 }
 $('#p-lite').addEventListener('click',async e=>{const f=e.target.closest('[data-follow]');if(f){toggleFollow(f.dataset.follow);const L=LITE[f.dataset.follow];if(L)L.then(x=>{if(st.view==='lite')$('#p-lite').innerHTML=litePage(x)}).catch(()=>{$('#p-lite .card').innerHTML='<p>已取消追蹤。</p>'});return}
@@ -1437,15 +1491,15 @@ function pickRow(r){
     const lv=own(r[0])&&D.ov[r[0]].etf&&D.ov[r[0]].lstat!=null&&LV[D.ov[r[0]].lstat]?'・長期 '+LV[D.ov[r[0]].lstat][0]:'';
     return`<li>${starBtn(r[0])}<button data-go="${r[0]}"><span><b>${esc(r[1])}</b> <span class="mut">${r[0]}</span>${own(r[0])?'<span class="tg">自選股・完整頁</span>':''}<br><span class="small mut">${esc(r[2])}${r[3]?'・'+esc(r[3]):''}${lv}</span></span>
       <span class="px2"><span class="num ${cls(r[6])}">${nf(r[5])}</span><br><span class="num small ${cls(r[6])}">${spct(r[6],2)}</span></span><span>${scoreBar(sc)}</span>
-      <span class="why">${r[14]?`全市場第 ${r[14]} 名・`:''}成交 ${amt(r[7])}・60 日比大盤 ${sg(r[8])}・離年線 ${sg(r[10])}・殖利率 ${r[12]!=null?r[12].toFixed(1)+'%':'—'}・本益比 ${r[11]!=null?nf(r[11]):'—'}・營收年增 ${sg(r[13])}</span></button></li>`};
+      <span class="why">${sc!=null&&sc>=80&&r[10]!=null&&r[10]<0?'<b style="color:#b45309">年線下，不列為買進建議</b>・':''}${r[14]?`全市場第 ${r[14]} 名・`:''}成交 ${amt(r[7])}・60 日比大盤 ${sg(r[8])}・離年線 ${sg(r[10])}・殖利率 ${r[12]!=null?r[12].toFixed(1)+'%':'—'}・本益比 ${r[11]!=null?nf(r[11]):'—'}・營收年增 ${sg(r[13])}</span></button></li>`};
   return row(r);
 }
 function pickHead(rows,n80,nsc,inds,sel){
-  return pageHead('pick','選股：全市場誰比較強','依<b>綜合分數</b>把全市場排名：分數越高，未來一個月越可能贏過大部分股票。適合<b>分散買 10 檔左右、抱約 3 個月</b>。想找一個月內可能大漲的看「噴出」；你自己關心的股票看「追蹤」。')+`${alarmLine()?`<div class="notice" style="border-left:3px solid #d97706;margin-bottom:10px">${alarmLine()}</div>`:''}<p class="lead" style="margin-bottom:12px">全市場 ${SCRN.rows.length} 檔上市櫃普通股，資料到 ${esc(SCRN.day)} 收盤。有綜合分數的 ${nsc} 檔，其中 80 分以上（前 20%）${n80} 檔。</p>
+  return pageHead('pick','選股：全市場誰比較強','依<b>綜合分數</b>把全市場排名：分數越高，未來一個月越可能贏過大部分股票。適合<b>分散買 10 檔左右、抱約 3 個月</b>。想找一個月內可能大漲的看「噴出」；你自己關心的股票看「追蹤」。')+`${alarmLine()?`<div class="notice" style="border-left:3px solid #d97706;margin-bottom:10px">${alarmLine()}</div>`:''}<p class="lead" style="margin-bottom:12px">全市場 ${SCRN.rows.length} 檔上市櫃普通股，資料到 ${esc(SCRN.day)} 收盤。有綜合分數的 ${nsc} 檔，其中 80 分以上（前 20%）${n80} 檔，<b>80 分以上又站上年線、列為買進建議的 ${SCRN.rows.filter(r=>r[4]!=null&&r[4]>=80&&r[10]!=null&&r[10]>=0).length} 檔</b>。</p>
   <div class="card"><div class="pkf">
     <label>市場${sel('mkt',[['all','全部'],['上市','上市'],['上櫃','上櫃']])}</label>
     <label>產業${sel('ind',[['','全部產業'],...Object.keys(inds).sort((a,b)=>inds[b]-inds[a]).map(k=>[k,`${k}（${inds[k]}）`])])}</label>
-    <label>分數${sel('sc',[['scored','有分數的'],['80','80 以上（可列入候選）'],['50','50 以上'],['low','20 以下（相對弱）'],['none','沒有分數的'],['all','全部']])}</label>
+    <label>分數${sel('sc',[['scored','有分數的'],['80','80 以上'],['50','50 以上'],['low','20 以下（相對弱）'],['none','沒有分數的'],['all','全部']])}</label>
     <label>每天成交金額${sel('liq',[[0,'不限'],[5000,'5,000 萬以上'],[10000,'1 億以上'],[50000,'5 億以上']])}</label>
     <label>年線${sel('ma',[['all','不限'],['up','站上年線'],['down','跌破年線']])}</label>
     <label>排序${sel('sort',Object.entries(PKS).map(([k,v])=>[k,v[0]]))}</label>
@@ -1453,6 +1507,8 @@ function pickHead(rows,n80,nsc,inds,sel){
     <p class="small" style="margin:10px 0 0">符合 <b class="num">${rows.length}</b> 檔${rows.length>PKN?`，先顯示前 ${PKN} 檔`:''}。點任何一檔看它的頁面（自選股是完整頁，其他是簡易頁）；按 ☆ 加到「追蹤」頁，自選股預設已經追蹤。</p></div>
   <details class="card more"><summary><b>怎麼用這一頁</b></summary><ul class="small" style="padding-left:18px">
     <li>回測過的做法是：<b>分散買分數最高的 10 檔左右</b>、每檔約總資金的十分之一，<b>抱約 3 個月</b>，到期時分數還在 80 以上就續抱，掉下來就換成當時分數高的股票。單買一檔差很多，不是穩賺。</li>
+    <li><b>年線下的股票，分數再高也不列為買進建議</b>：持股頁的規則是跌破年線就換股（P2 研究），兩邊要一致。想只看列為建議的，把「分數」設 80 以上、「年線」設站上年線。</li>
+    <li>${p13Score()}</li>
     <li>分數每天收盤後重算，是「跟今天全部股票比」的排名，不是漲跌預測的百分比。</li>
     <li>每天成交金額小的股票（例如不到 5,000 萬），買賣價差和滑價會吃掉一部分報酬，大筆買賣也不容易成交。想照做的話，可以先把「每天成交金額」設成 5,000 萬以上。</li>
     <li>其他排序（比大盤強、殖利率、營收）只是方便找股票，<b>沒有回測過</b>；建議還是以分數為主。</li>
@@ -1469,7 +1525,7 @@ $('#p-pick').addEventListener('click',e=>{
 /* ---------- 頁面：這個月可能噴的股票（P6 噴出模型，2026-12-16 上線） ---------- */
 /* 研究：research/reports/2026-12-16_P6_surge_model.md。規則照回測：隔天開盤買、+20% 停利、第 20 個交易日收盤賣、分散 10 檔各 10%。
    上線警報：PROTOCOL 第 6 節。 */
-let SG=null,SGp=null;
+let SG=null,SGp=null,SGask=0;
 let SGL=LS.get('tw-surge-liq');if(SGL==null)SGL=5000;
 function loadSurge(){if(SG)return Promise.resolve(SG);
   if(!SGp)SGp=fetch('m/surge.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{SG=j;return j}).catch(()=>{SGp=null;return null});return SGp}
@@ -1513,12 +1569,16 @@ async function pageSurge(){
   el.innerHTML=pageHead('surge','噴出：這個月可能大漲的 10 檔','<b>高風險</b>。挑一個月內最可能漲到 <b>+20%</b> 的股票，照規則<b>隔天開盤買、碰到 +20% 賣、最晚第 20 個交易日賣</b>。跟「選股」不同：選股挑穩定比別人強的，這裡挑波動大、賭大漲的，大跌也多。')+`
   ${SG.stale?`<div class="notice" style="border-left:3px solid #d97706;margin-bottom:10px">今天的全市場資料沒抓到，<b>清單沿用 ${esc(SG.stale)} 收盤後算的</b>，股價也是那天的。</div>`:''}
   ${al?`<div class="notice" style="border-left:3px solid #d97706;margin-bottom:10px">${al}</div>`:''}
-  <div class="verdict bad"><b>高風險清單，先看這段。</b>回測（2017–2026，每年只用以前的資料）：清單前 10 檔一個月內<b>約 4 成碰到 +20%</b>（一般股票約 1.3 成），但<b>也約 4 成會先跌超過 15%</b>。整組照規則操作，帳上最多曾經少 <b>44%</b>（最差的起始日 53%），比 0050 的 34% 深很多。</div>
+  <div class="verdict bad"><b>高風險清單。</b>扣掉成本和滑價後，過去的報酬<b>低於 0050</b>。一個月內約 4 成碰到 +20%（一般股票約 1.5 成），但<b>也約 4 成中途跌超過 15%</b>。</div>
+  <div class="scen"><div><span class="small">噴出年化</span><b>約 <span class="num">${pct(P13.surge,0)}</span></b></div><div><span class="small">0050 年化</span><b>約 <span class="num">${pct(P13.bench,0)}</span></b></div><div><span class="small">最慘曾經少</span><b>約 <span class="num">${pct(P13.surge_worst,0)}</span></b></div></div>
+  <p class="small">${P13.per}。開始買的日子不同，年化從 ${pct(P13.surge_lo,0)} 到 ${pct(P13.surge_hi,0)}。</p>
+  ${SG.corr?`<div class="lwait"><b>${SG.corr.top-SG.corr.rand>=0.05?'這 10 檔常常一起漲跌':'這 10 檔一起漲跌的程度'}</b><div class="small">近 ${SG.corr.n} 天同漲同跌程度 <b class="num">${SG.corr.top.toFixed(2)}</b>，成交夠大的股票隨便挑 10 檔是 <b class="num">${SG.corr.rand.toFixed(2)}</b>（1 代表完全一起動，0 代表沒關係）。</div></div>`:''}
+  ${liveWait('surge')}
   <p class="lead">資料到 ${esc(SG.day)} 收盤。模型預測「明天開盤買進後，20 個交易日內最多漲到多少」，下面是全市場 ${SG.n} 檔裡最可能大漲的。</p>
   <div class="card"><h3>怎麼做（照回測的規則）</h3><ol class="small" style="padding-left:18px;margin:4px 0">
-    <li><b>隔天（約 ${esc(SG.buy_hint)}）開盤買</b>。開盤就漲停、買不到的跳過，<b>不要追高</b>；建議掛限價，不要用市價。</li>
+    <li><b>下個交易日 ${mdw(SG.buy_hint)}開盤買</b>。開盤前掛買單，價格設在<b>漲停價</b>，這樣會用開盤價成交。「開高 3% 或 5% 就不買」測試過，沒有比較好。開盤就漲停、買不到的，改買第 11 名以後的。</li>
     <li>買到後<b>馬上掛 +20% 停利單</b>（你的買進價 × 1.2，下面的「停利約」是用今天收盤估的）。</li>
-    <li>沒碰到 +20%，就在<b>第 20 個交易日（約 ${esc(SG.exit_hint)}）收盤賣出</b>，不管賺賠。</li>
+    <li>沒碰到 +20%，就在<b>第 20 個交易日（${mdw(SG.exit_hint)}）收盤賣出</b>，不管賺賠。</li>
     <li><b>分散買 10 檔，每檔總資金 10%</b>（你的總資金 ${money(prefs.cap)} 元，每檔約 ${money(prefs.cap*0.1)} 元）。一檔先跌 15% 約等於總資金虧 1.5%。<a href="#" data-setcap>修改總資金</a></li>
     <li>回測的規則<b>沒有停損</b>：中途跌下去也照規則抱到第 20 天。加停損沒有驗證過，反而可能在反彈前被洗出場。</li></ol>
     <p class="small" style="margin:8px 0 0">只看每天成交金額 ${sel}</p></div>
@@ -1526,17 +1586,17 @@ async function pageSurge(){
   ${surgeProfile(top)}
   ${more.length?`<details class="card more"><summary><b>第 11～${10+more.length} 名</b>（前 10 檔有買不到或不想買的，依序往下遞補）</summary><ul class="ov pk">${more.map((r,i)=>surgeRow(r,i+10)).join('')}</ul></details>`:''}
   <div class="card"><h3>上線後的成績</h3>${live}<p class="small mut">規則事先訂好（研究規則第 6 節）：滿 20 天後，前 10 檔碰到 +20% 的比例不到全部股票的 2 倍就加註；滿 40 天還不到 1.3 倍、而且照停利規則沒贏全部股票，就暫停買進建議。</p></div>
-  <details class="card more"><summary><b>回測數字</b>（2017–2026）</summary>
-    <table class="small" style="width:100%;border-collapse:collapse;margin-top:6px"><thead><tr><th style="text-align:left">照規則操作（扣手續費和稅）</th><th>年化</th><th>帳上最多少掉</th></tr></thead><tbody>
-    <tr><td>噴出清單前 10 檔</td><td class="num">28.8%</td><td class="num">44%</td></tr>
-    <tr><td>同樣規則、改用綜合分數挑</td><td class="num">19.4%</td><td class="num">27%</td></tr>
-    <tr><td>0050（一直抱著）</td><td class="num">22.4%</td><td class="num">34%</td></tr></tbody></table>
-    <p class="small">年化是 20 種起始日的中位數（最差 15.9%、最好 46.1%）。分段看：2017–2020 年 31% vs 0050 18%；2021–2023 年 23% vs 7%；<b>2024–2026 年 28% vs 0050 的 47%</b>，最近三年輸給 0050。</p></details>
+  <details class="card more"><summary><b>回測數字</b>（跟網站清單同樣條件）</summary>
+    <table class="small" style="width:100%;border-collapse:collapse;margin-top:6px"><thead><tr><th style="text-align:left">扣掉手續費、稅和一般滑價</th><th>年化</th><th>一般最多少掉</th><th>最差最多少掉</th></tr></thead><tbody>
+    <tr><td>噴出清單前 10 檔</td><td class="num">${pct(P13.surge,0)}</td><td class="num">${pct(P13.surge_mdd,0)}</td><td class="num">${pct(P13.surge_worst,0)}</td></tr>
+    <tr><td>綜合分數前 10 名（抱 20 天）</td><td class="num">${pct(P13.score,0)}</td><td class="num">${pct(P13.score_mdd,0)}</td><td class="num">41%</td></tr>
+    <tr><td>0050（一直抱著）</td><td class="num">${pct(P13.bench,0)}</td><td class="num">${pct(P13.bench_mdd,0)}</td><td class="num">—</td></tr></tbody></table>
+    <p class="small">條件：每天成交 5,000 萬以上、隔天開盤買、開盤漲停買不到就放現金；${P13.per}。年化是 20 種起始日的中位數。</p>
+    <p class="small">分段看：2017–2020 年 18% vs 0050 18%；2021–2023 年 14% vs 6%；<b>2024–2026 年 28% vs 0050 的 55%</b>，最近三年輸最多。</p></details>
   <details class="card more"><summary><b>實際能賺多少：交易成本和成交量</b></summary><ul class="small" style="padding-left:18px">
-    <li>每 20 天全部換一次，<b>對滑價非常敏感</b>：每次買賣各多 0.3% 滑價，年化從 28.8% 掉到 19.8%；多 0.5% 只剩 14.2%。</li>
-    <li>只挑每天成交 5,000 萬以上：23.6%；1 億以上：20.2%。</li>
-    <li>三個不利條件一起（成交 5,000 萬以上＋0.3% 滑價＋漲停買不到）：<b>只剩 13.5%，輸給 0050</b>。</li>
-    <li>所以一定要限價買、掛單停利，合理的期待大約在 20～25%，<b>不保證</b>。</li></ul></details>
+    <li>每 20 天全部換一次，<b>對滑價非常敏感</b>：滑價加倍時，舊版模型的估計是年化約 14%（到 2026 年 11 月）。</li>
+    <li>研究報告裡的 28.8% 是「不限成交金額、沒算滑價」的結果，實際做不到，所以不放在上面比較。</li>
+    <li>每天成交金額越小，買賣價差越大，實際報酬會比上面更低。</li></ul></details>
   <details class="card more"><summary><b>跟綜合分數有什麼不同</b></summary><ul class="small" style="padding-left:18px">
     <li>綜合分數挑的是「未來一個月<b>比別人好</b>的機會大」，比較穩；適合分散買、抱約 3 個月。</li>
     <li>噴出清單挑的是「一個月內<b>漲最多</b>的機會大」，同時也是波動最大的一群，大漲和大跌都多。</li>
@@ -1587,14 +1647,14 @@ async function pageFol(){
     it.sort((a,b)=>FOLS==='added'?b.i-a.i:((key(b)??-1e9)-(key(a)??-1e9)));
     list=`<ul class="ov pk">${it.map(html).join('')}</ul>`;
   }
-  const sc=it.filter(x=>x.r&&x.r[4]!=null),n80=sc.filter(x=>x.r[4]>=80).length,up=it.filter(x=>x.r&&x.r[10]!=null&&x.r[10]>=0).length,dn=it.filter(x=>x.r&&x.r[10]!=null&&x.r[10]<0).length;
+  const sc=it.filter(x=>x.r&&x.r[4]!=null),up=it.filter(x=>x.r&&x.r[10]!=null&&x.r[10]>=0).length,dn=it.filter(x=>x.r&&x.r[10]!=null&&x.r[10]<0).length;
   const own=it.filter(x=>isOwn(x.s)&&x.o&&x.o.etf&&x.o.lstat!=null),lc=v=>own.filter(x=>String(x.o.lstat)===String(v)).length;
   const ev=folEvents(f,by),fs=f.filter(s=>sgr[s]).sort((a,b)=>sgr[a]-sgr[b]);
   ev.push(...fs.map(s=>[4,`<a href="#" data-go="${s}">${esc(by[s]?by[s][1]:s)}</a> 在<b style="color:#c2410c">噴出名單第 ${sgr[s]} 名</b>（高風險，規則看「噴出」頁）`]));
   const chg=`<div class="card fchg"><h3 style="margin:0">今天的變化</h3>${!SCRN.prev_day?'<p class="small">明天開始會顯示變化（要跟上一個交易日比）。</p>':
     ev.length?`<p class="small" style="margin:4px 0 0">跟 ${esc(SCRN.prev_day)} 比：</p><ul>${ev.map(e=>`<li>${e[1]}</li>`).join('')}</ul>`:`<p style="margin:6px 0 0">追蹤的 ${f.length} 檔跟 ${esc(SCRN.prev_day)} 比<b>沒有大變化</b>。</p>`}
     <p class="small mut" style="margin:6px 0 0">分數在 80 附近小幅晃動（例如 78→81）不會列出來，要從 75 以下升上來、或從 85 以上掉下來才算。分數是「未來一個月」的相對排名，不要因為每天的變化買賣。</p></div>`;
-  el.innerHTML=head+chg+`<div class="card"><p style="margin:0">追蹤 <b class="num">${f.length}</b> 檔（自選股 ${it.filter(x=>isOwn(x.s)).length}、你加的 ${personalFollows().length}）。分數 80 以上（可列入候選）<b class="num">${n80}</b> 檔；站上年線 ${up} 檔、跌破年線 ${dn} 檔。資料到 ${esc(SCRN.day)} 收盤。</p>
+  el.innerHTML=head+chg+`<div class="card"><p style="margin:0">追蹤 <b class="num">${f.length}</b> 檔（自選股 ${it.filter(x=>isOwn(x.s)).length}、你加的 ${personalFollows().length}）。分數 80 以上、又站上年線（可列入候選）<b class="num">${sc.filter(x=>x.r[4]>=80&&x.r[10]!=null&&x.r[10]>=0).length}</b> 檔；站上年線 ${up} 檔、跌破年線 ${dn} 檔。資料到 ${esc(SCRN.day)} 收盤。</p>
     ${own.length?`<p class="small" style="margin:6px 0 0">ETF 的長期判斷：${LV[1][0]} ${lc(1)} 檔、${LV[0][0]} ${lc(0)} 檔、${LV[-1][0]} ${lc(-1)} 檔。</p>`:''}
     <div class="seg" style="margin-top:10px">${[['score','分數高到低'],['chg','今天漲最多'],['group','依族群'],['added','最近加入的']].map(([k,t])=>`<button data-fsort="${k}" aria-pressed="${FOLS===k}">${t}</button>`).join('')}</div></div>
     ${list}
@@ -1632,10 +1692,11 @@ function holdCard(it,S){
   const tech=[ma20&&['月線（20 日）',ma20],ma60&&['季線（60 日）',ma60],ma200&&['年線（200 日）',ma200]].filter(Boolean).map(([n,v])=>`<li>${px>=v?'▲ 站在':'▼ 跌破'}${n} <span class="num">${nf(v)}</span></li>`).join('');
   const sdir=sp?sp.dir:0,lst=lp?lp.status:0;
   const lows=S.pivots.filter(p=>p[2]==='L'&&p[1]<px).map(p=>p[1]);
-  const support=Math.round(Math.max(lows.length?lows[lows.length-1]:0,px-3*atr,px*0.85)*100)/100;
+  const sug=Math.round(Math.max(lows.length?lows[lows.length-1]:0,px-3*atr,px*0.85)*100)/100,core_=CORE.includes(it.sid);
+  const LN=core_?{sl:sug,tr:null}:holdLines(it,S.series.d,c,px,sug,atr,sit==='gain'),support=LN.sl;
   let h=`<dl class="kv"><dt>持有</dt><dd class="num">${lots(q)}，成本 ${nf(it.cost)}</dd><dt>現價</dt><dd class="num">${nf(px)}（${esc(D.generated)}）</dd><dt>帳上損益（扣賣出費用）</dt><dd class="num ${cls(pl)}"><b>${pl>=0?'+':''}${money(pl)} 元（${spct(plp)}）</b></dd></dl>
     <p><span class="vd ${sit==='loss'?'s':sit==='gain'?'l':'n'}">${sit==='loss'?'目前套牢':sit==='gain'?'目前有賺':'接近成本'}</span>　分數 ${vd('short',sdir,sp&&sp.mscore==null)}${D.ov[it.sid]&&D.ov[it.sid].etf?'　長期 '+vd('long',lst):''}</p>
-    <ul class="small" style="padding-left:18px;margin:6px 0">${tech}</ul>`+holdVerdict(it,S,{px,q,pl,plp,sit,support,atr,lst,lp})+`<details class="more"><summary>其他做法和細節</summary>`;
+    <ul class="small" style="padding-left:18px;margin:6px 0">${tech}</ul>`+holdVerdict(it,S,{px,q,pl,plp,sit,support,sug,LN,atr,lst,lp,dates:S.series.d,h:S.series.h})+`<details class="more"><summary>其他做法和細節</summary>`;
   if(sit==='loss'){
     const need=it.cost/px-1,p60=recoverProb(S,need,60),p250=recoverProb(S,need,Math.min(250,c.length-30));
     const extraLoss=(px-support)*q;
@@ -1643,18 +1704,18 @@ function holdCard(it,S){
     h+=`<h4>套牢怎麼辦</h4><p>要回到成本，股價得再漲 <b class="num">${pct(need)}</b>。這檔過去 3 年，任何一天之後 60 個交易日內漲到這個幅度的機率是 <b class="num">${p60==null?'—':pct(p60,0)}</b>${p250!=null?`，一年內是 <b class="num">${pct(p250,0)}</b>`:''}。</p>
     <div class="opts">
       <div><b>A. 停損出場</b><p class="small">現在賣掉，實際虧 <span class="num dn">${money(-pl)}</span> 元，把錢移到更好的機會。${weak?'<b>這檔跌破年線，照規則這是建議的做法（換成 0050 或分數高的股票）。</b>':''}</p></div>
-      <div><b>B. 續抱，但設停損線</b><p class="small">收盤跌破 <b class="num">${nf(support)}</b> 就賣（最近的轉折低點，最多再跌 15%）。從現在算，最多再虧約 <span class="num dn">${money(extraLoss)}</span> 元。${okLong?'<b>站在年線上，照規則續抱，這是比較合理的做法。</b>':''}</p></div>
+      <div><b>B. 續抱，守停損線</b><p class="small">${LN.hit?`收盤已經跌破停損 <b class="num">${nf(support)}</b>，要續抱就得自己決定新的停損價。`:`收盤跌破 <b class="num">${nf(support)}</b> 就決定要不要賣。從現在算，到停損再虧約 <span class="num dn">${money(extraLoss)}</span> 元。`}${okLong?'<b>站在年線上，照規則續抱，這是比較合理的做法。</b>':''}</p></div>
       <div><b>C. 攤平（加碼降低均價）</b><p class="small">${SELLNOW||sdir<0||lst<0?'<b>現在趨勢偏弱，不建議攤平</b>：越攤越平的風險很高。':(holds.cash>0?`用可用資金 ${money(holds.cash)} 元的一半，可以再買 ${lots(Math.floor(holds.cash/2/px))}，均價會降到 <b class="num">${nf((it.cost*q+Math.floor(holds.cash/2/px)*px)/(q+Math.floor(holds.cash/2/px)))}</b>。攤平後同樣要守停損線 ${nf(support)}。`:'你沒有填可用資金。<b>沒有多餘的錢時，不要借錢或用融資攤平</b>，用 B 的停損線控制風險就好。')}</p></div>
     </div>`;
   }else if(sit==='gain'){
-    const hi20=Math.max(...c.slice(-20)),trail=Math.round(Math.max(it.cost*1.01,hi20-2*atr)*100)/100,keep=(trail-it.cost)*q;
+    const trail=LN.tr!=null?LN.tr:Math.round(Math.max(it.cost*1.01,Math.max(...c.slice(-20))-2*atr)*100)/100,keep=(trail-it.cost)*q;
     const tgt=sp&&sp.dir>0&&sp.target?sp.target:(lp&&lp.trim_price&&lp.trim_price>px?lp.trim_price:null);
     h+=`<h4>有賺怎麼保護</h4><div class="opts">
-      <div><b>移動停利</b><p class="small">收盤跌破 <b class="num">${nf(trail)}</b> 就賣（近 20 天最高點往下 2 倍平均波動，最少保本）。照這條線，至少保住約 <span class="num up">${money(keep)}</span> 元獲利。股價創新高，這條線也跟著往上調。</p></div>
+      <div><b>移動停利</b><p class="small">收盤跌破 <b class="num">${nf(trail)}</b> 就賣（近 20 天最高點往下 2 倍平均波動，最少保本）。照這條線，至少保住約 <span class="num up">${money(keep)}</span> 元獲利。股價創新高，這條線會往上調，但不會往下調。</p></div>
       <div><b>分批停利</b><p class="small">${tgt?`漲到 <b class="num">${nf(tgt)}</b> 先賣三分之一（${sp&&sp.dir>0&&sp.target?'短線計畫的停利價':'估值到近 5 年第 90 百分位'}），剩下的用移動停利。`:'目前沒有明確的目標價，用移動停利就好。'}${sdir<0?'<b>分數已經轉弱，可以考慮先賣一部分落袋。</b>':''}</p></div>
     </div>`;
   }else{
-    h+=`<h4>接近成本</h4><p class="small">先設好停損線：收盤跌破 <b class="num">${nf(support)}</b> 就賣，最多虧約 <span class="num dn">${money((it.cost-support)*q)}</span> 元。${sdir>0?'分數相對強，可以續抱。':sdir<0?'分數相對弱，要特別注意停損線。':''}</p>`;
+    h+=`<h4>接近成本</h4><p class="small">停損線 <b class="num">${nf(support)}</b>${LN.hit?'（收盤已經跌破）':`：到停損約虧 <span class="num dn">${money(Math.max(0,it.cost-support)*q)}</span> 元`}。${sdir>0?'分數相對強，可以續抱。':sdir<0?'分數相對弱，要特別注意停損線。':''}</p>`;
   }
   return h+`</details><div class="btnrow" style="justify-content:space-between;align-items:center"><a href="#" class="small" data-gochart="${it.sid}">看 ${esc(o.name)} 的 K 線和交易計畫 →</a><button class="ghost" data-hdel="${it.sid}">移除這檔</button></div>`;
 }
@@ -1699,7 +1760,9 @@ function recBlock(k,it,px,q){
 /* 組合：核心 ETF、資金計畫、今天的行動清單 */
 const CORE=['0050','006208','00646'];
 let holdInfo={};
-function addTD(d,n){const x=new Date(d+'T12:00:00Z');let k=0;while(k<n){x.setUTCDate(x.getUTCDate()+1);const w=x.getUTCDay();if(w&&w<6)k++}return x.toISOString().slice(0,10)}
+/* 交易日：平日，而且不在休市日清單裡（D.closed：證交所公布的休市日＋近一年實際沒開市的平日） */
+function isTD(x){const w=x.getUTCDay();return w>0&&w<6&&!((D&&D.closed)||[]).includes(x.toISOString().slice(0,10))}
+function addTD(d,n){const x=new Date(d+'T12:00:00Z');let k=0;while(k<n){x.setUTCDate(x.getUTCDate()+1);if(isTD(x))k++}return x.toISOString().slice(0,10)}
 function renderPlan(){
   const el=$('#hplan');if(!el)return;
   const P=D.portfolio,info=Object.entries(holdInfo),cash=holds.cash||0,hz=holds.horizon||'3y',tgt=(holds.core||50)/100;
@@ -1709,12 +1772,13 @@ function renderPlan(){
   const px50=D.ov['0050']?D.ov['0050'].price:null;
   // 1. 該賣的
   const sells=info.filter(([,v])=>v.sell);let proceeds=0;
-  sells.forEach(([s,v])=>{proceeds+=v.mv;const B=D.hold_rules&&D.hold_rules[v.k];
+  info.filter(([,v])=>v.stopHit).forEach(([s,v])=>acts.push(`<b>決定要不要賣 ${esc(v.name)}：收盤 ${nf(v.px)}，已跌破你設的停損 ${nf(v.support)}</b>：停損是你事先決定願意虧多少的線，沒有回測證明照做會少賠。要賣的話，${sellPlanHTML(v.sp,v.q)}`));
+  sells.forEach(([s,v])=>{proceeds+=v.mv;if(v.k==='surge'){acts.push(`<b>賣出 ${esc(v.name)} ${lots(v.q)}：${v.act}</b>（約 ${money(v.mv)} 元）`);return}const B=D.hold_rules&&D.hold_rules[v.k];
     const why=v.trailHit?'它收盤跌破移動停利線，先賣掉保住獲利（停損、停利線優先於續抱的建議）。':
       `它跌破年線${B?`；全市場回測 ${B.start}–${B.end} 年，這種狀況換成 0050 平均比續抱多 ${pct(Math.max(0,-B.adv),1)}（60 個交易日），${B.years} 年裡有 ${B.neg_years} 年換股比較好`:''}。這是過去資料支持的做法，不保證未來。`;
     acts.push(`<b>賣出 ${esc(v.name)} ${lots(v.q)}：掛 ${nf(v.sp.lim)} 元，最晚 ${esc(v.sp.by.slice(5).replace('-','/'))} 收盤賣</b>（約 ${money(v.mv)} 元）${v.recLine?'<div class="small" style="margin-top:2px">'+v.recLine+'</div>':''}：${sellPlanHTML(v.sp,v.q)}<br>${why}賣掉的錢併入下面的資金計畫；換成什麼：${switchTargets(s)}回本的完整試算在下面這檔的細節裡。`)});
   // 2. 太集中
-  info.filter(([,v])=>!v.core&&mv&&v.mv/mv>0.4&&info.length>=2&&!v.sell).forEach(([s,v])=>{const sell=Math.min(v.q,Math.ceil((v.mv-0.3*mv)/0.7/v.px));proceeds+=sell*v.px;
+  info.filter(([,v])=>!v.core&&mv&&v.mv/mv>0.4&&info.length>=2&&!v.sell&&!v.stopHit).forEach(([s,v])=>{const sell=Math.min(v.q,Math.ceil((v.mv-0.3*mv)/0.7/v.px));proceeds+=sell*v.px;
     acts.push(`<b>${esc(v.name)} 減碼到 30% 以下：賣 ${lots(sell)}，掛 ${nf(v.sp.lim)} 元，最晚 ${esc(v.sp.by.slice(5).replace('-','/'))} 收盤賣</b>${v.recLine?'<div class="small" style="margin-top:2px">賣掉的部分 '+v.recLine+'</div>':''}：現在佔持股 ${pct(v.mv/mv,0)}，單一個股一次大跌就會傷很重。${sellPlanHTML(v.sp,sell)}`)});
   // 3. 資金
   const avail=(hz==='1y'?0:cash)+proceeds,total=mv+avail;
@@ -1727,8 +1791,8 @@ function renderPlan(){
       <span class="small">${reg?`現在大盤：<b>${esc(reg.name)}</b>。過去這種時候買 0050，60 天後平均 ${spct(reg.avg,1)}、賺錢機率 ${pct(reg.win,0)}、最差的 10% 是 ${spct(reg.p10,0)}。`:''}${fast?'大盤急跌後過去買進的勝率最高，所以前兩批合併。':' 過去 10 年沒有一種大盤狀況是「拿著現金等」比較好，所以不必等時機，但分批可以避免一次買在高點。'}如果中途大盤 20 天內急跌超過 5%，剩下的批次可以提前買。</span>`);
   }
   if(sat>0){
-    const cand=SCRN?SCRN.rows.filter(r=>r[4]!=null&&r[4]>=80&&r[7]!=null&&r[7]>=5000&&!holdInfo[r[0]]).sort((a,b)=>(a[14]??1e9)-(b[14]??1e9)).filter((r,i,a)=>!r[3]||a.findIndex(y=>y[3]===r[3])===i).slice(0,5):[];
-    acts.push(`<b>剩下 ${money(sat)} 元可以放個股（衛星）</b>：只買「相對強」（分數 80 以上）、每天成交 5,000 萬以上的股票，每一檔用交易計畫算部位大小，單一檔不超過總資金的 10%（約 ${money(total*0.1)} 元）。${cand.length?'目前全市場分數最高的（每個產業只列一檔，避免買在同一個題材）：'+cand.map(r=>`<a href="#" data-gochart="${r[0]}">${esc(r[1])}（${esc(r[3]||'')}，${r[4]}）</a>`).join('、')+'。':''}分數 80 以上不代表一定會漲；不想挑個股的話，全部買核心 ETF 也可以。`);
+    const cand=SCRN?SCRN.rows.filter(r=>r[4]!=null&&r[4]>=80&&r[7]!=null&&r[7]>=5000&&r[10]!=null&&r[10]>=0&&!holdInfo[r[0]]).sort((a,b)=>(a[14]??1e9)-(b[14]??1e9)).filter((r,i,a)=>!r[3]||a.findIndex(y=>y[3]===r[3])===i).slice(0,5):[];
+    acts.push(`<b>剩下 ${money(sat)} 元可以放個股（衛星）</b>：只買「相對強」（分數 80 以上）、站上年線、每天成交 5,000 萬以上的股票，每一檔用交易計畫算部位大小，單一檔不超過總資金的 10%（約 ${money(total*0.1)} 元）。${cand.length?'目前全市場分數最高的（每個產業只列一檔，避免買在同一個題材）：'+cand.map(r=>`<a href="#" data-gochart="${r[0]}">${esc(r[1])}（${esc(r[3]||'')}，${r[4]}）</a>`).join('、')+'。':''}分數 80 以上不代表一定會漲；不想挑個股的話，全部買核心 ETF 也可以。`);
   }
   // 4. 沒有資金、核心又太低
   if(avail===0&&mv&&coreMV/mv<tgt-0.1){
@@ -1791,12 +1855,46 @@ async function riskCard(){
 /* 持股健檢：依「年線、離一年高點、綜合分數」分到回測過的狀況，只給一個結論。
    P2（2026-12-07 全市場重驗）：年線下的四種狀況都是出場換股；年線上續抱。停損線、移動停利優先。 */
 const HOLD_SELL=['switch','deep_hi','deep','hi_below'];
+/* 停損線、移動停利線（P13 F1）：第一次看到這檔時把停損價存下來（it.sl、日期 it.sd、當天收盤 it.sp），之後固定不變，只有使用者自己能改。
+   以前每天用當天股價重算，一定低於現價，「跌破就賣」永遠不會發生。移動停利線（it.tr）只升不降，賺錢變少也不會消失。
+   存的是當天的價位；之後除權息，用還原後的收盤換算，才不會把除息當成跌破。登入後雲端資料還沒到之前只先算、不存 */
+const r2_=x=>Math.round(x*100)/100;
+function adjOld(d,p,dates,c){const i=dates?dates.indexOf(d):-1;if(i<0||!p)return 1;const f=c[i]/p;return Math.abs(f-1)<0.004?1:f}
+function holdLines(it,dates,c,px,sup,atr,gain){
+  const n=c.length,day=dates?dates[n-1]:D.generated,can=!ACC.uid||ACC.ready;let save=false;
+  if(!it.sl&&can){it.sl=sup;it.sd=day;it.sp=px;save=true}
+  const sl=it.sl?r2_(it.sl*adjOld(it.sd,it.sp,dates,c)):sup,i0=dates&&it.sd?dates.indexOf(it.sd):-1;let first=null;
+  if(i0>=0)for(let i=i0+1;i<n;i++)if(c[i]<=sl){first=dates[i];break}
+  const hi=i=>Math.max(...c.slice(Math.max(0,i-19),i+1));let tr=null;
+  if(it.tr){const f=adjOld(it.tr.d,it.tr.p,dates,c),j=dates?dates.indexOf(it.tr.d):-1;tr=it.tr.v*f;if(j>=0)for(let i=j+1;i<n;i++)tr=Math.max(tr,hi(i)-2*atr)}
+  if(gain)tr=Math.max(tr||0,it.cost*1.01,hi(n-1)-2*atr);
+  if(tr!=null){tr=r2_(tr);if(can&&(!it.tr||it.tr.d!==day)){it.tr={v:tr,d:day,p:px};save=true}}
+  if(save)saveHolds();
+  return{sl,hit:px<=sl,first,since:it.sd||day,user:!!it.su,tr};
+}
+/* 從噴出頁買的：照噴出規則看（+20% 或第 20 個交易日收盤賣），不看停損和年線 */
+function surgeHold(it,dates,c,h,px){
+  const tgt=r2_(it.cost*1.2);
+  if(!it.d)return{need:1,tgt,t:'照噴出規則：請填買進日期',cls:'meh',short:'填買進日期',stop:'停利 '+nf(tgt),why:`停利價 <b class="num">${nf(tgt)}</b>（成本 +20%）。填了買進日期，才算得出第 20 個交易日是哪一天。`};
+  const by=addTD(it.d,19),i0=dates?dates.findIndex(d=>d>=it.d):-1,hh=h||c;let hit=null;
+  if(i0>=0)for(let i=i0;i<hh.length;i++)if(hh[i]>=tgt){hit=dates[i];break}
+  const stop=`停利 ${nf(tgt)}・最晚 ${by.slice(5).replace('-','/')}`;
+  if(hit)return{sell:1,tgt,by,t:`已碰到 +20%：照噴出規則停利`,cls:'bad',short:'該停利',stop,why:`${mdw(hit)}最高價到過 <b class="num">${nf(tgt)}</b>。如果停利單還沒賣掉，照規則現在就賣。`,act:'已碰到 +20%，照規則停利'};
+  if(D.generated>=by)return{sell:1,tgt,by,t:'已到第 20 個交易日：照噴出規則賣出',cls:'bad',short:'到期賣出',stop,why:`買進到 ${mdw(by)}是第 20 個交易日，照規則不管賺賠都收盤賣出。`,act:'已到第 20 個交易日，照規則賣出'};
+  return{tgt,by,t:`照噴出規則抱著：漲到 ${nf(tgt)} 賣，最晚 ${mdw(by)}收盤賣`,cls:'good',short:'照噴出規則',stop,why:`沒有停損，中途會跌很深：過去約 4 成會先跌超過 15%。現價 <span class="num">${nf(px)}</span>，離停利還要漲 ${pct(Math.max(0,tgt/px-1),0)}。`};
+}
+function ruleLine(it){const o=D.ov[it.sid];return o&&o.etf?'':`<label class="rulebox"><input type="checkbox" data-hrule="${esc(it.sid)}" ${it.rule==='surge'?'checked':''}><span>照噴出規則買的<br><span class="small">勾了就改看「漲 20% 賣，或第 20 個交易日賣」，不看停損和年線</span></span></label>`}
+document.addEventListener('change',e=>{const s_=e.target.dataset&&e.target.dataset.hrule;if(!s_)return;const it=holds.items.find(x=>x.sid===s_);if(!it)return;if(e.target.checked)it.rule='surge';else delete it.rule;saveHolds();rerenderAll()});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-hsl]');if(!b)return;e.preventDefault();const it=holds.items.find(x=>x.sid===b.dataset.hsl),v=it&&holdInfo[it.sid];if(!v)return;let val=null;
+  modal(`<h3>修改 ${esc(v.name)} 的停損價</h3><p>現價 <b class="num">${nf(v.px)}</b>，目前的停損 <b class="num">${nf(v.support)}</b>。改了之後一樣固定不變。</p><label class="f">新的停損價<input id="hslv" type="number" step="0.01" min="0" inputmode="decimal" value="${v.support}"></label><p class="small">照最近的低點和波動算，現在的建議值是 <b class="num">${nf(v.sug)}</b>。停損往下移，等於決定願意多虧一點。</p>`,
+    [['取消',''],['改成這個價','pri',()=>{const x=val==null?v.support:val;if(!(x>0)||x>=v.px){toast('停損價要大於 0，而且低於現價。');return}it.sl=r2_(x);it.sd=v.day;it.sp=v.px;it.su=1;saveHolds();rerenderAll();toast('停損價改成 '+nf(x)+'。')}]]);
+  const f=$('#hslv');if(f)f.addEventListener('input',()=>{val=+f.value})});
 /* 換股標的：0050，或分數 80 以上、每天成交 5,000 萬以上、有完整資料的股票（每個產業只列一檔、排除已持有） */
 function switchTargets(sid){
   const held=new Set(holds.items.map(x=>x.sid));
-  const c=SCRN?SCRN.rows.filter(r=>r[4]!=null&&r[4]>=80&&r[7]!=null&&r[7]>=5000&&r[5]!=null&&!held.has(r[0])&&r[0]!==sid)
+  const c=SCRN?SCRN.rows.filter(r=>r[4]!=null&&r[4]>=80&&r[7]!=null&&r[7]>=5000&&r[5]!=null&&r[10]!=null&&r[10]>=0&&!held.has(r[0])&&r[0]!==sid)
     .sort((a,b)=>(a[14]??1e9)-(b[14]??1e9)).filter((r,i,a)=>!r[3]||a.findIndex(y=>y[3]===r[3])===i).slice(0,5):[];
-  return`0050（或 006208），或分數 80 以上、每天成交 5,000 萬以上的股票${c.length?'，例如 '+c.map(r=>`<a href="#" data-gochart="${r[0]}">${esc(r[1])}（${r[4]}）</a>`).join('、'):''}。分數 80 以上不代表一定會漲，單一檔差很多；換個股的話分散買幾檔。`;
+  return`0050（或 006208），或分數 80 以上、站上年線、每天成交 5,000 萬以上的股票${c.length?'，例如 '+c.map(r=>`<a href="#" data-gochart="${r[0]}">${esc(r[1])}（${r[4]}）</a>`).join('、'):''}。分數 80 以上不代表一定會漲，單一檔差很多；換個股的話分散買幾檔。`;
 }
 let holdTotalMV=0;
 function holdVerdict(it,S,x){
@@ -1806,13 +1904,20 @@ function holdVerdict(it,S,x){
   if(o.etf)k='etf';else if(ma200==null||sc==null)k='na';
   else k=up?(sc>=80?'hold_hi':'hold'):(dd<-0.4?(sc>=50?'deep_hi':'deep'):(sc>=80?'hi_below':'switch'));
   const mv=x.px*x.q,w=holdTotalMV?mv/holdTotalMV:0,many=holds.items.length>=2,conc=many&&w>0.4;
-  const hi20=Math.max(...c.slice(-20)),trail=Math.round(Math.max(it.cost*1.01,hi20-2*x.atr)*100)/100;
-  const canAdd=holds.cash>0&&w<0.3;
-  const SELL=HOLD_SELL.includes(k),core=CORE.includes(it.sid);
+  const SELL=HOLD_SELL.includes(k),core=CORE.includes(it.sid),trail=x.LN.tr,day=x.dates?x.dates[x.dates.length-1]:D.generated;
   const sp=sellPlanFor(it.sid,S);
+  const concBox=conc?`<div class="verdict bad"><b>太集中</b>：這檔佔你持股市值的 ${pct(w,0)}。不管結論是什麼，單一檔超過 30%，一次大跌就會傷很重；建議減到 30% 以下（約賣 ${lots(Math.min(x.q,Math.ceil((mv-0.3*holdTotalMV)/0.7/x.px)))}）。</div>`:'';
+  if(it.rule==='surge'&&!o.etf){const G=surgeHold(it,x.dates,c,x.h,x.px);
+    holdInfo[it.sid]={k:'surge',sell:!!G.sell,sc,mv,core:false,role:'照噴出規則',name:o.name,px:x.px,q:x.q,support:x.support,sug:x.sug,day,sit:x.sit,pl:x.pl,plp:x.plp,sp,recLine:'',act:G.act,
+      short:conc&&!G.sell?'減碼到 30% 以下':G.short,cls:conc?'bad':G.cls,stop:G.stop,pri:G.sell?0:conc?1:G.need?2:3};
+    return`<div class="verdict ${G.cls}" style="margin-top:8px"><div style="font-size:16px;font-weight:700">${G.t}</div><div style="margin-top:4px">${G.why}</div></div>`+concBox}
   // 停損線、移動停利優先：年線上（續抱）的持股，收盤已經跌破移動停利線 → 先賣
-  const trailHit=(k==='hold'||k==='hold_hi')&&x.sit==='gain'&&x.px<=trail;
-  const T=trailHit?['跌破移動停利線：賣出，保住獲利','bad']:{
+  const trailHit=(k==='hold'||k==='hold_hi')&&trail!=null&&x.px<=trail,stopHit=!core&&!trailHit&&!SELL&&x.LN.hit;
+  const since=mdw(x.LN.since),stopTxt=`停損在 ${since}設定${x.LN.user?'（你改過）':''}，之後固定不變。`;
+  const stopNote=`<div class="small" style="margin-top:4px">停損沒有回測證明能少賠，用途是事先決定願意虧多少；跳空下跌時可能虧更多。</div>`;
+  const btnSl=core?'':`<div style="margin-top:8px"><button class="ghost" data-hsl="${esc(it.sid)}">修改停損價</button></div>`;
+  const keepStop=`停損線 <b class="num">${nf(x.support)}</b>：收盤跌破時，這裡會提醒你決定要不要賣。從現在算，到停損再虧約 <span class="num dn">${money((x.px-x.support)*x.q)}</span> 元。<span class="small">${stopTxt}${x.LN.first?`${mdw(x.LN.first)}曾經收盤跌破，現在回到上面。`:''}</span>`+stopNote;
+  const T=stopHit?[`已跌破你設的停損 ${nf(x.support)}，請決定是否出場`,'bad']:trailHit?['跌破移動停利線：賣出，保住獲利','bad']:{
     switch:[x.sit==='gain'?'出場，獲利了結後換股':'出場換股','bad'],deep:['出場換股','bad'],deep_hi:['出場換股','bad'],hi_below:['出場換股','bad'],
     hold:['續抱（跟換 0050 差不多）','good'],
     hold_hi:['續抱（不要為了換而換）','good'],
@@ -1829,38 +1934,42 @@ function holdVerdict(it,S,x){
       (k==='hi_below'?'分數雖然高，但跌破年線時，過去續抱平均還是輸給換 0050。':'');
     change=`收盤站回年線 <span class="num">${nf(ma200)}</span> 以上 → 改成續抱。`;
     act=`<b>怎麼賣：</b>`+sellPlanHTML(sp)+(x.sit==='gain'?`<br>以現在價格算，實際賺約 <b class="num up">${money(x.pl)}</b> 元。`:'')+
-      `<br><b>換成什麼：</b>${target}`;
+      `<br><b>換成什麼：</b>${target}`+(x.LN.hit?`<br><span class="small">也已經跌破你設的停損 ${nf(x.support)}（${since}設定）。</span>`:'');
+  }
+  else if(stopHit){
+    why=`收盤 <span class="num">${nf(x.px)}</span>，停損 <span class="num">${nf(x.support)}</span>。${stopTxt}${up?`股價還在年線上${sct?'，'+sct:''}，所以年線的規則是續抱，要不要照停損賣由你決定。`:''}${stopNote}`;
+    act=`<details class="more"><summary>決定要賣的話怎麼賣</summary><p class="small">${sellPlanHTML(sp,x.q)}</p></details>`+btnSl;
   }
   else if(k==='hold'||k==='hold_hi'){
-    why=trailHit?`站在年線上${sct?'，'+sct:''}，但收盤 <span class="num">${nf(x.px)}</span> 已經跌破移動停利線 <span class="num">${nf(trail)}</span>。停損和停利線優先於續抱的建議。`:
+    why=trailHit?`站在年線上${sct?'，'+sct:''}，但收盤 <span class="num">${nf(x.px)}</span> 已經跌破移動停利線 <span class="num">${nf(trail)}</span>。這條線只會往上調，停利線優先於續抱的建議。`:
       `站在年線上${sct?'，'+sct:''}。全市場回測裡，續抱跟換成 0050 的結果差不多，沒有非換不可的理由。`+
       (k==='hold_hi'?`分數高又站上年線，換成別的高分股票反而${B&&B.adv_top>0?'平均少 '+pct(B.adv_top,1):'比較差'}（多付一次手續費和稅），不要為了換而換。`:'');
     change=trailHit?'':`收盤跌破年線 <span class="num">${nf(ma200)}</span> → 改成出場換股。`;
     act=trailHit?`<b>怎麼賣：</b>`+sellPlanHTML(sp)+`<br>以現在價格算，實際賺約 <b class="num up">${money(x.pl)}</b> 元。`:
-      x.sit==='gain'?`設移動停利：收盤跌破 <b class="num">${nf(trail)}</b> 就賣，至少保住約 <span class="num up">${money((trail-it.cost)*x.q)}</span> 元獲利。股價創新高，這條線跟著往上調。`:
-      `守住停損線：收盤跌破 <b class="num">${nf(x.support)}</b> 就賣，從現在算最多再虧約 <span class="num dn">${money((x.px-x.support)*x.q)}</span> 元。`;
+      trail!=null?`設移動停利：收盤跌破 <b class="num">${nf(trail)}</b> 就賣，至少保住約 <span class="num up">${money((trail-it.cost)*x.q)}</span> 元獲利。股價創新高，這條線會往上調，但不會往下調。`:
+      keepStop+btnSl;
   }
-  else if(k==='etf'){why='ETF 一次買進一籃子股票，不會像個股一樣倒掉，適合長期持有；這裡不用個股的換股規則。要不要加碼，看上面的行動清單。';act=`長期判斷是「${LV[x.lst][0]}」。`;}
-  else if(S.lite){why=`這檔今天沒有綜合分數（${esc(S.noscore||'資料不足')}），沒辦法套用回測過的規則。`;act=`守住停損線：收盤跌破 <b class="num">${nf(x.support)}</b> 就賣，從現在算最多再虧約 <span class="num dn">${money((x.px-x.support)*x.q)}</span> 元。`;}
-  else{why='這檔上市時間太短或沒有綜合分數，沒辦法套用回測過的規則，所以不給買賣建議。';act=`守住停損線：收盤跌破 <b class="num">${nf(x.support)}</b> 就賣，從現在算最多再虧約 <span class="num dn">${money((x.px-x.support)*x.q)}</span> 元。`;}
+  else if(k==='etf'){why='ETF 一次買進一籃子股票，不會像個股一樣倒掉，適合長期持有；這裡不用個股的換股規則。要不要加碼，看上面的行動清單。';act=`長期判斷是「${LV[x.lst][0]}」。`+(core?'':'<br>'+keepStop+btnSl);}
+  else if(S.lite){why=`這檔今天沒有綜合分數（${esc(S.noscore||'資料不足')}），沒辦法套用回測過的規則。`;act=keepStop+btnSl;}
+  else{why='這檔上市時間太短或沒有綜合分數，沒辦法套用回測過的規則，所以不給買賣建議。';act=keepStop+btnSl;}
   const sell=SELL||trailHit;
   const role=core?'核心：長期持有':sell?'優先調整':o.etf?'衛星（主題型 ETF）':'可續抱';
   const SHORT={switch:'出場換股',deep:'出場換股',deep_hi:'出場換股',hi_below:'出場換股',hold:'續抱',hold_hi:'續抱',etf:core?'續抱（核心）':'續抱',na:'資料不足'};
-  const stop=sell?'現在賣':core?'—':(x.sit==='gain'&&(k==='hold'||k==='hold_hi'))?'移動停利 '+nf(trail):'停損 '+nf(x.support);
+  const stop=sell?'現在賣':core?'—':stopHit?'停損 '+nf(x.support)+' 已跌破':(trail!=null&&(k==='hold'||k==='hold_hi'))?'移動停利 '+nf(trail):'停損 '+nf(x.support);
   const R_=D.recovery;let recLine='';
   if(R_&&R_.etf&&x.sit==='loss'&&!core){const gh=it.cost/x.px-1,gs=it.cost/(x.px*(1-R_.cost))-1,e=recAt(R_.etf,gs),h_=R_.stocks[k]||{},a=recAt(h_.cons,gh),b=recAt(h_.opt,gh);
     const rg=(x1,y1)=>x1==null&&y1==null?'—':x1==null||y1==null||Math.abs(x1-y1)<0.015?pct(x1??y1,0):pct(Math.min(x1,y1),0).replace('%','')+'～'+pct(Math.max(x1,y1),0);
     if(e)recLine=`回本要漲 ${pct(gh,0)}。換成 0050：3 年內回本機率約 ${pct(e.p3,0)}、1 年內再虧 20% 的機率 ${pct(e.d20,0)}；${a||b?`續抱：回本 ${rg(a&&a.p3,b&&b.p3)}、再虧 20% 的機率 ${rg(a&&a.d20,b&&b.d20)}`:''}。`;}
-  holdInfo[it.sid]={k,sell,trailHit,sc,mv,core,role,name:o.name,px:x.px,q:x.q,support:x.support,sit:x.sit,pl:x.pl,plp:x.plp,sp,recLine,
-    short:trailHit?'跌破移動停利・賣出':conc?'減碼到 30% 以下':SHORT[k],cls:conc?'bad':T[1],stop,pri:sell?0:conc?1:T[1]==='meh'?2:core?4:3};
+  holdInfo[it.sid]={k,sell,trailHit,stopHit,sug:x.sug,day,sc,mv,core,role,name:o.name,px:x.px,q:x.q,support:x.support,sit:x.sit,pl:x.pl,plp:x.plp,sp,recLine,
+    short:trailHit?'跌破移動停利・賣出':stopHit?'跌破停損，請決定':conc?'減碼到 30% 以下':SHORT[k],cls:conc?'bad':T[1],stop,pri:sell||stopHit?0:conc?1:T[1]==='meh'?2:core?4:3};
   // 判定、建議、統計三者一致性檢查：最新統計的方向跟建議相反時寫出來
   const VT={hold:'續抱較好',same:'差不多',switch:'換股較好'};
   const clash=B&&B.verdict&&((SELL&&B.verdict==='hold')||(!SELL&&(k==='hold'||k==='hold_hi')&&B.verdict==='switch'));
   const ev=B?`<p class="small">${mkt?`全市場 ${HM.stocks.toLocaleString()} 檔（含已下市）`:`${D.universe} 檔自選股`}，${B.start}–${B.end} 年出現「${esc(B.name)}」共 ${B.n.toLocaleString()} 次。之後 60 個交易日：續抱平均 <b class="num ${cls(B.hold)}">${spct(B.hold,1)}</b>（一半的情況低於 ${spct(B.hold_med,1)}）；賣掉改買 0050 平均 <b class="num">${spct(B.etf,1)}</b>（已扣換股費用）。續抱贏過 0050 的機率 <b>${pct(B.pwin,0)}</b>，${B.years} 年裡有 ${B.neg_years} 年換股比較好。${B.verdict?`依事先定好的規則判定：<b>${VT[B.verdict]}</b>。`:''}</p>`+
     (clash?`<p class="small" style="color:#b45309"><b>注意：</b>最新的統計（${VT[B.verdict]}）跟上面的建議方向不一樣，這條規則需要重新檢討；先以停損線為準。</p>`:'')+
     `<p class="small mut">這是過去資料支持的做法，不保證未來會一樣。2017 年以來 0050 特別強（大多來自台積電），換一段期間，換 0050 的優勢可能比較小。</p>`:'';
-  return`<p class="small" style="margin:8px 0 0">在組合裡的角色：<b>${role}</b></p><div class="verdict ${T[1]}" style="margin-top:6px"><div style="font-size:16px;font-weight:700">建議：${esc(T[0])}</div><div style="margin-top:4px">${why}</div>${act?`<div style="margin-top:6px">${act}</div>`:''}</div>`+
-    (conc?`<div class="verdict bad"><b>太集中</b>：這檔佔你持股市值的 ${pct(w,0)}。不管結論是什麼，單一檔超過 30%，一次大跌就會傷很重；建議減到 30% 以下（約賣 ${lots(Math.min(x.q,Math.ceil((mv-0.3*holdTotalMV)/0.7/x.px)))}）。</div>`:'')+
+  return`<p class="small" style="margin:8px 0 0">在組合裡的角色：<b>${role}</b></p><div class="verdict ${T[1]}" style="margin-top:6px"><div style="font-size:16px;font-weight:700">${stopHit?'':'建議：'}${esc(T[0])}</div><div style="margin-top:4px">${why}</div>${act?`<div style="margin-top:6px">${act}</div>`:''}</div>`+
+    concBox+
     (x.sit==='loss'&&!core?recBlock(k,it,x.px,x.q):'')+ev+(change?`<p class="small"><b>什麼時候結論會改變：</b>${change}</p>`:'');
 }
 async function pageHold(){
@@ -1871,7 +1980,7 @@ async function pageHold(){
   let tot=0,mv=0;const grp={};
   holds.items.forEach(it=>{const o=D.ov[it.sid];if(!o)return;tot+=it.cost*it.q;const v=o.price*it.q;mv+=v;grp[o.group]=(grp[o.group]||0)+v});holdTotalMV=mv;
   const conc=Object.entries(grp).sort((a,b)=>b[1]-a[1]);
-  const addBox=`<details class="card" id="haddbox" style="max-width:760px" ${holds.items.length?'hidden':'open'}><summary><b>＋ 新增持股</b></summary><div class="hform" style="margin-top:10px"><label class="f">股票<input id="hsid" list="hlist" placeholder="輸入代號或名稱，例如 2330"><datalist id="hlist">${opts}</datalist></label><label class="f">股數（1 張 = 1000 股）<input id="hq" type="number" min="1" inputmode="numeric" placeholder="1000"></label><label class="f">平均成本（每股）<input id="hc" type="number" step="0.01" placeholder="例如 950"></label><label class="f">買進日期（可不填）<input id="hd" type="date" max="${todayISO()}"></label><button class="big" id="hadd" style="background:var(--blue);margin:auto 0 0">加入</button></div>
+  const addBox=`<details class="card" id="haddbox" style="max-width:760px" ${holds.items.length?'hidden':'open'}><summary><b>＋ 新增持股</b></summary><div class="hform" style="margin-top:10px"><label class="f">股票<input id="hsid" list="hlist" placeholder="輸入代號或名稱，例如 2330"><datalist id="hlist">${opts}</datalist></label><label class="f">股數（1 張 = 1000 股）<input id="hq" type="number" min="1" inputmode="numeric" placeholder="1000"></label><label class="f">平均成本（每股）<input id="hc" type="number" step="0.01" placeholder="例如 950"></label><label class="f">買進日期（可不填）<input id="hd" type="date" max="${todayISO()}"></label><label class="rulebox" style="border:0;margin:0;padding:0"><input type="checkbox" id="hrule"><span>照噴出規則買的<br><span class="small">漲 20% 賣，或第 20 個交易日賣</span></span></label><button class="big" id="hadd" style="background:var(--blue);margin:auto 0 0">加入</button></div>
   <p class="small" id="hmsg"></p></details>`;
   el.innerHTML=pageHead('hold','持股：我現在賺多少、要不要動','最上面是<b>帳上損益</b>和<b>今天損益</b>；下面每檔一列，點開看原因、停損價和回本試算。要動作的事在「今天的行動清單」。')+`<p class="storelabel">${storeLabel()}</p>
   ${holds.items.length?`<div class="card plc" id="hpl"><p class="small">計算中…</p></div>`:''}
@@ -1896,11 +2005,11 @@ async function pageHold(){
   for(const it of holds.items){const o=D.ov[it.sid];
     if(!o){cards.push({pri:5,html:`<details class="hrow"><summary><span class="hn"><b>${esc(it.sid)}</b></span><span></span><span class="hv"><span class="hb meh">沒有資料</span></span><span></span></summary><div class="hbody"><p class="small">這檔今天沒有資料：可能已經下市、停止交易，或不是上市櫃普通股。</p><button class="ghost" data-hdel="${esc(it.sid)}">移除這檔</button></div></details>`});continue}
     try{if(o.lite){const L=await loadLite(it.sid),body=liteHoldCard(it,L),v=holdInfo[it.sid];
-        cards.push({pri:v.pri,html:`<details class="hrow"><summary><span class="hn"><b>${esc(o.name)}</b> <span class="mut">${it.sid}</span><span class="small mut hq">${lots(it.q)}・成本 ${nf(it.cost)} → ${nf(o.price)}</span><span class="small mut">簡易資料${it.d?'・'+liteHeld(it,L).short:''}</span></span><span class="hp num ${cls(v.pl)}">${v.pl>=0?'+':''}${money(v.pl)}<span class="small">（${spct(v.plp,0)}）</span><span class="td">今天 <span class="${cls(o.chg)}">${spct(o.chg,2)}</span></span></span><span class="hv"><span class="hb ${v.cls}">${esc(v.short)}</span></span><span class="hs num">${esc(v.stop)}</span></summary><div class="hbody">${liteHeldLine(it,L)}${body}</div></details>`});continue}
+        cards.push({pri:v.pri,html:`<details class="hrow"><summary><span class="hn"><b>${esc(o.name)}</b> <span class="mut">${it.sid}</span><span class="small mut hq">${lots(it.q)}・成本 ${nf(it.cost)} → ${nf(o.price)}</span><span class="small mut">簡易資料${it.d?'・'+liteHeld(it,L).short:''}</span></span><span class="hp num ${cls(v.pl)}">${v.pl>=0?'+':''}${money(v.pl)}<span class="small">（${spct(v.plp,0)}）</span><span class="td">今天 <span class="${cls(o.chg)}">${spct(o.chg,2)}</span></span></span><span class="hv"><span class="hb ${v.cls}">${esc(v.short)}</span></span><span class="hs num">${esc(v.stop)}</span></summary><div class="hbody">${liteHeldLine(it,L)}${body}${ruleLine(it)}</div></details>`});continue}
       const S=await loadStock(it.sid);
       if(S.thin){cards.push({pri:3,html:`<details class="hrow"><summary><span class="hn"><b>${esc(o.name)}</b> <span class="mut">${it.sid}</span></span><span></span><span class="hv"><span class="hb meh">資料太短</span></span><span></span></summary><div class="hbody"><p class="small">${esc(S.note)}</p><button class="ghost" data-hdel="${it.sid}">移除這檔</button></div></details>`});continue}
       const body=holdCard(it,S),v=holdInfo[it.sid];
-      cards.push({pri:v.pri,html:`<details class="hrow"><summary><span class="hn"><b>${esc(o.name)}</b> <span class="mut">${it.sid}</span><span class="small mut hq">${lots(it.q)}・成本 ${nf(it.cost)} → ${nf(o.price)}</span><span class="small mut">${esc(v.role.split('（')[0].split('：')[0])}${it.d?'・'+heldTxt(it,S).short:''}${newsFor(it.sid).length?' ・<span style="color:#b42318">有相關消息</span>':''}</span></span><span class="hp num ${cls(v.pl)}">${v.pl>=0?'+':''}${money(v.pl)}<span class="small">（${spct(v.plp,0)}）</span><span class="td">今天 <span class="${cls(o.chg)}">${spct(o.chg,2)}</span></span></span><span class="hv"><span class="hb ${v.cls}">${esc(v.short)}</span></span><span class="hs num">${esc(v.stop)}</span></summary><div class="hbody">${heldLine(it,S)}${body}</div></details>`});
+      cards.push({pri:v.pri,html:`<details class="hrow"><summary><span class="hn"><b>${esc(o.name)}</b> <span class="mut">${it.sid}</span><span class="small mut hq">${lots(it.q)}・成本 ${nf(it.cost)} → ${nf(o.price)}</span><span class="small mut">${esc(v.role.split('（')[0].split('：')[0])}${it.d?'・'+heldTxt(it,S).short:''}${newsFor(it.sid).length?' ・<span style="color:#b42318">有相關消息</span>':''}</span></span><span class="hp num ${cls(v.pl)}">${v.pl>=0?'+':''}${money(v.pl)}<span class="small">（${spct(v.plp,0)}）</span><span class="td">今天 <span class="${cls(o.chg)}">${spct(o.chg,2)}</span></span></span><span class="hv"><span class="hb ${v.cls}">${esc(v.short)}</span></span><span class="hs num">${esc(v.stop)}</span></summary><div class="hbody">${heldLine(it,S)}${body}${ruleLine(it)}</div></details>`});
     }catch(e){cards.push({pri:5,html:`<div class="hrow" style="padding:10px 14px">${esc(it.sid)} 資料載入失敗</div>`})}}
   cards.forEach((c,i)=>{const m=c.html.match(/data-hdel="([^"]+)"|<b>[^<]*<\/b> <span class="mut">([^<]+)<\/span>/);const sid=m&&(m[1]||m[2]);c.pl=sid&&holdInfo[sid]?holdInfo[sid].plp:0});
   cards.sort(HSORT==='loss'?(a,b)=>a.pl-b.pl:HSORT==='gain'?(a,b)=>b.pl-a.pl:(a,b)=>a.pri-b.pri);
@@ -1927,7 +2036,9 @@ $('#p-hold').addEventListener('click',e=>{
     if(q<=0||c<=0){$('#hmsg').textContent='請填股數和平均成本。';return}
     const dv=$('#hd').value,old=holds.items.find(x=>x.sid===hit),d=validDate(dv)||(old&&old.d)||null;
     if(dv&&!validDate(dv)){$('#hmsg').textContent='買進日期不對：不能是未來的日子。';return}
-    holds.items=holds.items.filter(x=>x.sid!==hit);holds.items.push(d?{sid:hit,q,cost:c,d}:{sid:hit,q,cost:c});saveHolds();pageHold();
+    const it={...(old||{}),sid:hit,q,cost:c};if(d)it.d=d;if($('#hrule').checked&&!D.ov[hit].etf)it.rule='surge';
+    if(old&&old.cost!==c)delete it.tr;                        // 成本改了，移動停利重新算；停損價照舊
+    holds.items=holds.items.filter(x=>x.sid!==hit);holds.items.push(it);saveHolds();pageHold();
   })()}
 });
 $('#p-hold').addEventListener('change',e=>{const id=e.target.id;
@@ -1937,10 +2048,10 @@ $('#p-hold').addEventListener('change',e=>{const id=e.target.id;
   if(id==='hcash')holds.cash=Math.max(0,+e.target.value||0);else if(id==='hhz')holds.horizon=e.target.value;else if(id==='hcore')holds.core=+e.target.value;else return;
   saveHolds();pageHold()});
 
-function wdays(a,b){let d=new Date(a+'T00:00:00'),e=new Date(b+'T00:00:00'),n=0;while(d<e){d.setDate(d.getDate()+1);const w=d.getDay();if(w&&w<6)n++}return n}
+function wdays(a,b){let d=new Date(a+'T12:00:00Z'),e=new Date(b+'T12:00:00Z'),n=0;while(d<e){d.setUTCDate(d.getUTCDate()+1);if(isTD(d))n++}return n}
 function simSection(){
   const P=perf(),hs=store.history.slice().reverse();
-  const pos=store.positions.map((p,k)=>{const cur=lastPx(p.sid),pl=pnl(p,cur);return`<tr><td style="text-align:left"><a href="#" data-gochart="${p.sid}">${esc(nameOf(p.sid))}</a> <span class="badge ${p.side==='long'?'up':'dn'}">${p.side==='long'?'多':'空'}</span></td><td class="num">${qtyTxt(p.q)}</td><td class="num">${nf(p.px)}<div class="small">${esc(p.d1)}</div></td><td class="num">${money(Math.abs(p.cost))}</td><td class="num">${nf(cur)}</td><td class="num ${cls(pl)}">${pl>=0?'+':''}${money(pl)}<div class="small">${spct(pl/Math.abs(p.cost))}</div></td><td class="num small">${nf(p.sl)}／${p.tp?nf(p.tp):'不設'}</td><td><button class="ghost" data-hclose="${k}">平倉</button></td></tr>`}).join('');
+  const pos=store.positions.map((p,k)=>{const cur=lastPx(p.sid),pl=pnl(p,cur);return`<tr><td style="text-align:left"><a href="#" data-gochart="${p.sid}">${esc(nameOf(p.sid))}</a> <span class="badge ${p.side==='long'?'up':'dn'}">${p.side==='long'?'多':'空'}</span></td><td class="num">${qtyTxt(p.q)}</td><td class="num">${nf(p.px)}<div class="small">${esc(p.d1)}</div></td><td class="num">${money(Math.abs(p.cost))}</td><td class="num">${nf(cur)}</td><td class="num ${cls(pl)}">${pl>=0?'+':''}${money(pl)}<div class="small">${spct(pl/Math.abs(p.cost))}</div></td><td class="num small">${p.sl>0?nf(p.sl):'不設'}／${p.tp?nf(p.tp):'不設'}</td><td><button class="ghost" data-hclose="${k}">平倉</button></td></tr>`}).join('');
   const ord=store.orders.map((o,k)=>`<tr><td style="text-align:left">${esc(nameOf(o.sid))}</td><td>${o.side==='long'?'限價買':'限價空'} ${qtyTxt(o.q)} @ <span class="num">${nf(o.limit)}</span></td><td class="small">${esc(o.date)} 起 20 天</td><td><button class="ghost" data-hcancel="${k}">取消</button></td></tr>`).join('');
   const his=hs.map(x=>x.cancel?`<tr class="mut"><td>${esc(x.d1)} → ${esc(x.d2)}</td><td style="text-align:left">${esc(nameOf(x.sid))}</td><td colspan="6" style="text-align:left">${esc(x.why)}</td></tr>`:
     `<tr><td>${esc(x.d1)} → ${esc(x.d2)}</td><td style="text-align:left">${esc(nameOf(x.sid))} <span class="badge ${x.side==='short'?'dn':'up'}">${x.side==='short'?'空':'多'}</span></td><td class="num">${qtyTxt(x.q)}</td><td class="num">${x.px1!=null?nf(x.px1)+' → '+nf(x.px2):'—'}</td><td class="num ${cls(x.pl)}"><b>${x.pl>=0?'+':''}${money(x.pl)}</b></td><td class="num ${cls(x.pl)}">${x.px1?spct(x.pl/(x.px1*x.q),1):'—'}</td><td class="num">${wdays(x.d1,x.d2)}</td><td style="text-align:left" class="small">${esc(x.why||'手動平倉')}</td></tr>`).join('');
@@ -2089,6 +2200,7 @@ function modelSection(part){
     <table><thead><tr><th></th><th>年化報酬</th><th>最大回檔</th></tr></thead><tbody><tr><td>分數前 10 名</td><td class="num">${spct(m.port_cagr,0)}</td><td class="num">${pct(m.port_mdd,0)}</td></tr><tr><td>全部平均買</td><td class="num">${spct(m.eq_cagr,0)}</td><td class="num">${pct(m.eq_mdd,0)}</td></tr><tr><td>0050</td><td class="num">${spct(m.bench_cagr,0)}</td><td class="num">${pct(m.bench_mdd,0)}</td></tr></tbody></table>
     <p class="small">${m.universe_kind==='market'?'全市場':`目前 ${m.n_stocks||'約 120'} 檔`}，${esc(m.start)} 到 ${esc(m.end)}，每 20 個交易日換一次股，已扣手續費和稅。${m.port_cagr_lo!=null?`從哪一天開始換股會影響結果：${m.starts} 種起始日從 ${spct(m.port_cagr_lo,0)} 到 ${spct(m.port_cagr_hi,0)}，上面是中位數；最差的起始日最大回檔 ${pct(m.port_mdd_worst,0)}。`:''}</p>
     ${m.full_market?`<p class="small"><b>為什麼不看這個</b>：放到全市場驗證，前 10 名比同一批股票平均買每年只多 ${spct(m.full_market.top10_excess,1)}，起始日不同從 ${spct(m.full_market.top10_excess_lo,0)} 到 ${spct(m.full_market.top10_excess_hi,0)}，${m.full_market.years} 年裡只有 ${m.full_market.top10_years_pos} 年贏。只挑 10 檔，結果主要看個股運氣；上面的高年化大多來自這批股票本身這幾年漲很多。</p>`:m.universe_kind==='market'?`<p class="small"><b>為什麼主要看「分數最高 20%」</b>：只挑 10 檔時，起始日不同年化會差很多（${spct(m.port_cagr_lo,0)} 到 ${spct(m.port_cagr_hi,0)}），單一幾檔的運氣影響很大；分數最高 20% 的結果穩定得多。還沒扣買賣價差（每 20 天換股一年約少 1～2%）。</p>`:''}
+    <p class="small"><b>扣掉滑價會更低</b>：上面沒有算買賣價差，而且包含成交量小的股票。${p13Score()}</p>
     <div class="card mc">${curveSVG(m.curve)}</div>
   </details>
   ${m.universe_kind==='market'?`<div class="verdict"><b>這些成績怎麼來的</b>：用<b>當時</b>全市場成交量夠的股票回測（2017 年起每年只用之前的資料訓練，包含後來下市的公司），沒有「事後挑贏家」的偏差。但它仍是回測：沒有算買賣價差，也不保證未來一樣。真正的成績要看下面的上線後紀錄。</div>`:`<div class="verdict bad"><b>一定要知道的偏差</b>：這些股票是你「現在」關注的，很多是這幾年漲最多的 AI 股，等於事後挑出贏家。${m.full_market?`同一段期間每天平均買這批股票，年化約 ${spct(m.full_market.a119_ew_cagr,0)}；平均買當時全市場成交量夠的股票只有約 ${spct(m.full_market.ew_cagr,0)}。`:''}所以這批股票的報酬數字一定被高估，要看的是「分數高的比同一批平均多多少」。真正的成績要看下面的上線後紀錄。</div>`}
@@ -2161,8 +2273,8 @@ function pageHelp(){
   <section><h3>圖上的記號</h3><ul><li>紅色向上箭頭是偏多訊號，綠色向下箭頭是偏空訊號（紅漲綠跌）。</li><li>黑色粗線連起型態的轉折點，紅圈標出左峰、右峰、頭、肩；藍線是頸線。</li><li>淡藍色直線是判斷日：系統只用這條線左邊的資料做判斷，線右邊是當時不知道的未來，用來驗證它有沒有偷看答案。</li><li>K 線是除權息還原價，最新價格與實際成交價相同；更早的價格會比當時實際成交價低一些，十字線移到那天會顯示實際成交價。</li></ul></section>
   <section><h3>型態怎麼判斷</h3><ul><li>轉折點：價格反向走超過門檻才算一個高點或低點。門檻是 4% 和 3 倍 ATR（14 日平均真實波幅）取大的，波動大的股票門檻也大。</li><li>M 頭／W 底：兩個高點（低點）差距 5% 以內、相隔 10 到 150 天；收盤跌破（突破）頸線超過 1% 才確認。</li><li>頭肩頂／底：頭部比兩肩突出 3% 以上、兩肩差距 10% 以內；收盤跌破（突破）頸線超過 1% 才確認。</li><li>RSI 背離：連續兩個轉折低點，股價創新低但 RSI 沒有（頂背離相反）。</li><li>KD 交叉：台灣常用的 KD(9,3,3)，低檔是 20 以下，高檔是 80 以上。</li><li>單根 K 棒：照你提供的 16 種定義，依實體和上下影線比例分類，另外加上十字線。</li></ul></section>
   <section><h3>統計怎麼算</h3><ul><li>成功的定義：多方訊號是持有期滿扣掉買賣成本（手續費 0.1425%×2、證交稅 0.3%）後賺錢；空方訊號是之後股價下跌。</li><li>每個訊號都跟「隨便哪天進場」比，差距才是訊號真正的價值。</li><li>樣本少於 30 次不採用；2014–2020 年和 2021 年以後兩段時間的成功率差超過 10 個百分點，就標成不穩定。</li></ul></section>
-  <section><h3>交易計畫的兩種模式</h3><ul><li><b>依分數（買了抱約 3 個月）</b>：綜合分數 80 以上（相對強）建議買，買了抱約 60 個交易日再看分數；20 以下相對弱，不買也不建議放空。回測（2017 年後、模型沒看過答案）同時買全部 80 分以上的股票、抱 60 天，比每 20 天換一次好（10 年裡 7 年），交易成本也少一半以上；細節在「統計」頁的「買了要抱多久」。</li><li><b>短線計畫（收在「其他做法」）</b>：分數剛進入前 20% 買進，有停損、最多抱 10 或 20 天。驗證後發現它跟隨便挑一天買差不多，所以不再當主要建議。只有自選股裡少數沒有足夠資料算分數的（ETF、新上市），才改用舊規則：趨勢（季線上方且上彎）、動能（月線上方且近 20 天上漲）、訊號（近 5 天出現多方型態），兩項以上偏多就偏多。回測顯示照分數做多有優勢，放空則是賠錢的。停損用 ATR（平均每天的波動幅度）的倍數，最寬 15%；停利是停損距離的倍數，也可以不設；另外有最多持有天數。這三個參數每年重挑一次：第 Y 年用的參數只用 Y 年以前的資料挑，所以 2021 年後的成績每一年都是「事先不知道答案」的；明天起用的參數則用到今天為止的全部資料挑。成績都和「隨便哪天照同樣方式進場」比較。目前做多挑出來的是：停損 ${D.bt_short.long.k} 倍 ATR、${D.bt_short.long.r?'停利 '+D.bt_short.long.r+' 倍':'不設停利'}、抱 ${D.bt_short.long.t} 個交易日。</li><li><b>可以買多少</b>：碰到停損時虧的錢 = 本金 × 你設定的 %。停損距離越大，買得越少，所以停損可以放寬，虧損還是控制得住。</li><li><b>長期（分批持有）</b>：看長期趨勢（200 日均線）和估值（本益比或淨值比在近 5 年的百分位；ETF 改看離一年高點的回檔幅度）。把錢分 4 批，依波動決定每跌多少加一批。<br><b>2026-12-17 全市場驗證（P8）：用在個股沒有通過</b>。個股顯示「分批買進」後 1 年，平均只比全部股票多 0.5%，9 年只有 4 年贏；只因為本益比低就說分批買進的，平均少 2.9%；分數低於 50 的少 2.7%。所以清單和持股頁只有 ETF 顯示長期判斷；個股的交易計畫還是可以切到長期模式，但會加註。ETF 的判斷（看回檔幅度）因為 ETF 太少，沒辦法用同樣方法驗證。</li></ul></section>
-  <section><h3>持股健檢怎麼判斷</h3><ul><li>每檔依三件事分組：在年線（200 日均線）上或下、離一年內最高點跌了多少、綜合分數。</li><li>對照 2017 年後全市場（約 2,000 檔，含已下市的）出現同樣狀況時，「續抱 60 個交易日」和「賣掉改買 0050」哪個比較好。統計每天重算。</li><li>判斷跟你的買進成本無關：已經虧的錢賣不賣都改變不了，要比的是這筆錢接下來放哪裡比較好。成本只用來算停損、停利、會虧多少。</li><li><b>年線下</b>（不管分數、跌多深）：出場換股。全市場回測裡，這四種狀況換成 0050 平均都比續抱好。換股標的是 0050，或分數 80 以上、每天成交 5,000 萬以上的股票。</li><li><b>年線上</b>：續抱。跟換 0050 的結果差不多，沒有非換不可的理由；分數高的換成別的高分股票反而比較差（多付一次成本），不要為了換而換。</li><li><b>停損線、移動停利優先</b>：續抱中的股票，收盤跌破移動停利線就賣，不等年線。</li><li>原本用自選股 119 檔算的結果比較樂觀（自選股是事後挑的贏家），2026-12-07 改用全市場重驗後改成現在的規則。這是過去資料支持的做法，不保證未來；2017 年以來 0050 特別強。</li><li>單一檔超過持股市值 40% 會提醒減碼到 30% 以下。</li><li><b>買多少</b>：模擬交易和買進建議的股數，照「碰到停損最多虧總資金的每筆風險 %（預設 2%）」算，而且單一檔不超過總資金 10%。停損離現價超過 15% 會標示「波動很大」。</li><li><b>上線警報</b>：全市場分數上線後的真實成績如果不好，網站會照事先訂好的規則加註或暫停買進建議（統計 → 上線後）。</li><li>「急跌時的風險」：用你現在的持股比例回推過去一年多，最多從高點跌掉多少、0050 每次急跌時你的組合跌多少。都是過去發生的事；估計未來會跌多少的數字驗證沒過（P3），所以不放。</li></ul></section>
+  <section><h3>交易計畫的兩種模式</h3><ul><li><b>依分數（買了抱約 3 個月）</b>：綜合分數 80 以上（相對強）、而且站上年線，才建議買，買了抱約 60 個交易日再看分數；20 以下相對弱，不買也不建議放空。回測（2017 年後、模型沒看過答案）同時買全部 80 分以上的股票、抱 60 天，比每 20 天換一次好（10 年裡 7 年），交易成本也少一半以上；細節在「統計」頁的「買了要抱多久」。</li><li><b>短線計畫（收在「其他做法」）</b>：分數剛進入前 20% 買進，有停損、最多抱 10 或 20 天。驗證後發現它跟隨便挑一天買差不多，所以不再當主要建議。只有自選股裡少數沒有足夠資料算分數的（ETF、新上市），才改用舊規則：趨勢（季線上方且上彎）、動能（月線上方且近 20 天上漲）、訊號（近 5 天出現多方型態），兩項以上偏多就偏多。回測顯示照分數做多有優勢，放空則是賠錢的。停損用 ATR（平均每天的波動幅度）的倍數，最寬 15%；停利是停損距離的倍數，也可以不設；另外有最多持有天數。這三個參數每年重挑一次：第 Y 年用的參數只用 Y 年以前的資料挑，所以 2021 年後的成績每一年都是「事先不知道答案」的；明天起用的參數則用到今天為止的全部資料挑。成績都和「隨便哪天照同樣方式進場」比較。目前做多挑出來的是：停損 ${D.bt_short.long.k} 倍 ATR、${D.bt_short.long.r?'停利 '+D.bt_short.long.r+' 倍':'不設停利'}、抱 ${D.bt_short.long.t} 個交易日。</li><li><b>可以買多少</b>：碰到停損時虧的錢 = 本金 × 你設定的 %。停損距離越大，買得越少，所以停損可以放寬，虧損還是控制得住。</li><li><b>長期（分批持有）</b>：看長期趨勢（200 日均線）和估值（本益比或淨值比在近 5 年的百分位；ETF 改看離一年高點的回檔幅度）。把錢分 4 批，依波動決定每跌多少加一批。<br><b>2026-12-17 全市場驗證（P8）：用在個股沒有通過</b>。個股顯示「分批買進」後 1 年，平均只比全部股票多 0.5%，9 年只有 4 年贏；只因為本益比低就說分批買進的，平均少 2.9%；分數低於 50 的少 2.7%。所以清單和持股頁只有 ETF 顯示長期判斷；個股的交易計畫還是可以切到長期模式，但會加註。ETF 的判斷（看回檔幅度）因為 ETF 太少，沒辦法用同樣方法驗證。</li></ul></section>
+  <section><h3>持股健檢怎麼判斷</h3><ul><li>每檔依三件事分組：在年線（200 日均線）上或下、離一年內最高點跌了多少、綜合分數。</li><li>對照 2017 年後全市場（約 2,000 檔，含已下市的）出現同樣狀況時，「續抱 60 個交易日」和「賣掉改買 0050」哪個比較好。統計每天重算。</li><li>判斷跟你的買進成本無關：已經虧的錢賣不賣都改變不了，要比的是這筆錢接下來放哪裡比較好。成本只用來算停損、停利、會虧多少。</li><li><b>年線下</b>（不管分數、跌多深）：出場換股。全市場回測裡，這四種狀況換成 0050 平均都比續抱好。換股標的是 0050，或分數 80 以上、站上年線、每天成交 5,000 萬以上的股票。同一條規則也用在買進：<b>年線下的股票，分數再高也不列為買進建議</b>。</li><li><b>年線上</b>：續抱。跟換 0050 的結果差不多，沒有非換不可的理由；分數高的換成別的高分股票反而比較差（多付一次成本），不要為了換而換。</li><li><b>停損線固定不變</b>（2027-01-02 起）：第一次看到這檔時，用最近的低點和波動算出停損價並存下來，之後只有你自己能改。收盤跌破時會提醒你決定要不要賣；停損沒有回測證明能少賠，用途是事先決定願意虧多少。</li><li><b>移動停利只升不降</b>：續抱中的股票賺超過 3% 後開始算，收盤跌破就賣，不等年線。</li><li><b>照噴出規則買的</b>：勾選後改看「漲 20% 賣，或第 20 個交易日賣」，不看停損和年線。</li><li>原本用自選股 119 檔算的結果比較樂觀（自選股是事後挑的贏家），2026-12-07 改用全市場重驗後改成現在的規則。這是過去資料支持的做法，不保證未來；2017 年以來 0050 特別強。</li><li>單一檔超過持股市值 40% 會提醒減碼到 30% 以下。</li><li><b>買多少</b>：模擬交易和買進建議的股數，照「碰到停損最多虧總資金的每筆風險 %（預設 2%）」算，而且單一檔不超過總資金 10%。停損離現價超過 15% 會標示「波動很大」。模擬下單時，單一檔超過 10%、總投入超過本金、或碰到停損虧太多，會先跳出來確認。</li><li><b>上線警報</b>：全市場分數上線後的真實成績如果不好，網站會照事先訂好的規則加註或暫停買進建議（統計 → 上線後）。</li><li>「急跌時的風險」：用你現在的持股比例回推過去一年多，最多從高點跌掉多少、0050 每次急跌時你的組合跌多少。都是過去發生的事；估計未來會跌多少的數字驗證沒過（P3），所以不放。</li></ul></section>
   <section><h3>要賣的時候怎麼賣、多久能回本</h3><ul><li><b>賣出計畫</b>：掛比最新收盤高半個 ATR（這檔一天平均波動的一半）的限價，有效 10 個交易日；到期沒成交就當天收盤賣；期間收盤比決定時再跌 2 個 ATR，就隔天開盤賣。回測 2015 年起約 10 萬次：73% 賣到比隔天開盤直接賣好的價格，平均跟直接賣差不多。等「收紅那天」或「分 3 批」都沒有比較好；沒有方法能預知高點。</li><li><b>買 0050 不等便宜</b>：等跌一點再買，過去平均反而貴 0.4%，所以分批、開盤就買。</li><li><b>回本試算</b>：賣不賣，要漲回成本的幅度幾乎一樣（只差手續費和稅），台股也沒有證所稅，所以實現虧損本身不會多虧錢。試算比較「續抱、換 0050、換分數高的個股」三條路，在過去同樣情況下 1～3 年內曾經漲回成本的機率、一般要多久、1 年內再虧 20% 的機率。個股的數字用全市場（含已下市的股票），沒有事後挑選的偏差。</li></ul></section>
   <section><h3>估值情境</h3><p>本益比（景氣循環股和金融股用股價淨值比）取近 5 年的歷史區間，乘上近四季 EPS（或每股淨值）和營收成長假設，得到目標價，再加上現金殖利率。這是一個「如果」的算式，不是預測。</p></section>
   <section><h3>第一版的限制</h3><ul><li>每個交易日晚上 6 點左右自動更新，目前資料到 ${esc(D.generated)} 收盤。</li><li>日 K、週 K 都有型態標註和統計；月 K 的型態太少，只標在圖上，不做統計。</li><li>自選股 ${D.order.length} 檔，${D.model&&D.model.universe_kind==='market'?`綜合分數用全市場（當天成交量夠的上市櫃股票，今天 ${D.score_n} 檔）一起排名、一起回測。K 線型態統計、持股健檢的分組統計、回本試算，目前還是用自選股 ${D.universe} 檔算的，這批多半是這幾年的贏家，那些數字偏樂觀。`:`統計母體 ${D.universe} 檔上市櫃股票（不含 ETF），是自選股清單加上 32 檔大型股，<b>不是全市場</b>：這些多半是這幾年的贏家，報酬數字偏高。全市場（當時所有成交量夠的上市櫃股票、包含後來下市的）的驗證結果放在「統計」頁。`}</li><li>沒有盤中資料，算不出當沖的出場時間。</li><li>模擬交易用每天的收盤資料檢查停損停利和限價單，盤中的實際成交順序無法得知：同一天同時碰到停損和停利時，一律保守算停損。</li><li>持股健檢、模擬交易和本金設定：沒登入時只存在這台裝置的這個瀏覽器；用 Google 登入後同步到雲端，每個人只看得到自己的。</li></ul></section>
@@ -2214,9 +2326,11 @@ $('#pane').addEventListener('click',async e=>{
   if(b.dataset.step){const i=$('#qty');i.value=Math.max(simForm.side==='short'?1000:1,(+i.value||0)+(+b.dataset.step));simSummary()}
   if(b.id==='buy'){const side=simForm.side;let q=Math.max(1,Math.floor(+$('#qty').value||0));if(side==='short')q=Math.max(1000,Math.floor(q/1000)*1000);
     const sl=+$('#sl').value,tp=+$('#tp').value;
-    if(simForm.type==='limit')store.orders.push({sid:st.sid,side,q,limit:+$('#lim').value,sl,tp,date:D.generated});
-    else{const px=lastPx(st.sid);store.positions.push({sid:st.sid,side,q,px,cost:entryCost(side,px,q),sl,tp,d1:D.generated,chk:D.generated})}
-    renderPane();await persist()}
+    const sid=st.sid,lim=simForm.type==='limit'?+$('#lim').value:0,px=lim||lastPx(sid),rule=!!($('#simrule')&&$('#simrule').checked),R_=rule?{rule:'surge'}:{};
+    confirmOrder({sid,side,q,px,sl,rule},()=>{
+      if(lim)store.orders.push({sid,side,q,limit:lim,sl,tp,date:D.generated,...R_});
+      else store.positions.push({sid,side,q,px,cost:entryCost(side,px,q),sl,tp,d1:D.generated,chk:D.generated,...R_,...(rule?{by:addTD(D.generated,20)}:{})});
+      simForm.rule='';renderPane();persist()});return}
   if(b.dataset.cancel){store.orders.splice(+b.dataset.cancel,1);renderPane();await persist()}
   if(b.dataset.sellplan){const p=store.positions[+b.dataset.sellplan];if(!p)return;loadStock(p.sid).then(S=>{const sp=sellPlanFor(p.sid,S);
     modal(`<h3>${esc(nameOf(p.sid))} 掛賣單（模擬）</h3><p>${sellPlanHTML(sp,p.q)}</p><p class="small">系統每天收盤後檢查：碰到限價就成交；到期還沒成交就當天收盤賣；收盤跌破保護線就隔天開盤賣。原本的停損 ${nf(p.sl)} 仍然有效。</p>`,
@@ -2225,12 +2339,13 @@ $('#pane').addEventListener('click',async e=>{
     store.positions.splice(k,1);store.history.push({sid:p.sid,side:p.side,q:p.q,px1:p.px,px2:cur,pl:pnl(p,cur),d1:p.d1,d2:D.generated,why:'手動平倉'});renderPane();await persist()}
 });
 document.addEventListener('click',e=>{const g=e.target.closest('#pane [data-gochart],#p-home [data-gochart],#p-lite [data-gochart]');if(g){e.preventDefault();openStock(g.dataset.gochart)}});
+document.addEventListener('click',e=>{const g=e.target.closest('#pane [data-goview],#p-lite [data-goview]');if(g){e.preventDefault();setView(g.dataset.goview)}});
 document.addEventListener('click',e=>{const s=e.target.closest('[data-setcap]');if(!s)return;e.preventDefault();
-  modal(`<h3>算部位用的資金設定</h3><label class="f">總資金（元）<input id="mcap" type="number" min="0" step="10000" inputmode="numeric" value="${prefs.cap}"></label><label class="f" style="margin-top:8px">每筆最多虧總資金的 %（建議 1～2）<input id="mrisk" type="number" min="0.5" max="20" step="0.5" value="${prefs.risk}"></label><p class="small">停損價和這兩個數字，決定每一筆買多少：碰到停損時，最多只虧總資金的這個 %。</p>`,[['完成','pri',()=>{if(st.view==='chart'||innerWidth>820)renderPane()}]]);});
+  modal(`<h3>算部位用的資金設定</h3><label class="f">總資金（元）<input id="mcap" type="number" min="0" step="10000" inputmode="numeric" value="${prefs.cap}"></label><label class="f" style="margin-top:8px">每筆最多虧總資金的 %（建議 1～2）<input id="mrisk" type="number" min="0.5" max="20" step="0.5" value="${prefs.risk}"></label><p class="small">停損價和這兩個數字，決定每一筆買多少：碰到停損時，最多只虧總資金的這個 %。</p>`,[['完成','pri',()=>{prefs.capok=1;savePrefs();if(st.view==='surge')pageSurge();if(st.view==='chart'||innerWidth>820)renderPane()}]]);});
 document.addEventListener('input',e=>{if(e.target.id==='mcap'||e.target.id==='mrisk'){prefs[e.target.id==='mcap'?'cap':'risk']=Math.max(0,+e.target.value||0);savePrefs()}});
 $('#pane').addEventListener('input',e=>{if(['pcap','prisk','pinv'].includes(e.target.id)){prefs[{pcap:'cap',prisk:'risk',pinv:'inv'}[e.target.id]]=+e.target.value||0;savePrefs();calcPlan()}
   if(e.target.id==='cg'||e.target.id==='cm')calcVal();if(['qty','sl','tp','lim'].includes(e.target.id))simSummary()});
-$('#pane').addEventListener('change',e=>{if(e.target.id==='cm')calcVal()});
+$('#pane').addEventListener('change',e=>{if(e.target.id==='cm')calcVal();if(e.target.id==='simrule'){simForm.rule=e.target.checked?st.sid:'';renderPane()}});
 document.addEventListener('click',e=>{const b=e.target.closest('#sh button');if(b){sh=+b.dataset.h;pageStats()}const t=e.target.closest('#stf button');if(t){stf=t.dataset.tf;sh=TFC[stf].main;pageStats()}});
 
 /* ---------- 載入 ---------- */

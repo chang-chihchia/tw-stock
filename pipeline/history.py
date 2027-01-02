@@ -219,12 +219,17 @@ def fetch_tp_pe(d):
 DAILY = {"tw": fetch_tw, "tp": fetch_tp, "tw_inst": fetch_tw_inst, "tp_inst": fetch_tp_inst, "tw_pe": fetch_tw_pe, "tp_pe": fetch_tp_pe}
 
 
-def trading_days(mkt):
+RECHECK = 60   # 最近幾天內「查無資料」不算休市，之後每次都再抓
+
+
+def trading_days(mkt, since=""):
     """已經抓好的每日行情裡出現過的日子（法人、估值只抓這些日子，不用再試休市日）"""
     base = "tw" if mkt.startswith("tw") else "tp"
     out = set()
     import glob
     for f in glob.glob(os.path.join(HIST, base, "*.json.gz")):
+        if os.path.basename(f)[:7] < since[:7]:
+            continue
         with gzip.open(f, "rt", encoding="utf-8") as fh:
             out.update(json.load(fh)["days"])
     return out
@@ -312,7 +317,10 @@ def run(mkt, start, budget_min):
     t0 = time.time()
     fetch = DAILY[mkt]
     evf = {"tw": events_tw, "tp": events_tp}.get(mkt)
-    tdays = trading_days(mkt) if mkt not in ("tw", "tp") else None
+    tdays = trading_days(mkt, start.isoformat()) if mkt not in ("tw", "tp") else None
+    # 2026-12-07 的教訓：官方還沒公布時查無資料，被永久記成休市，法人資料就這樣少了一天。
+    # 所以最近 RECHECK 天內，只要那天有開市（法人、估值看行情；行情看另一個市場），就不管「休市」的註記，再抓一次
+    opened = tdays if tdays is not None else trading_days("tp" if mkt == "tw" else "tw", start.isoformat())
     now = datetime.datetime.utcnow() + datetime.timedelta(hours=8)
     end = now.date() - datetime.timedelta(days=1 if now.hour < 16 else 0)
     d = start
@@ -328,15 +336,21 @@ def run(mkt, start, budget_min):
             if evf and obj["events"] is None and last_day < end:
                 obj["events"], obj["ev_fields"] = evf(d.year, d.month)
         # 週六也要抓：台股有「補行交易日」（例如 2018-03-31、2017-09-30），漏掉會讓下一天的漲跌價差對不上
-        if d.weekday() < 6 and d.isoformat() not in obj["days"] and d.isoformat() not in obj["closed"] \
+        fresh = (now.date() - d).days <= RECHECK
+        known = d.isoformat() in obj["closed"] and not (fresh and d.isoformat() in opened)
+        if d.weekday() < 6 and d.isoformat() not in obj["days"] and not known \
                 and (tdays is None or d.isoformat() in tdays):
             if time.time() - t0 > budget_min * 60:
                 print("budget reached at", d, flush=True)
                 break
             rows, names, _ = fetch(d)
             if rows is None:
-                obj["closed"].append(d.isoformat())
+                if fresh and (d.isoformat() in opened or (now.date() - d).days <= 3):
+                    print("  not published yet, retry next run", mkt, d, flush=True)
+                elif d.isoformat() not in obj["closed"]:
+                    obj["closed"].append(d.isoformat())
             elif rows:
+                obj["closed"] = [x for x in obj["closed"] if x != d.isoformat()]
                 obj["days"][d.isoformat()] = rows
                 obj["names"].update(names)
                 n_new += 1
@@ -353,6 +367,18 @@ def run(mkt, start, budget_min):
         json.dump({"done": done, "last": (d - datetime.timedelta(days=1)).isoformat(), "new_days": n_new,
                    "minutes": round((time.time() - t0) / 60, 1)}, f)
     print("finished", mkt, "new days", n_new, "done", done, flush=True)
+
+
+def gaps(days=60):
+    """最近 days 天：有開市、但某一種資料整天沒有的日子 {資料: [日期]}"""
+    since = (datetime.date.today() - datetime.timedelta(days=days)).isoformat()
+    have = {}
+    for k in DAILY:
+        have[k] = set()
+        for ym in {since[:7]} | {x[:7] for x in os.listdir(os.path.join(HIST, k)) if x[:7] >= since[:7] and x.endswith(".gz")}:
+            have[k] |= {d for d in load(k, ym)["days"] if d >= since}
+    cal = have["tw"] | have["tp"]
+    return {k: sorted(cal - v) for k, v in have.items() if cal - v}
 
 
 def test(mkt, dates):

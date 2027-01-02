@@ -18,8 +18,9 @@ FEATS = {
 }
 FCOLS = list(FEATS)
 # 模型版本（網站「模型與資料版本」顯示；改模型或標籤時更新，並寫一份 research/reports 報告）
-MODEL_VERSION = "1.3"
+MODEL_VERSION = "1.4"
 MODEL_CHANGES = [
+    ("1.4", "2027-01-02", "虧損公司不再沿用以前賺錢時的本益比（P13；修正錯誤，準度沒有變差，也沒有證明會多賺）"),
     ("1.3", "2026-12-06", "訓練資料先依日期、代號排序，結果跟資料排列順序無關（P0-3b）"),
     ("1.2", "2026-12-05", "關閉提早停止：用到全部訓練資料、結果固定（P0-1b）"),
     ("1.1", "2026-12-05", "依標籤實際結束日隔離＋5 日 embargo；法人缺資料不再當成沒買賣（P0-1）"),
@@ -97,10 +98,14 @@ def features(p, mkt, per, inst, rev, sig):
         d["rev_yoy"] = d["rev_yoy3"] = d["rev_acc"] = np.nan
     # 估值
     pv = d["date"].map(lambda x: per.get(x, [np.nan] * 3))
-    pe = pd.Series([a[0] for a in pv], dtype=float).replace(0, np.nan).ffill()
+    # 官方表上虧損公司的本益比是空白（或 0），但有淨值比 → 視為虧損：ey＝0、pe_pct＝缺值（P13，2027-01-02）。
+    # 整列都沒有資料的日子（官方缺資料）才沿用前一天的狀態。以前一律往前補，虧損公司會一直沿用賺錢時的本益比
+    pe_ = pd.Series([a[0] for a in pv], dtype=float).replace(0, np.nan)
+    pb_ = pd.Series([a[1] for a in pv], dtype=float).replace(0, np.nan)
+    pe = pe_.where(pe_.notna() | pb_.isna(), 0.0).ffill().replace(0, np.nan)
     d["pe_pct"] = _rolling_pct(pe.values) if per else np.nan
     d["ey"] = (1 / pe).fillna(0) if per else np.nan
-    d["pbr"] = pd.Series([a[1] for a in pv], dtype=float).replace(0, np.nan).ffill() if per else np.nan
+    d["pbr"] = pb_.ffill() if per else np.nan
     d["dy"] = pd.Series([a[2] for a in pv], dtype=float).ffill() if per else np.nan
     d["fwd"] = s.shift(-H) / s - 1
     d["lend"] = d["date"].shift(-H)   # 標籤結束那天（這檔股票自己的第 H 個交易日；停牌時會比市場晚）

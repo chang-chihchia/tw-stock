@@ -150,7 +150,9 @@ def _next_trading_day(now):
     d = now.date()
     if now.hour >= 14 or d.weekday() >= 5:          # 收盤後或週末：看下一個交易日
         d += datetime.timedelta(days=1)
-    while d.weekday() >= 5:
+    import tcal
+    cl = tcal.closed()
+    while not tcal.is_open(d.isoformat(), cl):
         d += datetime.timedelta(days=1)
     return d
 
@@ -216,8 +218,9 @@ def summary(taiex):
     vals["TXN"] = nt["pct"] if nt else None
     level, dr, sig = _level(vals)
     lk = f"{level}{'' if level == 'normal' else ('_dn' if dr < 0 else '_up')}"
-    age = (datetime.date.fromisoformat(for_date) - datetime.date.fromisoformat(last_us)).days
-    exp = datetime.date.fromisoformat(for_date) - datetime.timedelta(days=1)
+    ref = min(datetime.date.fromisoformat(for_date), now.date() + datetime.timedelta(days=1))   # 連假時下個交易日很遠，美股新不新要看今天
+    age = (ref - datetime.date.fromisoformat(last_us)).days
+    exp = ref - datetime.timedelta(days=1)
     while exp.weekday() >= 5:
         exp -= datetime.timedelta(days=1)
     us_late = last_us < exp.isoformat()             # 美股最新一天還沒進來（資料源比較慢）

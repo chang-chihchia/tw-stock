@@ -1,6 +1,8 @@
 """官方資料：證交所「每日收盤行情」＋櫃買中心「上櫃股票行情」，一天各一次請求，存成每日快照拿來交叉比對"""
 import datetime, json, os, sys, time, urllib.request
 
+import tcal
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OFF = os.path.join(ROOT, "raw", "official")
 UA = {"User-Agent": "Mozilla/5.0"}
@@ -92,28 +94,54 @@ def inst_snapshot(d):
     return out
 
 
-def update(days_back=7, keep=90):
-    """補最近幾天還沒抓的快照（收盤行情、本益比、法人買賣超）；只保留最近 keep 天"""
+# 一定每天都有資料的大型股，用來判斷「這個市場的資料有沒有進來」（任一檔有就算有，避免剛好停牌）
+SENTINEL = (("上市", ("2330", "2317", "2454", "2412", "1301")), ("上櫃", ("6488", "8069", "5347", "5483", "3105")))
+
+
+def missing_markets(snap):
+    return [n for n, ids in SENTINEL if not any(s in snap for s in ids)]
+
+
+def update(days_back=7, keep=90, refill=6):
+    """補最近幾天還沒抓的快照（收盤行情、本益比、法人買賣超）；只保留最近 keep 天。
+    只進來一個市場的快照先留著用，但不算完整，之後每次執行都再補（2026-12-03、12-07 就是這樣少了一個市場）；
+    每次最多補 refill 個舊的日子，避免拖太久"""
     today = datetime.date.today()
+    try:
+        tcal.update(_get)
+    except Exception as e:
+        print("holidays fail (沿用上次的休市日)", e, file=sys.stderr)
+    priced = set()
     for sub, fn in (("", snapshot), ("_per", per_snapshot), ("_inst", inst_snapshot)):
         folder = OFF + sub
         os.makedirs(folder, exist_ok=True)
-        have = set(x[:-5] for x in os.listdir(folder))
-        for k in range(days_back, -1, -1):
-            d = today - datetime.timedelta(days=k)
-            if d.weekday() >= 5 or d.isoformat() in have:
-                continue
+        have, part = set(), set()
+        for x in os.listdir(folder):
+            with open(os.path.join(folder, x), encoding="utf-8") as f:
+                (part if missing_markets(json.load(f)) else have).add(x[:-5])
+        recent = [(today - datetime.timedelta(days=k)).isoformat() for k in range(days_back, -1, -1)]
+        recent = [x for x in recent if datetime.date.fromisoformat(x).weekday() < 5 and x not in have]
+        # 行情有開市、這裡卻沒有（或只有一個市場）的舊日子
+        older = sorted(x for x in (part | (priced - have)) if x < min(recent, default=today.isoformat()) and x not in recent)[-refill:]
+        for x in older + recent:
+            d = datetime.date.fromisoformat(x)
             try:
                 s = fn(d)
             except Exception as e:  # 官方網站暫時連不上：不中斷，下次再補
                 print("official fail", sub, d, e, file=sys.stderr)
                 continue
             if s:
+                gone = missing_markets(s)
+                if x in part and gone:                      # 還是只有一個市場：保留原本的
+                    print(f"::warning::官方快照{sub or '_price'} {d} 還缺{'、'.join(gone)}")
+                    continue
                 save(d, s, sub)
-                print("official", sub or "_price", d, len(s))
+                print("official", sub or "_price", d, len(s), f"（缺{'、'.join(gone)}，下次再補）" if gone else "")
         files = sorted(os.listdir(folder))
         for x in files[:-keep]:
             os.remove(os.path.join(folder, x))
+        if not sub:
+            priced = set(x[:-5] for x in files[-keep:])
 
 
 if __name__ == "__main__":

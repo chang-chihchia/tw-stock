@@ -24,6 +24,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
 import model as M  # noqa: E402
+import tcal  # noqa: E402
 
 H = M.H
 LOOK = 120
@@ -94,6 +95,11 @@ def update_hist(days_back=40):
             HI.run(ds, start, 15)
         except Exception as e:
             log("update failed", ds, e)
+    try:
+        for k, v in HI.gaps().items():           # 整個市場缺一天：不能默默當成「沒有買賣」，要看得到
+            print(f"::warning::hist {k} 有開市但沒有資料：{'、'.join(v)}（下次執行會再補）", flush=True)
+    except Exception as e:
+        log("gap check failed", e)
     # 月營收：live 檔存 {代號: [[年, 月, 營收], ...]}，讀的時候跟 rev0～rev2（2014 起的回補）合併
     try:
         ind = {}
@@ -406,7 +412,7 @@ def live_market(u, cal):
                     "all": float(t["fwd"].mean()), "ic": float(s_.rank().corr(t["fwd"].rank()))})
     pos = {x: i for i, x in enumerate(cal)}
     first = days[0]
-    due = cal[pos[first] + 20] if first in pos and pos[first] + 20 < len(cal) else str(np.busday_offset(first, 20, roll="forward"))   # 還沒到：用工作天估（不含國定假日）
+    due = tcal.add(first, 20, cal)   # 還沒到的日子照證交所公布的休市日估
     res = {"since": first, "logged": len(days), "checked": len(out), "due_hint": due, "days": out[-250:]}
     if out:
         res.update(top=float(np.mean([x["top"] for x in out])), bot=float(np.mean([x["bot"] for x in out])),
@@ -457,13 +463,51 @@ def live_surge(u, cal):
                     "tp_all": float(t["tp20"].mean()), "sids": top["sid"].tolist()})
     pos = {x: i for i, x in enumerate(cal)}
     first = days[0]
-    due = cal[pos[first] + 20] if first in pos and pos[first] + 20 < len(cal) else str(np.busday_offset(first, 20, roll="forward"))
+    due = tcal.add(first, 20, cal)
     res = {"since": first, "logged": len(days), "checked": len(out), "due_hint": due, "days": out[-250:]}
     if out:
         res.update(hit_top=float(np.mean([x["hit_top"] for x in out])), hit_all=float(np.mean([x["hit_all"] for x in out])),
                    tp_top=float(np.mean([x["tp_top"] for x in out])), tp_all=float(np.mean([x["tp_all"] for x in out])))
     res["alarm"] = surge_alarm(out)
     return res
+
+
+def live_interim(lites, cal, kind):
+    """還沒滿 20 天的名單，到今天為止的暫時成績（只給人看，不是正式對答案，也不影響警報）：
+    從名單當天收盤算到最新收盤、含息、沒扣成本；每一天的名單先平均，再把每一天平均"""
+    d = os.path.join(ROOT, "raw", "log_m" if kind == "score" else "log_s")
+    pos, out = {x: i for i, x in enumerate(cal)}, []
+    for day in sorted(f[:-5] for f in os.listdir(d) if f.endswith(".json")) if os.path.isdir(d) else []:
+        k = len(cal) - 1 - pos[day] if day in pos else 0
+        if not 1 <= k < H:
+            continue
+        lg = json.load(open(os.path.join(d, day + ".json")))
+        r = {s: lites[s]["c"][-1] / lites[s]["c"][-1 - k] - 1 for s in lg if s in lites and len(lites[s]["c"]) > k and lites[s]["c"][-1 - k] > 0}
+        if kind == "score":
+            top = [s for s in r if lg[s] is not None and lg[s] >= 80]
+        else:
+            top = sorted((s for s in r if (lg[s][1] or 0) * 1e4 >= M.SURGE_LIQ), key=lambda s: -lg[s][0])[:10]
+        if top and len(r) >= 100:
+            out.append((np.mean([r[s] for s in top]), np.mean(list(r.values()))))
+    return {"days": len(out), "top": float(np.mean([x[0] for x in out])), "all": float(np.mean([x[1] for x in out])), "to": str(cal[-1])} if out else None
+
+
+def surge_corr(lites, top, n=60):
+    """噴出前 10 檔近 n 天每日漲跌的平均兩兩相關，跟同一天「成交夠大的股票隨機挑 10 檔」比（只描述事實，不是預測）"""
+    sids = [t["sid"] for t in top if t["liq"] is not None and t["liq"] * 1e4 >= M.SURGE_LIQ][:10]
+    pool = [s for s, L in lites.items() if (L.get("liq") or 0) >= M.SURGE_LIQ and len(L["c"]) > n]
+    sids = [s for s in sids if s in pool]
+    if len(sids) < 8 or len(pool) < 50:
+        return None
+    c = np.array([lites[s]["c"][-n - 1:] for s in pool], dtype=float)
+    r = c[:, 1:] / c[:, :-1] - 1
+    ok = r.std(axis=1) > 0
+    pool, r = [s for s, o in zip(pool, ok) if o], r[ok]
+    q, ix = np.corrcoef(r), {s: i for i, s in enumerate(pool)}
+    avg = lambda g: float((q[np.ix_(g, g)].sum() - len(g)) / (len(g) * (len(g) - 1)))
+    rng = np.random.default_rng(0)
+    return {"top": round(avg([ix[s] for s in sids if s in ix]), 2), "n": n,
+            "rand": round(float(np.mean([avg(rng.choice(len(pool), 10, replace=False)) for _ in range(300)])), 2)}
 
 
 def surge_alarm(out):
@@ -622,6 +666,17 @@ def _run(bench_close, key):
     surge = surge_today(u, rows, day)
     if surge is not None:
         surge["live"] = live_surge(u, cal)
+        try:
+            surge["corr"] = surge_corr(lites, surge["top"])
+        except Exception as ex:
+            log(f"surge corr failed {ex}")
+    for k_, tgt in (("score", live_m), ("surge", (surge or {}).get("live"))):
+        try:
+            if tgt is not None:
+                tgt["interim"] = live_interim(lites, cal, k_)
+        except Exception as ex:
+            log(f"interim {k_} failed {ex}")
+    if surge is not None:
         log(f"surge {surge['n']} ranked, {time.time()-t0:.0f}s")
     res = {"day": day, "scores": scores, "lite": lites, "cal": [str(x) for x in cal[-LITE_DAYS:]], "importance": importance, "oos": oos,
            "summary": summ, "rows": rows, "hold_rules": hold_rules, "recovery": recovery, "oos_importance": oos_imp, "live_m": live_m, "surge": surge, "n_universe_today": int(len(scores)), "n_stocks": int(u["sid"].nunique()),

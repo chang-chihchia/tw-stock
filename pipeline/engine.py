@@ -5,6 +5,7 @@ import pandas as pd
 from fetch import WATCH, EXTRA, ETF, INDEX, LEVERAGED
 import plan as PL
 import model as M
+import tcal
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RAW = os.path.join(ROOT, "raw")
@@ -612,8 +613,8 @@ def write_surge(use, mstale):
     if not sg:
         return
     out = {k: v for k, v in sg.items() if k != "log"}
-    out.update(stale=mstale, buy_hint=str(np.busday_offset(sg["day"], 1, roll="forward")),
-               exit_hint=str(np.busday_offset(sg["day"], M.H, roll="forward")), tp=M.SURGE_TP, liq_min=M.SURGE_LIQ / 1e4,
+    out.update(stale=mstale, buy_hint=tcal.add(sg["day"], 1),
+               exit_hint=tcal.add(sg["day"], M.H), tp=M.SURGE_TP, liq_min=M.SURGE_LIQ / 1e4,
                cost=COST_ROUND)
     os.makedirs(os.path.join(OUT, "m"), exist_ok=True)
     dump(os.path.join(OUT, "m", "surge.json"), out)
@@ -939,13 +940,9 @@ def main():
         scores, importance = mres["scores"], mres["importance"]
         noscore = {r["sid"]: r["noscore"] for r in mres["rows"] if r["noscore"]}
         if not mstale:                  # 上線紀錄只記當天真的算出來的分數
-            os.makedirs(os.path.join(RAW, "log_m"), exist_ok=True)
-            with open(os.path.join(RAW, "log_m", f"{mres['day']}.json"), "w", encoding="utf-8") as fh:
-                json.dump({r.sid: int(r.score) for r in scores.itertuples()}, fh, separators=(",", ":"))
+            tcal.write_log("log_m", mres["day"], {r.sid: int(r.score) for r in scores.itertuples()}, M.MODEL_VERSION)
             if mres.get("surge"):           # 噴出模型（P6）的上線紀錄（PROTOCOL 第 6 節）
-                os.makedirs(os.path.join(RAW, "log_s"), exist_ok=True)
-                with open(os.path.join(RAW, "log_s", f"{mres['day']}.json"), "w", encoding="utf-8") as fh:
-                    json.dump(mres["surge"]["log"], fh, separators=(",", ":"))
+                tcal.write_log("log_s", mres["day"], mres["surge"]["log"], M.MODEL_VERSION)
         dump(os.path.join(OUT, "market.json"), {"day": mres["day"], "rows": mres["rows"]})
     else:
         model_sum["market_fail"] = True
@@ -1020,6 +1017,8 @@ def main():
         it = base_item(s, p, rep)
         if s in noscore:
             it["noscore"] = noscore[s]
+        ma200 = float(p["close"].tail(200).mean()) if len(p) >= 200 else None
+        it["dma"] = None if not ma200 else round(float(p["close"].iloc[-1]) / ma200 - 1, 4)     # 離年線多遠
         it.update({"tag": tag, "tag_bull": tag_bull, "sdir": sp["dir"], "sscore": sp["score"], "lstat": lp["status"], "mscore": sp.get("mscore"),
                    "sreason": ((f"綜合分數 {sp['mscore']}，排在全部股票的前 {max(1, 100 - sp['mscore'])}%" if sp.get("mscore") is not None else "")
                                + ("。技術面：" if sp.get("mscore") is not None else "")
@@ -1071,7 +1070,7 @@ def main():
     baseline_w = {h: {"n": len(v), "up": float(np.mean(np.array(v) > COST_ROUND)), "down": float(np.mean(np.array(v) < 0)), "avg": float(np.mean(v))}
                   for h, v in base_w.items()}
     dump(os.path.join(OUT, "index.json"),
-         {"generated": cal[-1], "cost_round": COST_ROUND, "cost_short": PL.COST_SHORT, "horizons": HORIZONS, "min_n": MIN_N,
+         {"generated": cal[-1], "closed": tcal.site_closed(cal), "cost_round": COST_ROUND, "cost_short": PL.COST_SHORT, "horizons": HORIZONS, "min_n": MIN_N,
           "split": SPLIT_DATE, "universe": len(uni_short),
           "score_n": model_sum.get("n_today") if model_sum.get("universe_kind") == "market" else len(uni_short), "order": [o["sid"] for o in overview], "groups": groups,
           "pending": pending, "official_days": len(official()), "baseline": baseline,
@@ -1088,8 +1087,7 @@ def prediction_log(day, scores, closes, cal):
     """判斷紀錄：每天存下全部股票的分數；滿 20 個交易日後自動對答案（上線後的真實成績）"""
     d = os.path.join(RAW, "log")
     os.makedirs(d, exist_ok=True)
-    with open(os.path.join(d, f"{day}.json"), "w", encoding="utf-8") as f:
-        json.dump({r.sid: int(r.score) for r in scores.itertuples()}, f, separators=(",", ":"))
+    tcal.write_log("log", day, {r.sid: int(r.score) for r in scores.itertuples()}, M.MODEL_VERSION)
     pos = {x: i for i, x in enumerate(cal)}
     rows = []
     for fn in sorted(os.listdir(d)):

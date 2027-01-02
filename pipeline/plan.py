@@ -1,5 +1,5 @@
 """交易計畫：短線（5–20 天）與長期（分批持有）兩種模式，全部用歷史資料回測驗證"""
-import datetime
+import tcal
 import numpy as np
 
 COST_LONG = 0.001425 * 2 + 0.003          # 買賣手續費（無折扣）+ 證交稅
@@ -150,13 +150,7 @@ def backtest_short(universe):
 
 
 def add_trading_days(date_str, n):
-    d = datetime.date.fromisoformat(date_str)
-    k = 0
-    while k < n:
-        d += datetime.timedelta(days=1)
-        if d.weekday() < 5:
-            k += 1
-    return d.isoformat()
+    return tcal.add(date_str, n)
 
 
 def short_plan(p, comp, bt, mscore=None):

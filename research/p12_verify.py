@@ -1,7 +1,7 @@
 """P12 的獨立重算＋補充（不改判定）。矩陣寫法，不呼叫 p12_falling_knife.py；報酬用 P10 另外算好的 r20。
   python research/p12_verify.py hist            → 重算 A 的接刀差距、兩個前 10 名單的差距，加上年線上／下、虧損分布（事後）
-  python research/p12_verify.py live <raw 資料夾> → 上線名單（2026-12-04 起）的接刀股和其他高分股（事後）"""
-import glob, json, os, pickle, sys
+  python research/p12_verify.py live <raw 資料夾> <hist 資料夾> → 上線名單（2026-12-04 起）的接刀股和其他高分股（事後）"""
+import glob, gzip, json, os, pickle, sys
 import numpy as np, pandas as pd
 T = os.environ.get("TW_TMP", "/tmp") + "/"
 COST = 0.00585
@@ -45,11 +45,13 @@ def hist():
     print("集中度：前 5 個月占", m["n"].head(5).sum() / m["n"].sum()); print(m.head(10).round(3).to_string())
 
 
-def live(B):
+def live(B, hist_dir):
+    # 2027-01-02 更正：每日小檔 official/ 的 12-03、12-07 少了一個市場，改用 hist 分支的完整行情（第二個參數）
     rows = []
-    for f in sorted(glob.glob(B + "/official/20*.json")):
-        for s, v in json.load(open(f, encoding="utf-8")).items():
-            if len(v) >= 4 and v[3]: rows.append((s, os.path.basename(f)[:-5], v[0], v[3]))
+    for m in ("tw", "tp"):
+        for f in sorted(glob.glob(hist_dir + f"/{m}/2026-*.json.gz"))[-6:]:
+            for d, r in json.loads(gzip.open(f).read())["days"].items():
+                rows += [(s, d, v[0], v[3]) for s, v in r.items() if v[3] and len(s) == 4 and s[0] != "0"]
     P = pd.DataFrame(rows, columns=["s", "d", "o", "c"]); O = P.pivot(index="d", columns="s", values="o").astype(float); C = P.pivot(index="d", columns="s", values="c").astype(float)
     r60 = C / C.shift(60) - 1; vol = C.pct_change(fill_method=None).rolling(20).std(); last = C.ffill().iloc[-1]; days = list(C.index); res = []
     for f in sorted(glob.glob(B + "/log_m/*.json")):
@@ -58,9 +60,10 @@ def live(B):
         L = pd.Series(json.load(open(f)), dtype=float); H = [s for s in L.index[L >= 80] if s in C]
         e = O.iloc[i + 1][H]; r = last[H] / e - 1 - COST; r = r[(e / C.iloc[i][H] - 1 < .095)].dropna()
         k = (r60.loc[d, r.index] <= -.25) & (vol.loc[d, r.index] >= .04)
-        res.append((d, int(k.sum()), int((~k).sum()), r[k].mean(), r[~k].mean()))
-    R = pd.DataFrame(res, columns=["名單日", "接刀", "其他", "接刀報酬", "其他報酬"]); print(days[-1]); print(R.round(4).to_string()); print(R.iloc[:, 1:].mean())
+        al = [s for s in L.index if s in C]; ea = O.iloc[i + 1][al]; ra = (last[al] / ea - 1 - COST)[(ea / C.iloc[i][al] - 1 < .095)]
+        res.append((d, int(k.sum()), int((~k).sum()), r[k].mean(), r[~k].mean(), r.mean(), ra.mean()))
+    R = pd.DataFrame(res, columns=["名單日", "接刀", "其他", "接刀報酬", "其他報酬", "全部高分股", "全部股票"]); print(days[-1]); print(R.round(4).to_string()); print(R.iloc[:, 1:].mean())
 
 
 if __name__ == "__main__":
-    hist() if sys.argv[1] == "hist" else live(sys.argv[2])
+    hist() if sys.argv[1] == "hist" else live(*sys.argv[2:4])
